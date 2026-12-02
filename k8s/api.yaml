@@ -1,0 +1,159 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: api
+  namespace: event-command-center
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: event-command-center
+spec:
+  selector:
+    app.kubernetes.io/name: api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api
+  namespace: event-command-center
+  labels:
+    app.kubernetes.io/name: api
+    app.kubernetes.io/part-of: event-command-center
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: api
+        app.kubernetes.io/part-of: event-command-center
+    spec:
+      terminationGracePeriodSeconds: 35
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: api
+          image: ghcr.io/ayush11221/event-command-center-api:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+          envFrom:
+            - configMapRef:
+                name: eoc-config
+          env:
+            - name: DATABASE_URL_FILE
+              value: "/run/secrets/database_url"
+            - name: JWT_SECRET_FILE
+              value: "/run/secrets/jwt_secret"
+            - name: CONTACT_KEY_FILE
+              value: "/run/secrets/contact_key"
+            - name: OTP_KEY_FILE
+              value: "/run/secrets/otp_key"
+            - name: FORECAST_SERVICE_KEY_FILE
+              value: "/run/secrets/forecast_key"
+            - name: SMTP_URL_FILE
+              value: "/run/secrets/smtp_url"
+            - name: METRICS_TOKEN_FILE
+              value: "/run/secrets/metrics_token"
+          volumeMounts:
+            - name: eoc-secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 3000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "256Mi"
+            limits:
+              cpu: "1000m"
+              memory: "512Mi"
+        # Sidecar co-located in the API pod so forecast traffic stays on 127.0.0.1 loopback.
+        - name: forecast
+          image: ghcr.io/ayush11221/event-command-center-forecast:latest
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: UVICORN_HOST
+              value: "127.0.0.1"
+            - name: UVICORN_PORT
+              value: "8000"
+            - name: FORECAST_SERVICE_KEY_FILE
+              value: "/run/secrets/forecast_key"
+          volumeMounts:
+            - name: forecast-secret
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          livenessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import urllib.request; r=urllib.request.Request('http://127.0.0.1:8000/internal/health',headers={'Authorization':'Bearer '+open('/run/secrets/forecast_key').read().strip()}); urllib.request.urlopen(r,timeout=2)"
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            exec:
+              command:
+                - python
+                - -c
+                - "import urllib.request; r=urllib.request.Request('http://127.0.0.1:8000/internal/health',headers={'Authorization':'Bearer '+open('/run/secrets/forecast_key').read().strip()}); urllib.request.urlopen(r,timeout=2)"
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+      volumes:
+        - name: eoc-secrets
+          secret:
+            secretName: eoc-secrets
+        - name: forecast-secret
+          secret:
+            secretName: eoc-secrets
+            items:
+              - key: forecast_key
+                path: forecast_key
+        - name: tmp
+          emptyDir: {}

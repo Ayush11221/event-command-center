@@ -1,0 +1,26 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: eoc-ingress
+  namespace: event-command-center
+  annotations:
+    nginx.ingress.kubernetes.io/backend-protocol: "HTTPS"
+    nginx.ingress.kubernetes.io/proxy-ssl-verify: "off"
+spec:
+  ingressClassName: nginx
+  tls:
+    - hosts:
+        - events.example.com
+      secretName: eoc-tls
+  rules:
+    - host: events.example.com
+      http:
+        paths:
+          # Caddy inside frontend proxies /api/v1/* and /health/* to api:3000 while rejecting /internal/*.
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 8443

@@ -1,0 +1,59 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: eoc-migrate
+  namespace: event-command-center
+  labels:
+    app.kubernetes.io/name: eoc-migrate
+    app.kubernetes.io/part-of: event-command-center
+spec:
+  backoffLimit: 3
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: eoc-migrate
+        app.kubernetes.io/part-of: event-command-center
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: ghcr.io/ayush11221/event-command-center-migrate:latest
+          imagePullPolicy: IfNotPresent
+          command: ["node", "docker/migrate.mjs"]
+          env:
+            - name: DATABASE_URL_FILE
+              value: "/run/secrets/migration_url"
+          volumeMounts:
+            - name: eoc-secrets
+              mountPath: /run/secrets
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "256Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+      volumes:
+        - name: eoc-secrets
+          secret:
+            secretName: eoc-secrets
+            items:
+              - key: migration_url
+                path: migration_url
+        - name: tmp
+          emptyDir: {}

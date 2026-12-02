@@ -1,0 +1,81 @@
+name: Build and publish container images
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "ai-service/**"
+      - "database/**"
+      - "docker/**"
+      - ".github/workflows/docker-publish.yml"
+  workflow_dispatch:
+
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: api
+            dockerfile: docker/backend.Dockerfile
+            target: runtime
+            build_args: ""
+          - name: migrate
+            dockerfile: docker/backend.Dockerfile
+            target: migrate
+            build_args: ""
+          - name: frontend
+            dockerfile: docker/frontend.Dockerfile
+            target: ""
+            build_args: "FRONTEND_ORIGIN=${{ vars.PUBLIC_ORIGIN || 'https://127.0.0.1:8443' }}"
+          - name: forecast
+            dockerfile: docker/forecast.Dockerfile
+            target: ""
+            build_args: ""
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute lowercase registry owner
+        id: meta_owner
+        run: echo "owner=$(echo '${{ github.repository_owner }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GitHub Container Registry
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ steps.meta_owner.outputs.owner }}/event-command-center-${{ matrix.name }}
+          tags: |
+            type=ref,event=branch
+            type=ref,event=tag
+            type=sha,prefix=sha-
+
+      - name: Build and push ${{ matrix.name }} image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          target: ${{ matrix.target }}
+          build-args: ${{ matrix.build_args }}
+          push: ${{ github.event_name != 'pull_request' }}
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

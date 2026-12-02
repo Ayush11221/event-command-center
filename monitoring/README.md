@@ -21,3 +21,16 @@ Check actual metric names in the endpoint before configuring a scraper. Promethe
 The deployment/release operator owns health, scrape credentials, secret rotation, backups and log access. Default Docker logs are bounded/rotated by Compose; retain demo logs/evidence for seven days, keep access operator-only, and delete exported evidence when no longer needed. GitHub release artifacts expire after seven days. Database audit/replay/work retention remains governed by finalized domain contracts: do not purge replay identity merely because a response cache expired. No real-data retention/deletion policy is approved here. Review certificate recovery and delivery UNKNOWN/FAILED counts with the application owner; do not infer SMTP recipient receipt from SENT.
 
 Readiness means database access, not optional forecast/email success. Correlate a request's sanitized trace/correlation ID with PostgreSQL spans and internal forecast logs when diagnosing failures. State-count metrics do not expose event/participant IDs or replace authorization checks.
+
+## Optional Local Prometheus & Grafana Stack
+
+Operator-ready configuration templates live alongside this guide:
+
+- [prometheus.yml](prometheus.yml): Scrapes `api:3000/internal/metrics` with bearer auth from `/run/secrets/metrics_token`.
+- [alerts.yml](alerts.yml): Alerting rules for database unavailability (`eoc_database_available == 0`), elevated `5xx` rate, high P95 latency, and unresolved durable certificate work.
+- [grafana-dashboard.json](grafana-dashboard.json): Importable Grafana dashboard built on the `eoc_*` metrics emitted by [telemetry.ts](../backend/src/observability/telemetry.ts) and [http.ts](../backend/src/observability/http.ts).
+- [docker-compose.monitoring.yml](docker-compose.monitoring.yml): Compose overlay exposing Prometheus (`127.0.0.1:9090`) and Grafana (`127.0.0.1:3001`) against the `edge` network:
+
+```bash
+docker compose -f docker-compose.yml -f monitoring/docker-compose.monitoring.yml up -d
+```
