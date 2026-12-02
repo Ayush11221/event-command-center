@@ -1,7 +1,23 @@
+import type { Prisma } from "@prisma/client";
 import type { AuthContext, AuthDependencies } from "./http.js";
 import { ApiError } from "./errors.js";
 import { decryptContact } from "./contact.js";
-import { recordAudit } from "./audit.js";
+import { accountActor, recordAudit } from "./audit.js";
+
+async function requireLockedSession(
+  tx: Prisma.TransactionClient,
+  actor: AuthContext,
+): Promise<void> {
+  // Hold session authority through commit. User UPDATE supplies its own row lock,
+  // avoiding shared-to-exclusive lock upgrades across concurrent account updates.
+  const sessions = await tx.$queryRaw<{ id: string }[]>`
+    SELECT id FROM "Session" WHERE id = ${actor.sessionId}::uuid AND "userId" = ${actor.userId}::uuid
+    AND "revokedAt" IS NULL AND "expiresAt" > statement_timestamp()
+    AND ("absoluteExpiresAt" IS NULL OR "absoluteExpiresAt" > statement_timestamp()) FOR SHARE
+  `;
+  if (!sessions.length)
+    throw new ApiError(401, "UNAUTHENTICATED", "Authentication required");
+}
 
 export interface ProfileDetails {
   display_name: string;
@@ -91,15 +107,7 @@ export async function saveProfile(
   correlationId: string,
 ) {
   await deps.db.$transaction(async (tx) => {
-    // Hold session authority through commit. User UPDATE supplies its own row lock,
-    // avoiding shared-to-exclusive lock upgrades across concurrent profile saves.
-    const sessions = await tx.$queryRaw<{ id: string }[]>`
-      SELECT id FROM "Session" WHERE id = ${actor.sessionId}::uuid AND "userId" = ${actor.userId}::uuid
-      AND "revokedAt" IS NULL AND "expiresAt" > statement_timestamp()
-      AND ("absoluteExpiresAt" IS NULL OR "absoluteExpiresAt" > statement_timestamp()) FOR SHARE
-    `;
-    if (!sessions.length)
-      throw new ApiError(401, "UNAUTHENTICATED", "Authentication required");
+    await requireLockedSession(tx, actor);
     await tx.user.update({
       where: { id: actor.userId },
       data: {
@@ -110,7 +118,7 @@ export async function saveProfile(
       },
     });
     await recordAudit(tx, {
-      actorKind: "ACCOUNT",
+      actorKind: accountActor,
       actorUserId: actor.userId,
       action: "ACCOUNT_PROFILE_SAVED",
       outcome: "ACCEPTED",
@@ -118,4 +126,46 @@ export async function saveProfile(
     });
   });
   return details;
+}
+
+/** Validates that self-serve organizer activation receives an empty payload so future billing fields stay explicit. */
+export function organizerEnableInput(body: unknown): void {
+  if (body === undefined) return;
+  if (
+    !body ||
+    typeof body !== "object" ||
+    Array.isArray(body) ||
+    Object.keys(body).length > 0
+  ) {
+    throw new ApiError(400, "VALIDATION", "Invalid organizer activation");
+  }
+}
+
+/** Grants self-serve organizer capability on the signed-in account and audits the transition once. */
+export async function enableOrganizerCapability(
+  deps: AuthDependencies,
+  actor: AuthContext,
+  correlationId: string,
+) {
+  await deps.db.$transaction(async (tx) => {
+    await requireLockedSession(tx, actor);
+    const current = await tx.user.findUniqueOrThrow({
+      where: { id: actor.userId },
+      select: { organizerCapable: true },
+    });
+    if (current.organizerCapable) return;
+    await tx.user.update({
+      where: { id: actor.userId },
+      data: { organizerCapable: true },
+    });
+    await recordAudit(tx, {
+      actorKind: accountActor,
+      actorUserId: actor.userId,
+      targetUserId: actor.userId,
+      action: "ORGANIZER_CAPABILITY_GRANTED",
+      outcome: "ACCEPTED",
+      correlationId,
+    });
+  });
+  return { organizer_capable: true, correlation_id: correlationId };
 }

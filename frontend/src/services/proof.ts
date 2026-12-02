@@ -34,12 +34,15 @@ async function api(
   body?: object,
   csrf?: string,
   sameOrigin = false,
+  signal?: AbortSignal,
 ) {
   const origin = import.meta.env.VITE_API_ORIGIN;
   if (!sameOrigin && !origin) throw new ProofError("NETWORK", 0);
   let response: Response;
   try {
-    response = await (path === "/me" ? accountFetch : fetch)(
+    response = await (
+      path === "/me" || path === "/account/organizer" ? accountFetch : fetch
+    )(
       new URL(
         `/api/v1/auth${path}`,
         sameOrigin ? window.location.origin : origin,
@@ -48,6 +51,7 @@ async function api(
         method,
         credentials: "include",
         cache: "no-store",
+        signal,
         headers: {
           ...(body ? { "Content-Type": "application/json" } : {}),
           ...(csrf ? { "X-CSRF-Token": csrf } : {}),
@@ -92,6 +96,16 @@ export async function currentGuest(): Promise<{
   return api("/guest/self", "GET") as Promise<{
     status: string;
     csrf_token: string;
+  }>;
+}
+
+export async function enableOrganizerAccess(
+  csrf: string,
+  signal?: AbortSignal,
+): Promise<{ organizer_capable: boolean; correlation_id: string }> {
+  return api("/account/organizer", "POST", {}, csrf, false, signal) as Promise<{
+    organizer_capable: boolean;
+    correlation_id: string;
   }>;
 }
 

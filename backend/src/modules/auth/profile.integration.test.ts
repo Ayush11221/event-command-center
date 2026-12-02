@@ -199,3 +199,135 @@ describe.skipIf(!url)("account profile authorization and storage", () => {
     ).toBe(400);
   });
 });
+
+describe.skipIf(!url)("self-serve organizer activation", () => {
+  const db = createDatabase(url ?? "");
+  const config = {
+    databaseUrl: url ?? "",
+    jwtSecret: Buffer.alloc(32, 9),
+    contactKey: Buffer.alloc(32, 10),
+    otpKey: Buffer.alloc(32, 11),
+    cookieSecure: false,
+  };
+  const app = createApp(
+    { port: 3000, frontendOrigin: origin },
+    createLogger(
+      new Writable({
+        write(_c, _e, done) {
+          done();
+        },
+      }),
+    ),
+    {
+      db,
+      config,
+      frontendOrigin: origin,
+      otp: new OtpService(db, config, {
+        available: () => true,
+        async send() {},
+      }),
+    },
+  );
+  afterAll(() => db.$disconnect());
+  async function fixture() {
+    const user = await db.user.create({ data: { displayName: "Organizer" } });
+    const session = await db.session.create({
+      data: { userId: user.id, expiresAt: new Date(Date.now() + 600000) },
+    });
+    return {
+      user,
+      session,
+      cookie: `eoc_session=${await signAccountToken(user.id, session.id, config.jwtSecret)}`,
+      csrf: csrfToken(session.id, config.jwtSecret),
+    };
+  }
+
+  it("enables organizer capability on the current account idempotently and records audit", async () => {
+    const f = await fixture(),
+      other = await fixture();
+    const first = await request(app)
+      .post("/api/v1/auth/account/organizer")
+      .set("Cookie", f.cookie)
+      .set("Origin", origin)
+      .set("X-CSRF-Token", f.csrf)
+      .send({});
+    expect(first.status).toBe(200);
+    expect(first.body).toMatchObject({ organizer_capable: true });
+    expect(first.headers["cache-control"]).toContain("no-store");
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: f.user.id } }))
+        .organizerCapable,
+    ).toBe(true);
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: other.user.id } }))
+        .organizerCapable,
+    ).toBe(false);
+    const second = await request(app)
+      .post("/api/v1/auth/account/organizer")
+      .set("Cookie", f.cookie)
+      .set("Origin", origin)
+      .set("X-CSRF-Token", f.csrf)
+      .send({});
+    expect(second.status).toBe(200);
+    expect(second.body).toMatchObject({ organizer_capable: true });
+    const audits = await db.auditEvent.findMany({
+      where: { actorUserId: f.user.id, action: "ORGANIZER_CAPABILITY_GRANTED" },
+    });
+    expect(audits).toHaveLength(1);
+    const me = await request(app)
+      .get("/api/v1/auth/me")
+      .set("Cookie", f.cookie);
+    expect(me.body.organizer_capable).toBe(true);
+  });
+
+  it("requires live account session, origin, csrf, and empty payload", async () => {
+    const f = await fixture();
+    expect(
+      (await request(app).post("/api/v1/auth/account/organizer").send({}))
+        .status,
+    ).toBe(401);
+    for (const headers of [
+      { Origin: origin },
+      { Origin: "https://foreign.example", "X-CSRF-Token": f.csrf },
+      { Origin: origin, "X-CSRF-Token": "foreign" },
+    ]) {
+      expect(
+        (
+          await request(app)
+            .post("/api/v1/auth/account/organizer")
+            .set("Cookie", f.cookie)
+            .set(headers)
+            .send({})
+        ).status,
+      ).toBe(403);
+    }
+    expect(
+      (
+        await request(app)
+          .post("/api/v1/auth/account/organizer")
+          .set("Cookie", f.cookie)
+          .set("Origin", origin)
+          .set("X-CSRF-Token", f.csrf)
+          .send({ user_id: f.user.id })
+      ).status,
+    ).toBe(400);
+    await db.session.update({
+      where: { id: f.session.id },
+      data: { revokedAt: new Date() },
+    });
+    expect(
+      (
+        await request(app)
+          .post("/api/v1/auth/account/organizer")
+          .set("Cookie", f.cookie)
+          .set("Origin", origin)
+          .set("X-CSRF-Token", f.csrf)
+          .send({})
+      ).status,
+    ).toBe(401);
+    expect(
+      (await db.user.findUniqueOrThrow({ where: { id: f.user.id } }))
+        .organizerCapable,
+    ).toBe(false);
+  });
+});

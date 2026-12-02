@@ -1,7 +1,13 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { challenge, verify, currentActor, ProofError } from "../services/proof";
+import {
+  challenge,
+  verify,
+  currentActor,
+  enableOrganizerAccess,
+  ProofError,
+} from "../services/proof";
 import { App } from "./App";
 import { accountProfile, saveAccountProfile } from "../services/profile";
 vi.mock("../services/profile", () => ({
@@ -16,6 +22,7 @@ vi.mock("../services/proof", async (importOriginal) => {
     currentActor: vi.fn(),
     challenge: vi.fn(),
     verify: vi.fn(),
+    enableOrganizerAccess: vi.fn(),
   };
 });
 vi.mock("./Workspace", () => ({
@@ -285,5 +292,61 @@ describe("sign-in screen chrome", () => {
     expect(
       screen.queryByRole("button", { name: "Settings" }),
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("participant organizer upgrade", () => {
+  it("transitions an ordinary account to the organizer workspace when upgraded", async () => {
+    vi.mocked(currentActor)
+      .mockResolvedValueOnce({
+        user_id: "u",
+        display_name: "Asha",
+        organizer_capable: false,
+        assignments: [],
+        csrf_token: "csrf",
+      })
+      .mockResolvedValueOnce({
+        user_id: "u",
+        display_name: "Asha",
+        organizer_capable: true,
+        assignments: [],
+        csrf_token: "csrf-2",
+      });
+    vi.mocked(enableOrganizerAccess).mockResolvedValue({
+      organizer_capable: true,
+      correlation_id: "corr-1",
+    });
+    render(<App />);
+    const button = await screen.findByRole("button", {
+      name: "Become an organizer",
+    });
+    fireEvent.click(button);
+    expect(await screen.findByText("Authorized workspace")).toBeVisible();
+    expect(enableOrganizerAccess).toHaveBeenCalledWith(
+      "csrf",
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("shows an error and stays on participant home when upgrade fails", async () => {
+    vi.mocked(currentActor).mockResolvedValue({
+      user_id: "u",
+      display_name: "Asha",
+      organizer_capable: false,
+      assignments: [],
+      csrf_token: "csrf",
+    });
+    vi.mocked(enableOrganizerAccess).mockRejectedValue(
+      new ProofError("DEPENDENCY_UNAVAILABLE", 503),
+    );
+    render(<App />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Become an organizer" }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.queryByText("Authorized workspace")).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", { name: "Find your next event" }),
+    ).toBeVisible();
   });
 });

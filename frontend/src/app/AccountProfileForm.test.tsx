@@ -9,7 +9,11 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AccountProfileForm } from "./AccountProfileForm";
 import { accountProfile, saveAccountProfile } from "../services/profile";
-import { currentActor, ProofError } from "../services/proof";
+import {
+  currentActor,
+  enableOrganizerAccess,
+  ProofError,
+} from "../services/proof";
 vi.mock("../services/profile", () => ({
   accountProfile: vi.fn(),
   saveAccountProfile: vi.fn(),
@@ -17,6 +21,7 @@ vi.mock("../services/profile", () => ({
 vi.mock("../services/proof", async (original) => ({
   ...(await original<typeof import("../services/proof")>()),
   currentActor: vi.fn(),
+  enableOrganizerAccess: vi.fn(),
 }));
 const actor = {
   user_id: "account",
@@ -104,5 +109,56 @@ describe("account details form", () => {
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(screen.getByLabelText("Full name")).toHaveValue("Asha Rao");
     expect(done).not.toHaveBeenCalled();
+  });
+
+  it("enables organizer capability when opted in during onboarding", async () => {
+    vi.mocked(enableOrganizerAccess).mockResolvedValue({
+      organizer_capable: true,
+      correlation_id: "corr-1",
+    });
+    vi.mocked(currentActor).mockResolvedValue({
+      ...actor,
+      organizer_capable: true,
+      display_name: "Asha Rao",
+    });
+    const done = vi.fn();
+    render(<AccountProfileForm actor={actor} onComplete={done} />);
+    fireEvent.change(await screen.findByLabelText("Full name"), {
+      target: { value: "Asha Rao" },
+    });
+    fireEvent.change(screen.getByLabelText("Contact number"), {
+      target: { value: "9876543210" },
+    });
+    fireEvent.change(screen.getByLabelText("College or organization"), {
+      target: { value: "College" },
+    });
+    fireEvent.click(
+      screen.getByLabelText(
+        "Also enable organizer workspace to create and manage events",
+      ),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Save and continue" }));
+    await waitFor(() =>
+      expect(done).toHaveBeenCalledWith(
+        expect.objectContaining({ organizer_capable: true }),
+      ),
+    );
+    expect(enableOrganizerAccess).toHaveBeenCalledWith(
+      "csrf",
+      expect.any(AbortSignal),
+    );
+  });
+
+  it("hides organizer opt-in when account is already organizer-capable", async () => {
+    render(
+      <AccountProfileForm
+        actor={{ ...actor, organizer_capable: true }}
+        onComplete={vi.fn()}
+      />,
+    );
+    await screen.findByLabelText("Full name");
+    expect(
+      screen.queryByLabelText(/enable organizer workspace/i),
+    ).not.toBeInTheDocument();
   });
 });

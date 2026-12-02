@@ -910,6 +910,21 @@
     gap: 8px;
     font-weight: 600;
   }
+  .verification-flow label.checkbox-option {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 4px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .verification-flow label.checkbox-option input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    min-height: 0;
+    flex: 0 0 auto;
+    margin: 2px 0 0;
+  }
   .verification-code {
     min-height: 60px;
     font-family: var(--font-mono-stack);
@@ -1432,6 +1447,21 @@
   }
   .participant-home h2 {
     margin-top: 40px;
+  }
+  .organizer-upgrade-card {
+    margin-top: 32px;
+    padding: 20px 24px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-pnl);
+    background: var(--surface);
+    box-shadow: var(--elev-panel);
+  }
+  .organizer-upgrade-card h2 {
+    margin-top: 0;
+  }
+  .organizer-upgrade-card p[role="alert"] {
+    margin-top: 12px;
+    margin-bottom: 0;
   }
   .participant-qr {
     display: block;

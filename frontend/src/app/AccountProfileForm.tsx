@@ -1,5 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { currentActor, type ActorState } from "../services/proof";
+import {
+  currentActor,
+  enableOrganizerAccess,
+  type ActorState,
+} from "../services/proof";
 import { ProofError } from "../services/proof";
 import { accountProfile, saveAccountProfile } from "../services/profile";
 import { accessMessage } from "./auth-feedback";
@@ -16,6 +20,7 @@ export function AccountProfileForm({
   const [phone, setPhone] = useState("");
   const [organization, setOrganization] = useState("");
   const [affiliation, setAffiliation] = useState("");
+  const [enableOrganizer, setEnableOrganizer] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -79,6 +84,9 @@ export function AccountProfileForm({
         actor.csrf_token,
         signal,
       );
+      if (enableOrganizer && !actor.organizer_capable) {
+        await enableOrganizerAccess(actor.csrf_token, signal);
+      }
       const refreshed = await currentActor();
       if (!signal.aborted && refreshed.user_id === actor.user_id)
         onComplete(refreshed);
@@ -168,6 +176,19 @@ export function AccountProfileForm({
                 disabled={busy}
               />
             </label>
+            {!actor.organizer_capable && (
+              <label className="checkbox-option">
+                <input
+                  type="checkbox"
+                  checked={enableOrganizer}
+                  onChange={(e) => setEnableOrganizer(e.target.checked)}
+                  disabled={busy}
+                />
+                <span>
+                  Also enable organizer workspace to create and manage events
+                </span>
+              </label>
+            )}
             <p className="field-help">
               Used for later identification. Contact number and affiliation are
               self-reported.

@@ -23,7 +23,13 @@ import {
   verifyGuestProof,
 } from "./tokens.js";
 
-import { profileInput, readProfile, saveProfile } from "./profile.js";
+import {
+  enableOrganizerCapability,
+  organizerEnableInput,
+  profileInput,
+  readProfile,
+  saveProfile,
+} from "./profile.js";
 
 const ACCOUNT_COOKIE = "eoc_session";
 const RENEWAL_COOKIE = "eoc_renewal";
@@ -469,6 +475,25 @@ export function authRouter(deps: AuthDependencies) {
           deps,
           actor,
           details,
+          response.locals.correlationId as string,
+        ),
+      );
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+  });
+
+  router.post("/account/organizer", async (request, response) => {
+    const actor = await authenticate(request, deps);
+    requireOrigin(request, deps.frontendOrigin);
+    requireCsrf(request, actor, deps);
+    organizerEnableInput(request.body);
+    try {
+      response.json(
+        await enableOrganizerCapability(
+          deps,
+          actor,
           response.locals.correlationId as string,
         ),
       );

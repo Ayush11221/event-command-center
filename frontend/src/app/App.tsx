@@ -174,7 +174,12 @@ function ManagementEntry({
                 onSessionExpired={expire}
               />
             ) : (
-              <ParticipantHome />
+              <ParticipantHome
+                csrfToken={session.actor.csrf_token}
+                onUpgraded={(actor) =>
+                  setSession({ state: "authenticated", actor })
+                }
+              />
             )}
           </div>
         </>
