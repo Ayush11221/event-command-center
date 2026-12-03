@@ -136,3 +136,4 @@ The [Slice 2 plan](docs/implementation/SLICE_2_PLAN.md) describes the historical
 - New dependencies require a concrete need and an owner.
 - Documentation must be updated when an implemented contract differs from the plan.
 - Security-sensitive behavior and operational claims require explicit reasoning and verification.
+- Collaborator changes are prepared on dedicated branches and merged via pull request.
