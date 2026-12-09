@@ -3,6 +3,7 @@ import { Minimize2, TrendingDown, TrendingUp, MoveRight } from "lucide-react";
 import type { OperationsSnapshot } from "../services/occupancy";
 import type { ForecastRun } from "../services/forecasting";
 import type { OccupancySample } from "./OccupancyTrend";
+import { gateLabel } from "./gate-label";
 import { VenueView } from "./VenueView";
 import { CapacityMeter } from "../components/common/CapacityMeter";
 import { LiveValue } from "../components/common/LiveValue";
@@ -113,14 +114,16 @@ export function BigScreen({
           aria-label="Occupancy"
         >
           <p className="bigscreen-label">Currently inside</p>
-          <p className="bigscreen-number">
-            <LiveValue value={snapshot.occupied} />
-          </p>
-          <p className="bigscreen-sub">
-            {snapshot.capacity !== null
-              ? `of ${snapshot.capacity} registration limit · ${pct}%`
-              : "Registration limit not configured"}
-          </p>
+          <div className="bigscreen-hero-row">
+            <p className="bigscreen-number">
+              <LiveValue value={snapshot.occupied} />
+            </p>
+            <p className="bigscreen-sub">
+              {snapshot.capacity !== null
+                ? `of ${snapshot.capacity} registration limit · ${pct}%`
+                : "Registration limit not configured"}
+            </p>
+          </div>
           <CapacityMeter
             occupied={snapshot.occupied}
             capacity={snapshot.capacity}
@@ -131,12 +134,65 @@ export function BigScreen({
               <dd>{snapshot.registered}</dd>
             </div>
             <div>
+              <dt>Checked in</dt>
+              <dd>{snapshot.occupied}</dd>
+            </div>
+            <div>
               <dt>Remaining</dt>
               <dd>{snapshot.remaining ?? "—"}</dd>
             </div>
           </dl>
         </section>
+        <section
+          className="bigscreen-card bigscreen-systems"
+          aria-label="Event systems snapshot"
+        >
+          <p className="bigscreen-label">Event systems snapshot</p>
+          <dl className="bigscreen-systems-grid">
+            <div>
+              <dt>ACTIVE GATES</dt>
+              <dd>
+                {gates.length} {gates.length === 1 ? "gate" : "gates"}
+              </dd>
+            </div>
+            <div>
+              <dt>UTILIZATION</dt>
+              <dd>{pct}%</dd>
+            </div>
+            <div>
+              <dt>LAST CHECK-IN</dt>
+              <dd>
+                {snapshot.last_attendance_at
+                  ? clock(Date.parse(snapshot.last_attendance_at), timeZone)
+                  : "None yet"}
+              </dd>
+            </div>
+          </dl>
+        </section>
         <section className="bigscreen-card bigscreen-venue" aria-label="Venue">
+          <div className="bigscreen-card-head">
+            <p className="bigscreen-label">Entry gates status</p>
+            <span className="bigscreen-sub">
+              {gates.length} {gates.length === 1 ? "lane" : "lanes"} configured
+            </span>
+          </div>
+          {gates.length > 0 ? (
+            <ul className="bigscreen-gate-list">
+              {gates.map((gate) => (
+                <li key={gate.gate_id}>
+                  <div>
+                    <strong>{gateLabel(gates, gate.gate_id)}</strong>
+                    <span className="bigscreen-sub">
+                      Authoritative gate lane
+                    </span>
+                  </div>
+                  <span className="bigscreen-gate-status">Ready</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="bigscreen-sub">No gates configured.</p>
+          )}
           <VenueView
             eventId={eventId}
             occupied={snapshot.occupied}
@@ -146,68 +202,76 @@ export function BigScreen({
             forecastStale={forecastStale}
           />
         </section>
-        <section
-          className="bigscreen-card bigscreen-forecast"
-          aria-label="Advisory forecast"
-        >
-          <p className="bigscreen-label">
-            Crowd outlook {forecastStale && "· stale"}
-          </p>
-          <SyntheticForecastNotice />
-          {points.length ? (
-            points.map((point) => {
-              const change = point.predicted_occupancy - snapshot.occupied;
-              const Icon =
-                change > 0 ? TrendingUp : change < 0 ? TrendingDown : MoveRight;
-              return (
-                <div
-                  key={point.horizon_minutes}
-                  className={`outlook${forecastStale ? " is-stale" : ""}`}
-                >
-                  <Icon aria-hidden="true" className="outlook-icon" />
-                  <div>
-                    <p className="outlook-when">
-                      Next {point.horizon_minutes} min
-                    </p>
-                    <p className="outlook-value">
-                      {point.predicted_occupancy}
-                      <span>
-                        {" "}
-                        ({point.uncertainty.lower}–{point.uncertainty.upper})
-                      </span>
-                    </p>
+        <div className="bigscreen-right-stack">
+          <section
+            className="bigscreen-card bigscreen-forecast"
+            aria-label="Advisory forecast"
+          >
+            <p className="bigscreen-label">
+              Crowd outlook {forecastStale && "· stale"}
+            </p>
+            <SyntheticForecastNotice />
+            {points.length ? (
+              points.map((point) => {
+                const change = point.predicted_occupancy - snapshot.occupied;
+                const Icon =
+                  change > 0
+                    ? TrendingUp
+                    : change < 0
+                      ? TrendingDown
+                      : MoveRight;
+                return (
+                  <div
+                    key={point.horizon_minutes}
+                    className={`outlook${forecastStale ? " is-stale" : ""}`}
+                  >
+                    <Icon aria-hidden="true" className="outlook-icon" />
+                    <div>
+                      <p className="outlook-when">
+                        Next {point.horizon_minutes} min
+                      </p>
+                      <p className="outlook-value">
+                        {point.predicted_occupancy}
+                        <span>
+                          {" "}
+                          ({point.uncertainty.lower}–{point.uncertainty.upper})
+                        </span>
+                      </p>
+                    </div>
                   </div>
-                </div>
-              );
-            })
-          ) : (
-            <p className="bigscreen-sub">No current forecast.</p>
-          )}
-          <p className="bigscreen-note">Advisory only · never controls entry</p>
-        </section>
-        <section
-          className="bigscreen-card bigscreen-fresh"
-          aria-label="Data freshness"
-        >
-          <p className="bigscreen-label">Data freshness</p>
-          <dl className="bigscreen-facts">
-            <div>
-              <dt>Confirmed</dt>
-              <dd>{clock(Date.parse(snapshot.as_of), timeZone, true)}</dd>
-            </div>
-            <div>
-              <dt>Last check-in</dt>
-              <dd>
-                {snapshot.last_attendance_at
-                  ? clock(Date.parse(snapshot.last_attendance_at), timeZone)
-                  : "None yet"}
-              </dd>
-            </div>
-          </dl>
-          <p className="bigscreen-note">
-            <StatusDot tone={connectionTone} /> {connectionLabel}
-          </p>
-        </section>
+                );
+              })
+            ) : (
+              <p className="bigscreen-sub">No current forecast.</p>
+            )}
+            <p className="bigscreen-note">
+              Advisory only · never controls entry
+            </p>
+          </section>
+          <section
+            className="bigscreen-card bigscreen-fresh"
+            aria-label="Data freshness"
+          >
+            <p className="bigscreen-label">Data freshness</p>
+            <dl className="bigscreen-facts">
+              <div>
+                <dt>Confirmed</dt>
+                <dd>{clock(Date.parse(snapshot.as_of), timeZone, true)}</dd>
+              </div>
+              <div>
+                <dt>Last check-in</dt>
+                <dd>
+                  {snapshot.last_attendance_at
+                    ? clock(Date.parse(snapshot.last_attendance_at), timeZone)
+                    : "None yet"}
+                </dd>
+              </div>
+            </dl>
+            <p className="bigscreen-note">
+              <StatusDot tone={connectionTone} /> {connectionLabel}
+            </p>
+          </section>
+        </div>
         <section
           className="bigscreen-card bigscreen-ticker"
           aria-label="Observed changes"

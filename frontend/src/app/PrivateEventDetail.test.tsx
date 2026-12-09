@@ -135,4 +135,25 @@ describe("V8 private bearer detail", () => {
     await screen.findByRole("heading", { name: "Private event unavailable" });
     expect(screen.queryByText("Community conference")).not.toBeInTheDocument();
   });
+  it("accepts a pasted invitation link when opening /private directly without a token", async () => {
+    const token = "c".repeat(43);
+    window.history.replaceState(null, "", "/private");
+    const entry = capturePrivateEntry();
+    vi.mocked(getPrivateDetail)
+      .mockRejectedValueOnce(new DiscoveryApiError("PRIVATE_UNAVAILABLE", 404))
+      .mockResolvedValueOnce(publicDetailFixture());
+    render(<PrivateEventDetail entry={entry} />);
+    await screen.findByRole("heading", { name: "Private event unavailable" });
+    const input = screen.getByLabelText("Invitation link or access code");
+    fireEvent.change(input, {
+      target: { value: `https://127.0.0.1:8443/private#access=${token}` },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Open invitation" }));
+    await screen.findByRole("heading", { name: "Community conference" });
+    expect(window.location.hash).toBe("");
+    expect(getPrivateDetail).toHaveBeenLastCalledWith(
+      token,
+      expect.any(AbortSignal),
+    );
+  });
 });

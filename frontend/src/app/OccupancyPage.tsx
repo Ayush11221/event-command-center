@@ -178,8 +178,8 @@ export function OccupancyPage({ eventId }: { eventId: string }) {
                   <p>
                     Event status: {humanLabel(state.snapshot.event_state)}.
                     {state.snapshot.event_state === "LIVE"
-                      ? " Check-in is open for eligible registrations."
-                      : " Check-in is closed."}
+                      ? " Check-in is open for eligible registrations. "
+                      : " Check-in is closed. "}
                     People currently inside are counted from accepted check-ins.
                   </p>
                 </div>

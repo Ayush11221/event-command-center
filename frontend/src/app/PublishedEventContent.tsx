@@ -1,4 +1,3 @@
-import { IsoScene } from "../components/common/Iso";
 import { useState, type RefObject } from "react";
 import type { PublicDetail } from "../services/discovery";
 import { publicEventTime, PublicPolicy, PublicTags } from "./PublicEventInfo";
@@ -47,24 +46,14 @@ export function PublishedEventContent({
             {detail.name}
           </h1>
           <PublicTags event={detail} />
+          <p className="public-description">
+            {detail.description ?? "No description provided."}
+          </p>
         </div>
         <button type="button" className="secondary-button" onClick={onRefresh}>
           {refreshLabel}
         </button>
       </div>
-      {detail.image_url ? (
-        <EventBanner key={detail.image_url} url={detail.image_url} />
-      ) : (
-        <IsoScene
-          className="event-scene"
-          chips={[detail.category, detail.public_location].filter(
-            (value): value is string => !!value,
-          )}
-        />
-      )}
-      <p className="public-description">
-        {detail.description ?? "No description provided."}
-      </p>
       <dl className="event-detail-fields event-facts">
         <div>
           <dt>Starts</dt>
@@ -83,6 +72,9 @@ export function PublishedEventContent({
           <dd>{detail.public_location ?? "Location not provided"}</dd>
         </div>
       </dl>
+      {detail.image_url && (
+        <EventBanner key={detail.image_url} url={detail.image_url} />
+      )}
       <h2 className="event-section-title">
         {detail.event_state === "LIVE"
           ? "Your entry QR"

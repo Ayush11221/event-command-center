@@ -158,136 +158,196 @@ export function CreateDraftForm({
       className="create-section"
       aria-labelledby="create-heading"
     >
-      <div className="section-heading">
-        <p className="eyebrow">START HERE</p>
-        <h2 id="create-heading">Create an event</h2>
-        <p>
-          Fill in the essentials. We save a draft and add Gate 1 for entry
-          scanning.
-        </p>
-      </div>
-      <form
-        className="draft-form simple-create-form"
-        onSubmit={submit}
-        noValidate
-      >
-        <fieldset disabled={locked}>
-          <label htmlFor="event-name">
-            <span>
-              Event name <span aria-hidden="true">*</span>
-            </span>
-            <input
-              ref={input}
-              id="event-name"
-              value={name}
-              required
-              onChange={(event) => {
-                setName(event.target.value);
-                setFieldError("");
-              }}
-              aria-invalid={fieldError ? "true" : undefined}
-              aria-describedby={fieldError ? "event-name-error" : undefined}
-            />
-          </label>
-          {fieldError && (
-            <p id="event-name-error" className="field-error">
-              {fieldError}
+      <div className="create-draft-grid">
+        <div className="create-draft-main">
+          <div className="section-heading">
+            <p className="eyebrow">START HERE</p>
+            <h2 id="create-heading">Create an event</h2>
+            <p>
+              Fill in the essentials. We save a draft and add Gate 1 for entry
+              scanning.
             </p>
-          )}
-          <p className="form-group-help">
-            All times use {timeZoneLabel(DEFAULT_EVENT_TIME_ZONE)}.
-          </p>
-          <EventDateTimeControls
-            id="create-start"
-            label="Event starts"
-            step={60}
-            value={start}
-            onChange={setStart}
-          />
-          <EventDateTimeControls
-            id="create-end"
-            label="Event ends"
-            step={60}
-            value={end}
-            onChange={setEnd}
-          />
-          <label htmlFor="create-capacity">
-            Registration limit
-            <input
-              id="create-capacity"
-              type="number"
-              min="1"
-              max="2147483647"
-              step="1"
-              value={capacity}
-              onChange={(event) => setCapacity(event.target.value)}
-            />
-          </label>
-          <label htmlFor="create-location">
-            Location (optional)
-            <input
-              id="create-location"
-              value={location}
-              maxLength={500}
-              placeholder="e.g. College auditorium"
-              onChange={(event) => setLocation(event.target.value)}
-            />
-          </label>
-          <details className="advanced-details">
-            <summary>Event access (optional)</summary>
-            <label htmlFor="create-access">
-              Who can find this event?
-              <select
-                id="create-access"
-                value={visibility}
-                onChange={(event) =>
-                  setVisibility(event.target.value as "PUBLIC" | "PRIVATE")
-                }
-              >
-                <option value="PUBLIC">Public — listed in Public events</option>
-                <option value="PRIVATE">
-                  Invitation only — share a private event link
-                </option>
-              </select>
-            </label>
-          </details>
-        </fieldset>
-        <p className="field-help">
-          Next: assign your gate staff, publish to accept registrations, then
-          Start live event to open admission. Extra settings are in Setup.
-        </p>
-        <button type="submit" disabled={locked}>
-          {pending ? "Creating…" : "Create event"}
-        </button>
-        {attempt && (
-          <>
-            <button
-              ref={retryButton}
-              type="button"
-              className="secondary-button"
-              disabled={pending}
-              onClick={() => void send(attempt)}
-            >
-              Retry same request
-            </button>
-            {attempt.eventId && (
-              <button
-                type="button"
-                className="secondary-button"
-                disabled={pending}
-                onClick={() => onCreated(attempt.eventId!)}
-              >
-                Open saved draft
+          </div>
+          <form
+            className="draft-form simple-create-form"
+            onSubmit={submit}
+            noValidate
+          >
+            <fieldset disabled={locked}>
+              <label htmlFor="event-name">
+                <span>
+                  Event name <span aria-hidden="true">*</span>
+                </span>
+                <input
+                  ref={input}
+                  id="event-name"
+                  value={name}
+                  required
+                  onChange={(event) => {
+                    setName(event.target.value);
+                    setFieldError("");
+                  }}
+                  aria-invalid={fieldError ? "true" : undefined}
+                  aria-describedby={fieldError ? "event-name-error" : undefined}
+                />
+              </label>
+              {fieldError && (
+                <p id="event-name-error" className="field-error">
+                  {fieldError}
+                </p>
+              )}
+              <p className="form-group-help">
+                All times use {timeZoneLabel(DEFAULT_EVENT_TIME_ZONE)}.
+              </p>
+              <div className="create-schedule-row">
+                <EventDateTimeControls
+                  id="create-start"
+                  label="Event starts"
+                  step={60}
+                  value={start}
+                  onChange={setStart}
+                />
+                <EventDateTimeControls
+                  id="create-end"
+                  label="Event ends"
+                  step={60}
+                  value={end}
+                  onChange={setEnd}
+                />
+              </div>
+              <div className="form-row-2">
+                <label htmlFor="create-capacity">
+                  Registration limit
+                  <input
+                    id="create-capacity"
+                    type="number"
+                    min="1"
+                    max="2147483647"
+                    step="1"
+                    value={capacity}
+                    onChange={(event) => setCapacity(event.target.value)}
+                  />
+                </label>
+                <label htmlFor="create-location">
+                  Location (optional)
+                  <input
+                    id="create-location"
+                    value={location}
+                    maxLength={500}
+                    placeholder="e.g. College auditorium"
+                    onChange={(event) => setLocation(event.target.value)}
+                  />
+                </label>
+              </div>
+              <details className="advanced-details">
+                <summary>Event access (optional)</summary>
+                <label htmlFor="create-access">
+                  Who can find this event?
+                  <select
+                    id="create-access"
+                    value={visibility}
+                    onChange={(event) =>
+                      setVisibility(event.target.value as "PUBLIC" | "PRIVATE")
+                    }
+                  >
+                    <option value="PUBLIC">
+                      Public — listed in Public events
+                    </option>
+                    <option value="PRIVATE">
+                      Invitation only — share a private event link
+                    </option>
+                  </select>
+                </label>
+              </details>
+            </fieldset>
+            <div className="draft-submit-row">
+              <p className="field-help">
+                Next: assign your gate staff, publish to accept registrations,
+                then Start live event to open admission. Extra settings are in
+                Setup.
+              </p>
+              <button type="submit" disabled={locked}>
+                {pending ? "Creating…" : "Create event"}
               </button>
+            </div>
+            {attempt && (
+              <>
+                <button
+                  ref={retryButton}
+                  type="button"
+                  className="secondary-button"
+                  disabled={pending}
+                  onClick={() => void send(attempt)}
+                >
+                  Retry same request
+                </button>
+                {attempt.eventId && (
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    disabled={pending}
+                    onClick={() => onCreated(attempt.eventId!)}
+                  >
+                    Open saved draft
+                  </button>
+                )}
+              </>
             )}
-          </>
-        )}
-        {feedback && (
-          <p className="form-feedback" role="status" aria-live="polite">
-            {feedback}
-          </p>
-        )}
-      </form>
+            {feedback && (
+              <p className="form-feedback" role="status" aria-live="polite">
+                {feedback}
+              </p>
+            )}
+          </form>
+        </div>
+
+        <aside
+          className="create-draft-aside"
+          aria-label="Post-draft setup steps"
+        >
+          <div className="draft-guide-list">
+            <p className="eyebrow">AFTER YOU CREATE THE DRAFT</p>
+            <ol className="capability-list">
+              <li>
+                <span className="capability-index" aria-hidden="true">
+                  01
+                </span>
+                <div>
+                  <strong>Add entry gates &amp; assign staff</strong>
+                  <p>Gate 1 starts ready for security or volunteer staff.</p>
+                </div>
+              </li>
+              <li>
+                <span className="capability-index" aria-hidden="true">
+                  02
+                </span>
+                <div>
+                  <strong>Publish to accept registrations</strong>
+                  <p>Attendees claim signed QR passes up to your limit.</p>
+                </div>
+              </li>
+              <li>
+                <span className="capability-index" aria-hidden="true">
+                  03
+                </span>
+                <div>
+                  <strong>Start live admission on event day</strong>
+                  <p>Unlock camera scanning and real-time occupancy.</p>
+                </div>
+              </li>
+              <li>
+                <span className="capability-index" aria-hidden="true">
+                  04
+                </span>
+                <div>
+                  <strong>Issue certificates</strong>
+                  <p>Deliver verified PDF credentials after check-in.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+        </aside>
+      </div>
     </section>
   );
 }

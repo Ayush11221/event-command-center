@@ -217,4 +217,11 @@ describe("Draft creation", () => {
     expect(screen.getByText(/Enter a nonblank event name/)).toBeVisible();
     expect(createDraft).not.toHaveBeenCalled();
   });
+
+  it("renders the post-draft workflow guide without a synthetic live listing preview card", () => {
+    form();
+    expect(screen.getByText("AFTER YOU CREATE THE DRAFT")).toBeVisible();
+    expect(screen.queryByText("LIVE LISTING PREVIEW")).not.toBeInTheDocument();
+    expect(screen.queryByText("Untitled event draft")).not.toBeInTheDocument();
+  });
 });

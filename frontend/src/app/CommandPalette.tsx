@@ -138,6 +138,10 @@ export function CommandPalette({
           );
         })}
       </ul>
+      <div className="palette-footer" aria-hidden="true">
+        <span>Only lists pages your role is allowed to open.</span>
+        <span>Use ↑ ↓ arrows · Enter to open</span>
+      </div>
     </dialog>
   );
 }

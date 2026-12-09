@@ -288,94 +288,107 @@ export function EventDetail({
         <p role="alert">{refreshError} Your entered values have been kept.</p>
       )}
       <div className="detail-tab" hidden={active !== "overview"}>
-        <h3>Event details</h3>
-        <div className="detail-groups">
-          {detailGroups.map(([title, Icon, fields]) => (
-            <section key={title} className="detail-group">
-              <h4>
-                <Icon aria-hidden="true" className="size-4" />
-                {title}
-              </h4>
-              <dl className="event-detail-fields">
-                {fields.map(([label, value]) => (
-                  <div key={label}>
-                    <dt>{label}</dt>
-                    <dd>{value}</dd>
-                  </div>
-                ))}
-              </dl>
-            </section>
-          ))}
+        <div className="overview-split-grid">
+          <div className="overview-summary-col">
+            <h3>Event details</h3>
+            <div className="detail-groups">
+              {detailGroups.map(([title, Icon, fields]) => (
+                <section key={title} className="detail-group">
+                  <h4>
+                    <Icon aria-hidden="true" className="size-4" />
+                    {title}
+                  </h4>
+                  <dl className="event-detail-fields">
+                    {fields.map(([label, value]) => (
+                      <div key={label}>
+                        <dt>{label}</dt>
+                        <dd>{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </section>
+              ))}
+            </div>
+            {csrf && canEdit && (
+              <button
+                type="button"
+                className="secondary-button overview-edit-button"
+                onClick={() => {
+                  setEditing(true);
+                  setLocalSection("setup");
+                  onSectionChange?.("setup");
+                }}
+              >
+                <Pencil aria-hidden="true" className="size-4" />
+                Edit event
+              </button>
+            )}
+          </div>
+          <div className="overview-lifecycle-col">
+            <LifecyclePanel
+              {...common}
+              owner={relationship === "owned"}
+              registeredCount={
+                registrations?.event_state === detail.state &&
+                registrations.capacity === detail.registration_capacity
+                  ? registrations.registered
+                  : null
+              }
+            />
+          </div>
         </div>
-        <LifecyclePanel
-          {...common}
-          owner={relationship === "owned"}
-          registeredCount={
-            registrations?.event_state === detail.state &&
-            registrations.capacity === detail.registration_capacity
-              ? registrations.registered
-              : null
-          }
-        />
-        {csrf && canEdit && (
-          <button
-            type="button"
-            onClick={() => {
-              setEditing(true);
-              setLocalSection("setup");
-              onSectionChange?.("setup");
-            }}
-          >
-            <Pencil aria-hidden="true" className="size-4" />
-            Edit event
-          </button>
-        )}
       </div>
       <div className="detail-tab" hidden={active !== "setup"}>
         <h3>Setup</h3>
-        {relationship === "owned" && detail.state === "DRAFT" && (
-          <div className="notice">
-            <h4>Prepare your event</h4>
-            <ol>
-              <li>
-                Set the schedule, registration limit and access below, then save
-                changes.
-              </li>
-              <li>
-                Configure a gate in Gates and assign Gate / Security in Team
-                &amp; Staff.
-              </li>
-              <li>Open Overview and publish to accept registrations.</li>
-              <li>
-                After participants register, choose Start live event in Overview
-                to open check-in.
-              </li>
-            </ol>
-            {detail.readiness.publish_blockers.length > 0 && (
-              <>
-                <p>Still needed before publishing:</p>
-                <ul>
-                  {detail.readiness.publish_blockers.map((reason) => (
-                    <li key={reason}>
-                      {readinessLabels[reason] ?? "Review the event setup."}
-                    </li>
-                  ))}
-                </ul>
-              </>
+        <div className="setup-workspace-grid">
+          <div className="setup-main-col">
+            {csrf && showEditor && (canEdit || editing) ? (
+              <EditEventForm
+                {...common}
+                csrf={csrf}
+                owner={relationship === "owned"}
+                editable={canEdit}
+              />
+            ) : (
+              <p>Setup is read-only in the event's current status.</p>
             )}
           </div>
-        )}
-        {csrf && showEditor && (canEdit || editing) ? (
-          <EditEventForm
-            {...common}
-            csrf={csrf}
-            owner={relationship === "owned"}
-            editable={canEdit}
-          />
-        ) : (
-          <p>Setup is read-only in the event's current status.</p>
-        )}
-        <PrivateLinkPanel {...common} owner={relationship === "owned"} />
+          <aside className="setup-side-col">
+            {relationship === "owned" && detail.state === "DRAFT" && (
+              <div className="notice setup-checklist-card">
+                <h4>Prepare your event</h4>
+                <ol>
+                  <li>
+                    Set the schedule, registration limit and access below, then
+                    save changes.
+                  </li>
+                  <li>
+                    Configure a gate in Gates and assign Gate / Security in Team
+                    &amp; Staff.
+                  </li>
+                  <li>Open Overview and publish to accept registrations.</li>
+                  <li>
+                    After participants register, choose Start live event in
+                    Overview to open check-in.
+                  </li>
+                </ol>
+                {detail.readiness.publish_blockers.length > 0 && (
+                  <>
+                    <p>Still needed before publishing:</p>
+                    <ul>
+                      {detail.readiness.publish_blockers.map((reason) => (
+                        <li key={reason}>
+                          {readinessLabels[reason] ?? "Review the event setup."}
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
+            <PrivateLinkPanel {...common} owner={relationship === "owned"} />
+          </aside>
+        </div>
       </div>
       <div className="detail-tab" hidden={active !== "registrations"}>
         {csrf && (

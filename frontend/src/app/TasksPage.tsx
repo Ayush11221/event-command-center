@@ -65,6 +65,7 @@ function TaskWorkspace({
     ),
     [cursor, setCursor] = useState<string | null>(null),
     [attempt, setAttempt] = useState(0);
+  const [statusFilter, setStatusFilter] = useState<string>("ALL");
   const lifecycle = useRef(new AbortController()),
     epoch = useRef(0);
   const base = tasksPath(eventId);
@@ -207,25 +208,25 @@ function TaskWorkspace({
   return (
     <>
       {staff && (
-        <>
-          <a href="/" className="back-link">
-            <ArrowLeft aria-hidden="true" className="size-4" />
-            Back to event workspace
-          </a>
-          <EventInformation information={information} />
-        </>
+        <a href="/" className="back-link">
+          <ArrowLeft aria-hidden="true" className="size-4" />
+          Back to event workspace
+        </a>
       )}
+      <div className="tasks-header-bar">
+        {staff ? <EventInformation information={information} /> : <span />}
+        <button
+          className="secondary-button"
+          disabled={busy}
+          onClick={() => {
+            setCursor(null);
+            setAttempt((a) => a + 1);
+          }}
+        >
+          Refresh tasks
+        </button>
+      </div>
       {teamError && <p role="alert">{teamError}</p>}
-      <button
-        className="secondary-button"
-        disabled={busy}
-        onClick={() => {
-          setCursor(null);
-          setAttempt((a) => a + 1);
-        }}
-      >
-        Refresh tasks
-      </button>
       {message && <p role="status">{message}</p>}
       {pending && (
         <button disabled={busy} onClick={() => void send(pending)}>
@@ -234,76 +235,122 @@ function TaskWorkspace({
       )}
       {!list && !message && <p role="status">Loading tasks…</p>}
       {list && (
-        <>
-          <h2>{list.event.event_name}</h2>
-          {!list.items.length ? (
-            <p>No tasks in this view.</p>
-          ) : (
-            <ul className="event-list task-list">
-              {list.items.map((t) => (
-                <li key={t.id}>
-                  {staff ? (
+        <div className="tasks-workspace-grid">
+          <div className="tasks-main-col">
+            <div className="tasks-list-header">
+              <h2>{list.event.event_name}</h2>
+              {list.items.length > 0 && (
+                <div
+                  className="catalog-filter-tabs"
+                  role="tablist"
+                  aria-label="Filter tasks"
+                >
+                  {[
+                    ["ALL", `All (${list.items.length})`],
+                    ["OPEN", "Open"],
+                    ["IN_PROGRESS", "In progress"],
+                    ["COMPLETED", "Completed"],
+                  ].map(([key, label]) => (
                     <button
-                      disabled={busy || !!pending}
-                      onClick={() => void select(t.id)}
+                      key={key}
+                      type="button"
+                      role="tab"
+                      aria-selected={statusFilter === key}
+                      className={`catalog-filter-tab${statusFilter === key ? " is-active" : ""}`}
+                      onClick={() => setStatusFilter(key)}
                     >
-                      {t.title} · {humanLabel(t.status)}
+                      {label}
                     </button>
-                  ) : (
-                    <a
-                      href={`/volunteer/${encodeURIComponent(eventId)}/tasks/${encodeURIComponent(t.id)}`}
-                    >
-                      {t.title} · {humanLabel(t.status)}
-                    </a>
-                  )}
-                </li>
-              ))}
-            </ul>
+                  ))}
+                </div>
+              )}
+            </div>
+            {!list.items.length ? (
+              <p>No tasks in this view.</p>
+            ) : (
+              <ul className="event-list task-list">
+                {list.items
+                  .filter(
+                    (t) => statusFilter === "ALL" || t.status === statusFilter,
+                  )
+                  .map((t) => (
+                    <li key={t.id}>
+                      {staff ? (
+                        <button
+                          className={`task-queue-row${selected?.task.id === t.id ? " is-selected" : ""}`}
+                          disabled={busy || !!pending}
+                          onClick={() => void select(t.id)}
+                        >
+                          <span>{t.title}</span>
+                          <span
+                            className={`state-pill state-${t.status.toLowerCase()}`}
+                          >
+                            {t.title} · {humanLabel(t.status)}
+                          </span>
+                        </button>
+                      ) : (
+                        <a
+                          href={`/volunteer/${encodeURIComponent(eventId)}/tasks/${encodeURIComponent(t.id)}`}
+                        >
+                          {t.title} · {humanLabel(t.status)}
+                        </a>
+                      )}
+                    </li>
+                  ))}
+              </ul>
+            )}
+            {list.next_cursor && (
+              <button
+                disabled={busy || !!pending}
+                onClick={() => setCursor(list.next_cursor)}
+              >
+                Next tasks
+              </button>
+            )}
+          </div>
+          {(selected || (staff && !pending && information.detail)) && (
+            <aside className="tasks-inspector-col">
+              {selected && (
+                <TaskDetails
+                  key={selected.task.id}
+                  task={selected.task}
+                  staff={staff}
+                  busy={
+                    busy || stale || !!pending || (staff && !information.detail)
+                  }
+                  timeZone={information.detail?.time_zone ?? null}
+                  volunteers={volunteers}
+                  mutate={mutate}
+                />
+              )}
+              {staff && !pending && information.detail && (
+                <section className="task-create-card" aria-label="Create task">
+                  <h2>Create task</h2>
+                  <p>
+                    Choose an account already granted the Volunteer role for
+                    this event.
+                  </p>
+                  <TaskForm
+                    busy={busy || stale}
+                    timeZone={information.detail?.time_zone ?? null}
+                    volunteers={volunteers}
+                    onSave={(body) =>
+                      void send({
+                        path: base,
+                        command: {
+                          method: "POST",
+                          body,
+                          csrf: actor.csrf_token,
+                          key: crypto.randomUUID(),
+                        },
+                      })
+                    }
+                  />
+                </section>
+              )}
+            </aside>
           )}
-          {list.next_cursor && (
-            <button
-              disabled={busy || !!pending}
-              onClick={() => setCursor(list.next_cursor)}
-            >
-              Next tasks
-            </button>
-          )}
-        </>
-      )}
-      {staff && list && !pending && information.detail && (
-        <section aria-label="Create task">
-          <h2>Create task</h2>
-          <p>
-            Choose an account already granted the Volunteer role for this event.
-          </p>
-          <TaskForm
-            busy={busy || stale}
-            timeZone={information.detail?.time_zone ?? null}
-            volunteers={volunteers}
-            onSave={(body) =>
-              void send({
-                path: base,
-                command: {
-                  method: "POST",
-                  body,
-                  csrf: actor.csrf_token,
-                  key: crypto.randomUUID(),
-                },
-              })
-            }
-          />
-        </section>
-      )}
-      {selected && (
-        <TaskDetails
-          key={selected.task.id}
-          task={selected.task}
-          staff={staff}
-          busy={busy || stale || !!pending || (staff && !information.detail)}
-          timeZone={information.detail?.time_zone ?? null}
-          volunteers={volunteers}
-          mutate={mutate}
-        />
+        </div>
       )}
     </>
   );

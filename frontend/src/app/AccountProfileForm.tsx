@@ -105,20 +105,19 @@ export function AccountProfileForm({
     }
   }
   return (
-    <section
-      className="entry-panel verification-flow"
-      aria-labelledby="profile-heading"
-    >
-      <h2 id="profile-heading">Your details</h2>
-      <p>Confirm your details to continue.</p>
+    <section className="verification-flow" aria-labelledby="profile-heading">
+      <p className="entry-step-kicker">PROFILE DETAILS</p>
+      <h2 id="profile-heading" className="visually-hidden">
+        Your details
+      </h2>
       {loading ? (
         <p role="status">Loading your details…</p>
       ) : (
         loaded && (
-          <form onSubmit={submit} aria-busy={busy}>
+          <form onSubmit={submit} aria-busy={busy} className="profile-form">
             {email && (
-              <label>
-                Verified email
+              <label className="verified-email-row">
+                <span>Verified email</span>
                 <input
                   type="email"
                   value={email}
@@ -140,19 +139,31 @@ export function AccountProfileForm({
                 disabled={busy}
               />
             </label>
-            <label>
-              Contact number
-              <input
-                type="tel"
-                name="phone_number"
-                autoComplete="tel"
-                maxLength={25}
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                disabled={busy}
-              />
-            </label>
+            <div className="form-row-2">
+              <label>
+                Contact number
+                <input
+                  type="tel"
+                  name="phone_number"
+                  autoComplete="tel"
+                  maxLength={25}
+                  required
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+              <label>
+                Student or employee ID (optional)
+                <input
+                  name="affiliation_id"
+                  maxLength={64}
+                  value={affiliation}
+                  onChange={(e) => setAffiliation(e.target.value)}
+                  disabled={busy}
+                />
+              </label>
+            </div>
             <label>
               College or organization
               <input
@@ -166,33 +177,25 @@ export function AccountProfileForm({
                 disabled={busy}
               />
             </label>
-            <label>
-              Student or employee ID (optional)
-              <input
-                name="affiliation_id"
-                maxLength={64}
-                value={affiliation}
-                onChange={(e) => setAffiliation(e.target.value)}
-                disabled={busy}
-              />
-            </label>
             {!actor.organizer_capable && (
-              <label className="checkbox-option">
-                <input
-                  type="checkbox"
-                  checked={enableOrganizer}
-                  onChange={(e) => setEnableOrganizer(e.target.checked)}
-                  disabled={busy}
-                />
-                <span>
-                  Also enable organizer workspace to create and manage events
-                </span>
-              </label>
+              <div className="checkbox-card">
+                <label className="checkbox-option">
+                  <input
+                    type="checkbox"
+                    checked={enableOrganizer}
+                    onChange={(e) => setEnableOrganizer(e.target.checked)}
+                    disabled={busy}
+                  />
+                  <span>
+                    Also enable organizer workspace to create and manage events
+                  </span>
+                </label>
+                <small className="checkbox-card-sub">
+                  Optional — creates events, manages gates, and issues
+                  certificates.
+                </small>
+              </div>
             )}
-            <p className="field-help">
-              Used for later identification. Contact number and affiliation are
-              self-reported.
-            </p>
             <button
               type="submit"
               disabled={
@@ -201,6 +204,10 @@ export function AccountProfileForm({
             >
               {busy ? "Saving…" : "Save and continue"}
             </button>
+            <p className="field-help">
+              Used for later identification. Contact number and affiliation are
+              self-reported.
+            </p>
           </form>
         )
       )}

@@ -119,38 +119,64 @@ function ResultsView({
             uses the current registered population.
           </p>
           <h2>Gate check-ins</h2>
-          {data.gate_check_ins.length ? (
-            <ul className="tally-list">
-              {data.gate_check_ins.map((g) => (
-                <li key={g.gate_id}>
-                  {gateLabel(
-                    information.detail?.gates ?? data.gate_check_ins,
-                    g.gate_id,
-                  )}
-                  : {g.accepted_check_ins}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No configured gates.</p>
-          )}
-          <h2>Certificate email submissions</h2>
-          <dl className="review-metrics">
-            {Object.entries(data.certificate_delivery_counts).map(
-              ([state, count]) => (
-                <div key={state}>
-                  <dt>{humanLabel(state)}</dt>
-                  <dd>{count}</dd>
-                </div>
-              ),
-            )}
-          </dl>
-          <p>
-            SENT means accepted for submission, not confirmed recipient receipt.
-            UNKNOWN is held for reconciliation.
-          </p>
+          <div className="results-panels-grid">
+            <section className="results-gate-card">
+              <p className="eyebrow">GATE CHECK-INS BY ENTRY LANE</p>
+              {data.gate_check_ins.length ? (
+                <ul className="tally-list results-gate-bars">
+                  {data.gate_check_ins.map((g) => {
+                    const max = Math.max(
+                      1,
+                      ...data.gate_check_ins.map((x) => x.accepted_check_ins),
+                    );
+                    const widthPct = Math.round(
+                      (g.accepted_check_ins / max) * 100,
+                    );
+                    return (
+                      <li key={g.gate_id} className="results-gate-row">
+                        <div className="results-gate-label">
+                          <span>
+                            {gateLabel(
+                              information.detail?.gates ?? data.gate_check_ins,
+                              g.gate_id,
+                            )}
+                            : {g.accepted_check_ins}
+                          </span>
+                        </div>
+                        <div className="results-bar-track" aria-hidden="true">
+                          <div
+                            className="results-bar-fill"
+                            style={{ width: `${widthPct}%` }}
+                          />
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : (
+                <p>No configured gates.</p>
+              )}
+            </section>
+            <section className="results-delivery-card">
+              <h2>Certificate email submissions</h2>
+              <dl className="review-metrics">
+                {Object.entries(data.certificate_delivery_counts).map(
+                  ([state, count]) => (
+                    <div key={state}>
+                      <dt>{humanLabel(state)}</dt>
+                      <dd>{count}</dd>
+                    </div>
+                  ),
+                )}
+              </dl>
+              <p>
+                SENT means accepted for submission, not confirmed recipient
+                receipt. UNKNOWN is held for reconciliation.
+              </p>
+            </section>
+          </div>
           <h2>Data limitations</h2>
-          <ul>
+          <ul className="results-limitations-list">
             {data.data_limitations.map((code) => (
               <li key={code}>{limitations[code] ?? code}</li>
             ))}

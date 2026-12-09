@@ -32,20 +32,33 @@ export function PublicPolicy({
   const { availability } = event;
   if (event.event_state === "LIVE")
     return (
-      <section className="public-policy" aria-label="Registration policy">
+      <section
+        className={`public-policy${compact ? " is-compact" : ""}`}
+        aria-label="Registration policy"
+      >
         <p className="policy-label">
-          Event status: <strong className="reg-chip is-registered">LIVE</strong>
+          <span className={compact ? "policy-compact-note" : undefined}>
+            Event status:{" "}
+          </span>
+          <strong className="reg-chip is-registered is-live-status">
+            LIVE
+          </strong>
         </p>
-        <p>
+        <p className={compact ? "policy-compact-note" : undefined}>
           New registration is closed. Already registered? Open your registration
           to show your entry QR.
         </p>
       </section>
     );
   return (
-    <section className="public-policy" aria-label="Registration policy">
+    <section
+      className={`public-policy${compact ? " is-compact" : ""}`}
+      aria-label="Registration policy"
+    >
       <p className="policy-label">
-        Registration policy:{" "}
+        <span className={compact ? "policy-compact-note" : undefined}>
+          Registration policy:{" "}
+        </span>
         <strong
           className={`reg-chip ${availability.policy_status === "OPEN" ? "is-registered" : "is-neutral"}`}
         >
@@ -53,13 +66,15 @@ export function PublicPolicy({
         </strong>
       </p>
       {availability.reasons.length > 0 ? (
-        <ul>
+        <ul className={compact ? "policy-compact-note" : undefined}>
           {availability.reasons.map((reason) => (
             <li key={reason}>{reasons[reason]}</li>
           ))}
         </ul>
       ) : (
-        <p>No policy closure reasons apply.</p>
+        <p className={compact ? "policy-compact-note" : undefined}>
+          No policy closure reasons apply.
+        </p>
       )}
       {!compact && (
         <>

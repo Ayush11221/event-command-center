@@ -1,4 +1,3 @@
-import { IsoBuilding } from "../components/common/Iso";
 import { QrCode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProofError } from "../services/proof";
@@ -369,234 +368,281 @@ export function RegistrationPanel({
           }}
         />
       ) : (
-        <>
-          {row && (
-            <>
-              {details ? (
-                <div className="registration-event">
-                  <h3>{details.name}</h3>
-                  <p>
-                    {publicEventTime(details.start_at, details.time_zone)} –{" "}
-                    {publicEventTime(details.end_at, details.time_zone)}
-                    {details.time_zone && ` · ${details.time_zone}`}
-                  </p>
-                </div>
-              ) : (
-                <p>
-                  Open your event's original link for its name and schedule.
-                </p>
-              )}
-              {row.relationship === "managed" && (
-                <p>
-                  This registration belongs to another participant. Your current
-                  staff scope permits metadata access.
-                </p>
-              )}
-              <p>
-                Registration status:{" "}
-                <strong
-                  className={`reg-chip ${row.state === "CANCELLED" ? "is-cancelled" : "is-registered"}`}
-                >
-                  {row.state === "CANCELLED" ? "Cancelled" : "Registered"}
-                </strong>
-              </p>
-              {row.state === "CANCELLED" && (
-                <p>
-                  Registration cancelled. The previous entry QR no longer works.
-                </p>
-              )}
-              {session?.guest && row.relationship === "own" && (
-                <p>
-                  To return, save the View registration link or open this event
-                  again. Verify the same email or phone number to view your
-                  registration and entry QR. No account is needed.
-                </p>
-              )}
-            </>
-          )}
-          {session && !row && (
-            <p>
-              {entryOnly
-                ? "No registration was found for this identity. New registration is closed while the event is live. Sign in or verify the same contact you used to register."
-                : session.guest
-                  ? "Your contact is verified. You can register without an account."
-                  : "You're registering with your signed-in account."}
-            </p>
-          )}
-          {session &&
-            !entryOnly &&
-            (!row ||
-              (row.state === "CANCELLED" && row.relationship === "own")) &&
-            eventId && (
-              <button disabled={busy} onClick={() => void command("register")}>
-                {row ? "Register again" : "Confirm registration"}
-              </button>
-            )}
-          {session &&
-            row?.state === "REGISTERED" &&
-            row.relationship === "own" && (
+        <div className={`registration-split-grid${qr ? " has-pass" : ""}`}>
+          <div className="registration-main-col">
+            {row && (
               <>
-                {row.event_state === "CANCELLED" && (
+                {details ? (
+                  <div className="registration-event">
+                    <h3>{details.name}</h3>
+                    <p>
+                      {publicEventTime(details.start_at, details.time_zone)} –{" "}
+                      {publicEventTime(details.end_at, details.time_zone)}
+                      {details.time_zone && ` · ${details.time_zone}`}
+                    </p>
+                  </div>
+                ) : (
                   <p>
-                    The event is cancelled. This entry QR does not grant entry.
+                    Open your event's original link for its name and schedule.
+                  </p>
+                )}
+                {row.relationship === "managed" && (
+                  <p>
+                    This registration belongs to another participant. Your
+                    current staff scope permits metadata access.
                   </p>
                 )}
                 <p>
-                  Your entry QR is available below. Show it when you arrive.
-                </p>
-                <button disabled={busy} onClick={() => void showCredential()}>
-                  <QrCode aria-hidden="true" className="size-4" />
-                  Show entry QR
-                </button>
-                {cancellationBlocked ? (
-                  <p>{cancellationBlocked}</p>
-                ) : !confirm ? (
-                  <button
-                    disabled={busy}
-                    className="secondary-button"
-                    onClick={() => setConfirm(true)}
+                  Registration status:{" "}
+                  <strong
+                    className={`reg-chip ${row.state === "CANCELLED" ? "is-cancelled" : "is-registered"}`}
                   >
-                    Cancel registration
-                  </button>
-                ) : (
-                  <div className="notice confirm-panel is-danger">
-                    <p>
-                      Cancel your registration? Your entry QR will stop working
-                      and your place will be released.
-                    </p>
-                    <button
-                      disabled={busy}
-                      className="danger-button"
-                      onClick={() => void command("cancel")}
-                    >
-                      Confirm cancellation
-                    </button>
-                    <button
-                      disabled={busy}
-                      className="secondary-button"
-                      onClick={() => setConfirm(false)}
-                    >
-                      Keep registration
-                    </button>
-                  </div>
+                    {row.state === "CANCELLED" ? "Cancelled" : "Registered"}
+                  </strong>
+                </p>
+                {row.state === "CANCELLED" && (
+                  <p>
+                    Registration cancelled. The previous entry QR no longer
+                    works.
+                  </p>
+                )}
+                {session?.guest && row.relationship === "own" && (
+                  <p>
+                    To return, save the View registration link or open this
+                    event again. Verify the same email or phone number to view
+                    your registration and entry QR. No account is needed.
+                  </p>
                 )}
               </>
             )}
-          {qr && (
-            <>
-              <figure
-                className="entry-pass"
-                data-event={details?.name ?? ""}
-                onPointerMove={(event) => {
-                  if (event.pointerType === "touch") return;
-                  const box = event.currentTarget.getBoundingClientRect();
-                  const x = (event.clientX - box.left) / box.width - 0.5;
-                  const y = (event.clientY - box.top) / box.height - 0.5;
-                  event.currentTarget.style.setProperty("--ry", `${x * 14}deg`);
-                  event.currentTarget.style.setProperty(
-                    "--rx",
-                    `${-y * 12}deg`,
-                  );
-                  event.currentTarget.style.setProperty(
-                    "--sx",
-                    `${(x + 0.5) * 100}%`,
-                  );
-                }}
-                onPointerLeave={(event) => {
-                  event.currentTarget.style.setProperty("--ry", "0deg");
-                  event.currentTarget.style.setProperty("--rx", "0deg");
-                }}
-              >
-                <IsoBuilding className="pass-art" />
-                <span className="pass-sheen" aria-hidden="true" />
-                <img
-                  className="participant-qr"
-                  src={`data:image/svg+xml,${encodeURIComponent(qr.qr_svg)}`}
-                  alt="Your entry QR"
+            {session && !row && (
+              <p>
+                {entryOnly
+                  ? "No registration was found for this identity. New registration is closed while the event is live. Sign in or verify the same contact you used to register."
+                  : session.guest
+                    ? "Your contact is verified. You can register without an account."
+                    : "You're registering with your signed-in account."}
+              </p>
+            )}
+            {session &&
+              !entryOnly &&
+              (!row ||
+                (row.state === "CANCELLED" && row.relationship === "own")) &&
+              eventId && (
+                <button
+                  disabled={busy}
+                  onClick={() => void command("register")}
+                >
+                  {row ? "Register again" : "Confirm registration"}
+                </button>
+              )}
+            {session &&
+              row?.state === "REGISTERED" &&
+              row.relationship === "own" && (
+                <div className="registration-status-rail">
+                  <p className="eyebrow">CHECK-IN PROGRESS</p>
+                  <ol className="checkin-progress-rail">
+                    <li className="is-done">
+                      <span className="rail-step-dot" aria-hidden="true">
+                        ✓
+                      </span>
+                      <div>
+                        <strong>Seat reserved</strong>
+                        <small>Confirmed registration</small>
+                      </div>
+                    </li>
+                    <li className="is-current">
+                      <span className="rail-step-dot" aria-hidden="true">
+                        2
+                      </span>
+                      <div>
+                        <strong>Scan at venue gate</strong>
+                        <small>Show entry QR on arrival</small>
+                      </div>
+                    </li>
+                    <li>
+                      <span className="rail-step-dot" aria-hidden="true">
+                        3
+                      </span>
+                      <div>
+                        <strong>Certificate unlocks</strong>
+                        <small>Issued after gate scan</small>
+                      </div>
+                    </li>
+                  </ol>
+                  {row.event_state === "CANCELLED" && (
+                    <p>
+                      The event is cancelled. This entry QR does not grant
+                      entry.
+                    </p>
+                  )}
+                  <p>
+                    Your entry QR is available below. Show it when you arrive.
+                  </p>
+                  <div className="registration-primary-actions">
+                    <button
+                      disabled={busy}
+                      onClick={() => void showCredential()}
+                    >
+                      <QrCode aria-hidden="true" className="size-4" />
+                      Show entry QR
+                    </button>
+                    {cancellationBlocked ? (
+                      <p>{cancellationBlocked}</p>
+                    ) : !confirm ? (
+                      <button
+                        disabled={busy}
+                        className="secondary-button release-seat-button"
+                        onClick={() => setConfirm(true)}
+                      >
+                        Cancel registration
+                      </button>
+                    ) : (
+                      <div className="notice confirm-panel is-danger">
+                        <p>
+                          Cancel your registration? Your entry QR will stop
+                          working and your place will be released.
+                        </p>
+                        <button
+                          disabled={busy}
+                          className="danger-button"
+                          onClick={() => void command("cancel")}
+                        >
+                          Confirm cancellation
+                        </button>
+                        <button
+                          disabled={busy}
+                          className="secondary-button"
+                          onClick={() => setConfirm(false)}
+                        >
+                          Keep registration
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            <div className="registration-main-footer">
+              {row && (
+                <div className="registration-links">
+                  <a href={`/registrations/${row.registration_id}`}>
+                    View registration
+                  </a>
+                  <button
+                    type="button"
+                    className="secondary-button"
+                    onClick={async () => {
+                      try {
+                        await navigator.clipboard.writeText(
+                          new URL(
+                            `/registrations/${row.registration_id}`,
+                            window.location.origin,
+                          ).href,
+                        );
+                        setMessage(
+                          "Registration link copied. Share it with the organizer for certificate lookup.",
+                        );
+                      } catch {
+                        setMessage(
+                          "Open View registration and copy the page address from your browser.",
+                        );
+                      }
+                    }}
+                  >
+                    Copy registration link
+                  </button>
+                </div>
+              )}
+              {row?.relationship === "own" && session && (
+                <OwnerCertificatePanel
+                  registrationId={row.registration_id}
+                  registrationState={row.state}
+                  csrf={session.csrf}
+                  onOwnershipLost={failure}
                 />
+              )}
+              <div className="registration-utility-actions">
+                <button
+                  disabled={
+                    busy ||
+                    (phase === "lost" && lifecycle.current?.signal.aborted)
+                  }
+                  className="secondary-button"
+                  onClick={() => {
+                    setRow(null);
+                    setAttempt((value) => value + 1);
+                  }}
+                >
+                  Refresh registration
+                </button>
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={busy || lifecycle.current?.signal.aborted}
+                  onClick={() => {
+                    accessVersion.current += 1;
+                    setQr(null);
+                    setRow(null);
+                    setSession(null);
+                    setConfirm(false);
+                    setFresh(false);
+                    setMessage("");
+                    setPhase("verify");
+                    keys.current = {};
+                    setCancellationBlocked("");
+                  }}
+                >
+                  Use a different identity
+                </button>
+              </div>
+            </div>
+          </div>
+          {qr && (
+            <aside className="entry-pass-wrap registration-pass-col">
+              <figure className="entry-pass" data-event={details?.name ?? ""}>
+                <div className="entry-pass-banner">
+                  <div>
+                    <p className="entry-pass-kicker">OFFICIAL ENTRY PASS</p>
+                    <strong className="entry-pass-event">
+                      {details?.name ?? "Event Entry Pass"}
+                    </strong>
+                    {details?.start_at && (
+                      <span className="entry-pass-sub">
+                        {publicEventTime(details.start_at, details.time_zone)}
+                        {details.public_location
+                          ? ` · ${details.public_location}`
+                          : ""}
+                      </span>
+                    )}
+                  </div>
+                  <span className="entry-pass-valid">
+                    <span className="dot-valid" aria-hidden="true" />
+                    Valid
+                  </span>
+                </div>
+                <div className="entry-pass-qr-frame">
+                  <img
+                    className="participant-qr"
+                    src={`data:image/svg+xml,${encodeURIComponent(qr.qr_svg)}`}
+                    alt="Your entry QR"
+                  />
+                </div>
                 <figcaption>
                   Show this QR at the event entrance. Keep it private.
                 </figcaption>
-                <button
-                  className="secondary-button"
-                  onClick={() => setQr(null)}
-                >
-                  Hide entry QR
-                </button>
+                <div className="entry-pass-footer">
+                  <button
+                    className="secondary-button"
+                    onClick={() => setQr(null)}
+                  >
+                    Hide entry QR
+                  </button>
+                </div>
               </figure>
               <EntryCode key={qr.credential_id} code={qr.entry_code} />
-            </>
+            </aside>
           )}
-          {row && (
-            <div className="registration-links">
-              <a href={`/registrations/${row.registration_id}`}>
-                View registration
-              </a>
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(
-                      new URL(
-                        `/registrations/${row.registration_id}`,
-                        window.location.origin,
-                      ).href,
-                    );
-                    setMessage(
-                      "Registration link copied. Share it with the organizer for certificate lookup.",
-                    );
-                  } catch {
-                    setMessage(
-                      "Open View registration and copy the page address from your browser.",
-                    );
-                  }
-                }}
-              >
-                Copy registration link
-              </button>
-            </div>
-          )}
-          {row?.relationship === "own" && session && (
-            <OwnerCertificatePanel
-              registrationId={row.registration_id}
-              registrationState={row.state}
-              csrf={session.csrf}
-              onOwnershipLost={failure}
-            />
-          )}
-          <button
-            disabled={
-              busy || (phase === "lost" && lifecycle.current?.signal.aborted)
-            }
-            className="secondary-button"
-            onClick={() => {
-              setRow(null);
-              setAttempt((value) => value + 1);
-            }}
-          >
-            Refresh registration
-          </button>
-          <button
-            type="button"
-            className="text-button"
-            disabled={busy || lifecycle.current?.signal.aborted}
-            onClick={() => {
-              accessVersion.current += 1;
-              setQr(null);
-              setRow(null);
-              setSession(null);
-              setConfirm(false);
-              setFresh(false);
-              setMessage("");
-              setPhase("verify");
-              keys.current = {};
-              setCancellationBlocked("");
-            }}
-          >
-            Use a different identity
-          </button>
-        </>
+        </div>
       )}
       {eventId ? (
         <button

@@ -53,7 +53,7 @@ export function ThemeControl() {
             onChange={() => change(value)}
           />
           <Icon aria-hidden="true" />
-          <span className="visually-hidden">{label}</span>
+          <span className="theme-option-label">{label}</span>
         </label>
       ))}
     </div>

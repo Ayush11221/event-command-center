@@ -143,15 +143,17 @@ function AuditView({
             </select>
           </label>
         </details>
-        <label>
-          From (event time, inclusive)
-          <input name="from" type="datetime-local" />
-        </label>
-        <label>
-          To (event time, exclusive)
-          <input name="to" type="datetime-local" />
-        </label>
-        <button>Search activity</button>
+        <div className="audit-time-toolbar">
+          <label>
+            From (event time, inclusive)
+            <input name="from" type="datetime-local" />
+          </label>
+          <label>
+            To (event time, exclusive)
+            <input name="to" type="datetime-local" />
+          </label>
+          <button>Search activity</button>
+        </div>
       </form>
       {message && <p role="alert">{message}</p>}
       {!data && !message && <p role="status">Loading activity…</p>}
@@ -195,7 +197,19 @@ function AuditView({
                       <td data-label="Action">{humanLabel(r.action)}</td>
                       <td data-label="Actor">{humanLabel(r.actor.kind)}</td>
                       <td data-label="Target">{humanLabel(r.target_type)}</td>
-                      <td data-label="Outcome">{humanLabel(r.outcome)}</td>
+                      <td data-label="Outcome">
+                        <span
+                          className={`audit-outcome ${
+                            /denied|fail|reject|error/i.test(r.outcome)
+                              ? "is-denied"
+                              : /dup|pend|warn/i.test(r.outcome)
+                                ? "is-warning"
+                                : "is-accepted"
+                          }`}
+                        >
+                          {humanLabel(r.outcome)}
+                        </span>
+                      </td>
                       <td data-label="">
                         <details className="advanced-details">
                           <summary>Advanced details</summary>

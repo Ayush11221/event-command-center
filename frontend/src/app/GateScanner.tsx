@@ -1,4 +1,4 @@
-import { Accent, IsoGate } from "../components/common/Iso";
+import { Accent } from "../components/common/Iso";
 import { GateStage } from "../components/common/GateStage";
 import {
   useCallback,
@@ -130,7 +130,6 @@ export function GateScanner() {
         <h1>
           Gate <Accent>scanner</Accent>
         </h1>
-        <IsoGate className="studio-heading-art" />
       </div>
       <p className="scanner-lede">
         Entry and exit for your assigned gate. Each change requires an accepted
@@ -201,6 +200,9 @@ function ScannerPanel({
     duplicate: 0,
     rejected: 0,
   });
+  const [recentScans, setRecentScans] = useState<
+    Array<{ id: string; time: string; outcome: Outcome; text: string }>
+  >([]);
   const counted = useRef(new Set<string>());
   const fullscreenSupported =
     typeof document !== "undefined" && !!document.fullscreenEnabled;
@@ -220,6 +222,21 @@ function ScannerPanel({
           ...current,
           [outcome]: current[outcome] + 1,
         }));
+      const stamp = new Date().toLocaleTimeString([], {
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+      });
+      const labelText =
+        result.reason === "ACCEPTED" && direction === "CHECK_OUT"
+          ? "Exit recorded"
+          : (messages[result.reason] ?? result.reason);
+      setRecentScans((prev) =>
+        [
+          { id: result.scan_id, time: stamp, outcome, text: labelText },
+          ...prev,
+        ].slice(0, 5),
+      );
     }
     playScanFeedback(outcome, soundRef.current);
   }, [result]);
@@ -378,7 +395,7 @@ function ScannerPanel({
             onChange={(e) => setGateIndex(Number(e.target.value))}
           >
             {gates.map((g, index) => (
-              <option key={g.id} value={index}>
+              <option key={`${g.id}-${index}`} value={index}>
                 {labels[g.id]
                   ? `${labels[g.id].event_name} / ${labels[g.id].gate_label}`
                   : `Assigned gate ${index + 1} — checking name`}
@@ -434,186 +451,280 @@ function ScannerPanel({
           )}
         </div>
       </div>
-      <dl className="scanner-identifiers">
-        <dt>Event</dt>
-        <dd>{labels[gate.id]?.event_name ?? "Checking event name…"}</dd>
-        <dt>Role</dt>
-        <dd>Gate / Security</dd>
-        <dt>Gate</dt>
-        <dd>{labels[gate.id]?.gate_label ?? "Checking gate name…"}</dd>
-      </dl>
-      {scope === "ready" && (
-        <label className="scanner-context">
-          Scan mode
-          <select
-            value={direction}
-            disabled={busy || !!pending.current}
-            onChange={(e) => {
-              setDirection(e.target.value as "CHECK_IN" | "CHECK_OUT");
-              setResult(null);
-              setError("");
-              setToken("");
-              setRetryable(false);
-            }}
-          >
-            <option value="CHECK_IN">Entry</option>
-            <option
-              value="CHECK_OUT"
-              disabled={!labels[gate.id]?.checkout_enabled}
-            >
-              Exit
-            </option>
-          </select>
-        </label>
-      )}
-      {scope === "ready" && !labels[gate.id]?.checkout_enabled && (
-        <p>Exit scanning is disabled for this event.</p>
-      )}
-      {busy && (
-        <p role="status">
-          {direction === "CHECK_OUT"
-            ? "Confirming exit. Wait for the server result…"
-            : "Confirming entry. Hold entry…"}
-        </p>
-      )}
-      {result && (
-        <div
-          key={result.scan_id}
-          className={`scanner-result scan-outcome scan-outcome-${outcomeOf(result)} ${
-            result.decision === "ACCEPTED"
-              ? "scanner-accepted"
-              : "scanner-rejected"
-          }`}
-          role="status"
-          aria-live="polite"
-        >
-          <GateStage outcome={outcomeOf(result)} />
-          <OutcomeMark outcome={outcomeOf(result)} />
-          <h2>
-            {result.reason === "CANCELLED_CREDENTIAL" &&
-            result.registration_status !== "CANCELLED"
-              ? "QR code cancelled"
-              : result.reason === "ACCEPTED" && direction === "CHECK_OUT"
-                ? "Exit recorded"
-                : messages[result.reason]}
-          </h2>
-          <p>
-            {result.decision === "ACCEPTED"
-              ? direction === "CHECK_OUT"
-                ? "Participant checked out. Occupancy updated."
-                : "Registration confirmed. Participant checked in."
-              : result.reason === "INVALID_CREDENTIAL"
-                ? "This QR code cannot be used here. Use the entry QR for this event. Hold entry."
-                : direction === "CHECK_OUT"
-                  ? "Exit was not recorded. Check the result before trying again."
-                  : "Entry not permitted. Hold entry."}
-          </p>
-          {result.replayed && <p>Recovered result.</p>}
-          <p>Ready for the next person. Move this QR code out of view.</p>
-          <button
-            type="button"
-            onClick={() => {
-              setResult(null);
-              setToken("");
-              if (manual.current) manual.current.open = false;
-              capture.current?.focus();
-            }}
-          >
-            Scan next person
-          </button>
-        </div>
-      )}
-      {error && (
-        <div
-          className="scanner-result scan-outcome scan-outcome-unknown"
-          role="alert"
-        >
-          <GateStage outcome="unknown" />
-          <OutcomeMark outcome="unknown" exit={direction === "CHECK_OUT"} />
-          <p>{error}</p>
-          {retryable && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                if (pending.current) void send(pending.current);
-              }}
-            >
-              Retry same scan
-            </button>
-          )}
-          {!retryable && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                pending.current = null;
-                setError("");
-                setRetryable(false);
-                setResult(null);
-              }}
-            >
-              Start new scan
-            </button>
-          )}
-        </div>
-      )}
-      {scope === "checking" ? (
-        <p role="status">Verifying gate context...</p>
-      ) : scope === "error" ? (
-        <>
-          <p role="alert">Gate context unavailable. Hold entry.</p>
-          <button type="button" onClick={() => setScopeAttempt((v) => v + 1)}>
-            Retry gate check
-          </button>
-        </>
-      ) : (
-        <>
-          <div ref={capture} tabIndex={-1}>
-            <CameraCapture
-              key={`${eventId}:${gateId}:${direction}`}
-              onDetect={scan}
-              blocked={busy || !!pending.current}
-              onManualEntry={() => {
-                if (manual.current) manual.current.open = true;
-                manualInput.current?.focus();
-              }}
-            />
+      <div className="scanner-context-bar">
+        <dl className="scanner-identifiers">
+          <div>
+            <dt>Event</dt>
+            <dd>{labels[gate.id]?.event_name ?? "Checking event name…"}</dd>
           </div>
-          <details ref={manual} className="scanner-manual">
-            <summary>
-              <Keyboard aria-hidden="true" className="size-4" />
-              Enter QR code manually
-            </summary>
-            <form onSubmit={submit} className="scanner-form" aria-busy={busy}>
-              <label htmlFor="scan-token">Entry QR code</label>
-              <p id="scan-help">
-                Ask the participant to choose Show entry code beside their QR,
-                then paste that code here. A registration link or ID cannot be
-                used for check-in. Do not enter attendee contact information.
-              </p>
-              <input
-                ref={manualInput}
-                id="scan-token"
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                maxLength={128}
-                aria-describedby="scan-help"
-                value={token}
-                onChange={(e) => setToken(e.target.value)}
+          <div>
+            <dt>Role</dt>
+            <dd>Gate / Security</dd>
+          </div>
+          <div>
+            <dt>Gate</dt>
+            <dd>{labels[gate.id]?.gate_label ?? "Checking gate name…"}</dd>
+          </div>
+        </dl>
+        {scope === "ready" && (
+          <div className="scanner-mode-col">
+            <label className="scanner-context">
+              <span>Scan mode</span>
+              <select
+                value={direction}
                 disabled={busy || !!pending.current}
-              />
-              <button
-                type="submit"
-                disabled={busy || !!pending.current || !token.trim()}
+                onChange={(e) => {
+                  setDirection(e.target.value as "CHECK_IN" | "CHECK_OUT");
+                  setResult(null);
+                  setError("");
+                  setToken("");
+                  setRetryable(false);
+                }}
               >
-                {direction === "CHECK_OUT" ? "Check out" : "Check in"}
+                <option value="CHECK_IN">Entry</option>
+                <option
+                  value="CHECK_OUT"
+                  disabled={!labels[gate.id]?.checkout_enabled}
+                >
+                  Exit
+                </option>
+              </select>
+            </label>
+            {!labels[gate.id]?.checkout_enabled && (
+              <p className="scanner-mode-note">
+                Exit scanning is disabled for this event.
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      <div className="scanner-station-grid">
+        <div className="scanner-left-col">
+          {scope === "checking" ? (
+            <p role="status">Verifying gate context...</p>
+          ) : scope === "error" ? (
+            <>
+              <p role="alert">Gate context unavailable. Hold entry.</p>
+              <button
+                type="button"
+                onClick={() => setScopeAttempt((v) => v + 1)}
+              >
+                Retry gate check
               </button>
-            </form>
-          </details>
-        </>
-      )}
+            </>
+          ) : (
+            <>
+              <div ref={capture} tabIndex={-1} className="scanner-bezel">
+                <div className="scanner-bezel-head">
+                  <span className="scanner-live-label">
+                    <span className="dot-accent" aria-hidden="true" />
+                    AUTO-SCANNING ·{" "}
+                    {direction === "CHECK_OUT"
+                      ? "Exit mode"
+                      : "Ready for next pass"}
+                  </span>
+                </div>
+                <CameraCapture
+                  key={`${eventId}:${gateId}:${direction}`}
+                  onDetect={scan}
+                  blocked={busy || !!pending.current}
+                  onManualEntry={() => {
+                    if (manual.current) manual.current.open = true;
+                    manualInput.current?.focus();
+                  }}
+                />
+              </div>
+              <details ref={manual} open className="scanner-manual">
+                <summary>
+                  <Keyboard aria-hidden="true" className="size-4" />
+                  Enter QR code manually
+                </summary>
+                <form
+                  onSubmit={submit}
+                  className="scanner-form"
+                  aria-busy={busy}
+                >
+                  <label htmlFor="scan-token" className="scanner-token-label">
+                    Entry QR code
+                  </label>
+                  <div className="scanner-manual-row">
+                    <input
+                      ref={manualInput}
+                      id="scan-token"
+                      type="password"
+                      placeholder="Enter pass reference or QR code"
+                      autoComplete="off"
+                      spellCheck={false}
+                      maxLength={128}
+                      aria-describedby="scan-help"
+                      value={token}
+                      onChange={(e) => setToken(e.target.value)}
+                      disabled={busy || !!pending.current}
+                    />
+                    <button
+                      type="submit"
+                      className="scanner-submit-btn"
+                      disabled={busy || !!pending.current || !token.trim()}
+                    >
+                      {direction === "CHECK_OUT" ? "Check out" : "Check in"}
+                    </button>
+                  </div>
+                  <p id="scan-help" className="scanner-help-note">
+                    Ask the participant to choose Show entry code beside their
+                    QR, then paste that code here. A registration link or ID
+                    cannot be used for check-in. Do not enter attendee contact
+                    information.
+                  </p>
+                </form>
+              </details>
+            </>
+          )}
+        </div>
+
+        <div className="scanner-right-col">
+          <p className="eyebrow">LATEST SCAN OUTCOME</p>
+          {busy && (
+            <p role="status">
+              {direction === "CHECK_OUT"
+                ? "Confirming exit. Wait for the server result…"
+                : "Confirming entry. Hold entry…"}
+            </p>
+          )}
+          {result ? (
+            <div
+              key={result.scan_id}
+              className={`scanner-result scan-outcome scan-outcome-${outcomeOf(result)} ${
+                result.decision === "ACCEPTED"
+                  ? "scanner-accepted"
+                  : "scanner-rejected"
+              }`}
+              role="status"
+              aria-live="polite"
+            >
+              <GateStage outcome={outcomeOf(result)} />
+              <OutcomeMark outcome={outcomeOf(result)} />
+              <h2>
+                {result.reason === "CANCELLED_CREDENTIAL" &&
+                result.registration_status !== "CANCELLED"
+                  ? "QR code cancelled"
+                  : result.reason === "ACCEPTED" && direction === "CHECK_OUT"
+                    ? "Exit recorded"
+                    : messages[result.reason]}
+              </h2>
+              <p>
+                {result.decision === "ACCEPTED"
+                  ? direction === "CHECK_OUT"
+                    ? "Participant checked out. Occupancy updated."
+                    : "Registration confirmed. Participant checked in."
+                  : result.reason === "INVALID_CREDENTIAL"
+                    ? "This QR code cannot be used here. Use the entry QR for this event. Hold entry."
+                    : direction === "CHECK_OUT"
+                      ? "Exit was not recorded. Check the result before trying again."
+                      : "Entry not permitted. Hold entry."}
+              </p>
+              {result.replayed && <p>Recovered result.</p>}
+              <p>Ready for the next person. Move this QR code out of view.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setResult(null);
+                  setToken("");
+                  if (manual.current) manual.current.open = false;
+                  capture.current?.focus();
+                }}
+              >
+                Scan next person
+              </button>
+            </div>
+          ) : error ? (
+            <div
+              className="scanner-result scan-outcome scan-outcome-unknown"
+              role="alert"
+            >
+              <GateStage outcome="unknown" />
+              <OutcomeMark outcome="unknown" exit={direction === "CHECK_OUT"} />
+              <p>{error}</p>
+              {retryable && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    if (pending.current) void send(pending.current);
+                  }}
+                >
+                  Retry same scan
+                </button>
+              )}
+              {!retryable && (
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => {
+                    pending.current = null;
+                    setError("");
+                    setRetryable(false);
+                    setResult(null);
+                  }}
+                >
+                  Start new scan
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="scanner-idle-outcome">
+              <p>Point camera at an entry QR pass or enter a manual code.</p>
+            </div>
+          )}
+
+          <div className="scanner-metrics-row">
+            <div>
+              <span className="eyebrow scanner-kpi-label">
+                <span className="dot-valid" aria-hidden="true" />
+                ACCEPTED
+              </span>
+              <strong>{tally.accepted}</strong>
+            </div>
+            <div>
+              <span className="eyebrow scanner-kpi-label">
+                <span className="dot-warn" aria-hidden="true" />
+                DUPLICATE
+              </span>
+              <strong>{tally.duplicate}</strong>
+            </div>
+            <div>
+              <span className="eyebrow scanner-kpi-label">
+                <span className="dot-danger" aria-hidden="true" />
+                DECLINED
+              </span>
+              <strong>{tally.rejected}</strong>
+            </div>
+          </div>
+
+          <section
+            className="scanner-recent-section"
+            aria-label="Recent gate scans"
+          >
+            <p className="eyebrow">RECENT GATE SCANS</p>
+            {recentScans.length === 0 ? (
+              <p className="field-help">
+                No scans recorded on this device yet.
+              </p>
+            ) : (
+              <ul className="scanner-recent-list">
+                {recentScans.map((entry, idx) => (
+                  <li key={`${entry.id}-${idx}`}>
+                    <span className="recent-time">{entry.time}</span>
+                    <span className="recent-text">{entry.text}</span>
+                    <span className={`recent-outcome is-${entry.outcome}`}>
+                      {outcomeStyle[entry.outcome].label}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </section>
   );
 }

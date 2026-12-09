@@ -1,5 +1,4 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
-import { Activity } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { currentActor, ProofError, type ActorState } from "../services/proof";
 import { subscribeAccountSession } from "../services/account-session";
@@ -15,6 +14,7 @@ import { ParticipantHome } from "./ParticipantHome";
 import { accessMessage } from "./auth-feedback";
 import { DemoBanner } from "./DemoBanner";
 import { AccountProfileForm } from "./AccountProfileForm";
+import { FloatingToastCard, ToastHost } from "../components/common/ToastRegion";
 
 // Staff-only screens load on demand so the participant first load stays small.
 const GateScanner = lazy(() =>
@@ -189,26 +189,51 @@ function ManagementEntry({
 }
 
 function AccountSessionNotice() {
-  const [message, setMessage] = useState("");
+  const [notice, setNotice] = useState<{
+    message: string;
+    tone: "info" | "warning" | "critical";
+  } | null>(null);
+
   useEffect(
     () =>
       subscribeAccountSession((event) => {
-        setMessage(
+        if (event === "renewed") {
+          setNotice(null);
+          return;
+        }
+        setNotice(
           event === "expired"
-            ? "Your session has expired. Sign in again to continue."
+            ? {
+                message: "Your session has expired. Sign in again to continue.",
+                tone: "warning",
+              }
             : event === "unavailable"
-              ? "We couldn't verify your access right now. Please try again."
-              : event === "renewed"
-                ? ""
-                : "You signed out.",
+              ? {
+                  message:
+                    "We couldn't verify your access right now. Please try again.",
+                  tone: "critical",
+                }
+              : { message: "You signed out.", tone: "info" },
         );
       }),
     [],
   );
-  return message ? (
-    <p className="notice page-shell" role="status" aria-live="polite">
-      {message}
-    </p>
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  return notice ? (
+    <div className="toast-stack" aria-label="Session notifications">
+      <FloatingToastCard
+        message={notice.message}
+        tone={notice.tone}
+        role="status"
+        onDismiss={() => setNotice(null)}
+      />
+    </div>
   ) : null;
 }
 
@@ -315,7 +340,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
           <header className="topbar">
             <div className="brand">
               <span className="brand-mark" aria-hidden="true">
-                <Activity strokeWidth={2.4} />
+                <span className="brand-mark-dot" />
               </span>
               <span>Event Command Center</span>
             </div>
@@ -346,6 +371,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
           </header>
         )}
         <AccountSessionNotice />
+        <ToastHost />
         <Suspense fallback={<RouteFallback />}>
           {taskEvent ? (
             <TasksPage key={taskEvent} eventId={taskEvent} staff />

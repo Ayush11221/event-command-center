@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { capturePrivateEntry } from "./private-entry";
+import {
+  capturePrivateEntry,
+  extractPrivateAccessToken,
+} from "./private-entry";
 afterEach(() => {
   window.dispatchEvent(new Event("pagehide"));
   window.history.replaceState(null, "", "/");
@@ -51,5 +54,17 @@ describe("V8 fragment entry", () => {
     window.history.replaceState(null, "", `/private${hash}`);
     expect(capturePrivateEntry().read()).toBeNull();
     expect(window.location.hash).toBe("");
+  });
+  it("extracts valid 43-character invitation tokens from full URLs, paths, or bare tokens", () => {
+    const token = "Abcdef0123_-".padEnd(43, "x");
+    expect(
+      extractPrivateAccessToken(`https://example.com/private#access=${token}`),
+    ).toBe(token);
+    expect(extractPrivateAccessToken(`/private#access=${token}`)).toBe(token);
+    expect(extractPrivateAccessToken(token)).toBe(token);
+    expect(
+      extractPrivateAccessToken(`https://example.com/private#token=${token}`),
+    ).toBeNull();
+    expect(extractPrivateAccessToken("not-a-valid-token")).toBeNull();
   });
 });

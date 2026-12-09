@@ -45,6 +45,8 @@ afterEach(() => {
   vi.useRealTimers();
   localStorage.clear();
   sessionStorage.clear();
+  delete document.documentElement.dataset.theme;
+  delete document.documentElement.dataset.themeMode;
 });
 async function send(email = "person@example.com") {
   fireEvent.change(screen.getByLabelText("Email address"), {
@@ -285,10 +287,74 @@ describe("P1-A account verification", () => {
     fireEvent(window, new Event("pagehide"));
     expect(screen.getByLabelText("Verification code")).toHaveValue("");
   });
-  it("explains an expired account", () => {
+  it("explains an expired account in a dismissible popup notification that auto-dismisses", async () => {
+    vi.useFakeTimers();
     render(<ProofEntry expired onAccountAuthenticated={vi.fn()} />);
     expect(screen.getByRole("alert")).toHaveTextContent(
       "Your session has expired. Sign in again to continue.",
     );
+    await act(async () => {
+      vi.advanceTimersByTime(6000);
+    });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+
+    cleanup();
+    render(<ProofEntry expired onAccountAuthenticated={vi.fn()} />);
+    fireEvent.click(
+      screen.getByRole("button", { name: "Dismiss notification" }),
+    );
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+  it("switches workflow preview tabs and renders landing workflow and footer sections", () => {
+    render(<ProofEntry onAccountAuthenticated={vi.fn()} />);
+    expect(screen.getByText("Instant digital pass issuance")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Gate scanner" }));
+    expect(screen.getByText("Browser camera & fallback input")).toBeVisible();
+    fireEvent.click(screen.getByRole("tab", { name: "Live ops" }));
+    expect(screen.getByText("Authoritative hall headcount")).toBeVisible();
+    expect(
+      screen.getByRole("heading", {
+        name: "Calm operations from registration to completion",
+      }),
+    ).toBeVisible();
+    expect(screen.getByRole("contentinfo")).toHaveTextContent(
+      "SYSTEM GUARANTEES",
+    );
+  });
+  it("provides Theme appearance controls on the landing page to switch Light and Dark mode", () => {
+    render(<ProofEntry onAccountAuthenticated={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Theme" }));
+    expect(
+      screen.getByRole("radiogroup", { name: "Appearance" }),
+    ).toBeVisible();
+    fireEvent.click(screen.getByRole("radio", { name: "Dark" }));
+    expect(document.documentElement.dataset.theme).toBe("dark");
+    fireEvent.click(screen.getByRole("radio", { name: "Light" }));
+    expect(document.documentElement.dataset.theme).toBe("light");
+  });
+  it("opens an inline invitation link form that validates and opens valid #access= links", () => {
+    const assign = vi.fn();
+    vi.stubGlobal("location", { ...window.location, assign });
+    try {
+      render(<ProofEntry onAccountAuthenticated={vi.fn()} />);
+      fireEvent.click(
+        screen.getByRole("button", { name: "Open invitation link" }),
+      );
+      const input = screen.getByLabelText("Invitation link or access code");
+      expect(input).toHaveFocus();
+      fireEvent.change(input, { target: { value: "invalid" } });
+      fireEvent.click(screen.getByRole("button", { name: "Open event" }));
+      expect(screen.getByRole("alert")).toHaveTextContent(/#access=/);
+      expect(assign).not.toHaveBeenCalled();
+
+      const token = "z".repeat(43);
+      fireEvent.change(input, {
+        target: { value: `https://127.0.0.1:8443/private#access=${token}` },
+      });
+      fireEvent.click(screen.getByRole("button", { name: "Open event" }));
+      expect(assign).toHaveBeenCalledWith(`/private#access=${token}`);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

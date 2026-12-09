@@ -1,6 +1,11 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { LogOut, Settings } from "lucide-react";
-import { currentActor, logout, ProofError } from "../services/proof";
+import {
+  currentActor,
+  logout,
+  ProofError,
+  type ActorState,
+} from "../services/proof";
 import { accountSignedOut } from "../services/account-session";
 import { ThemeControl } from "./ThemeControl";
 import { accessMessage } from "./auth-feedback";
@@ -15,6 +20,7 @@ type Account = "checking" | "signed-in" | "signed-out";
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
+  const [actorInfo, setActorInfo] = useState<ActorState | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -29,10 +35,16 @@ export function SettingsMenu() {
     Promise.resolve()
       .then(() => currentActor())
       .then((actor) => {
-        if (active) setAccount(actor ? "signed-in" : "signed-out");
+        if (active) {
+          setActorInfo(actor ?? null);
+          setAccount(actor ? "signed-in" : "signed-out");
+        }
       })
       .catch(() => {
-        if (active) setAccount("signed-out");
+        if (active) {
+          setActorInfo(null);
+          setAccount("signed-out");
+        }
       });
     const onPointer = (event: PointerEvent) => {
       const target = event.target as Node;
@@ -98,6 +110,16 @@ export function SettingsMenu() {
           role="group"
           aria-label="Settings"
         >
+          {account === "signed-in" && actorInfo && (
+            <div className="settings-identity">
+              <strong>{actorInfo.display_name || "Signed-in account"}</strong>
+              <span>
+                {actorInfo.organizer_capable
+                  ? "Organizer access enabled"
+                  : "Attendee account"}
+              </span>
+            </div>
+          )}
           <p className="settings-label" id={`${panelId}-appearance`}>
             Appearance
           </p>

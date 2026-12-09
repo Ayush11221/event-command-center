@@ -97,10 +97,31 @@ export function EventRegistrations({
   }
   return (
     <section aria-label="Event registrations" className="registrations-panel">
-      <h3>Registrations</h3>
-      <p role="status" className="registrations-status">
-        {registrationStatus(detail, current?.registered)}
-      </p>
+      <div className="registrations-header">
+        <div>
+          <h3>Registrations</h3>
+          <p role="status" className="registrations-status">
+            {registrationStatus(detail, current?.registered)}
+          </p>
+        </div>
+        <div className="registrations-header-actions">
+          {detail.visibility === "PUBLIC" && detail.state !== "DRAFT" && (
+            <a
+              className="secondary-button-link"
+              href={`/events/${encodeURIComponent(eventId)}`}
+            >
+              Open participant event page
+            </a>
+          )}
+          <button
+            type="button"
+            className="secondary-button"
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Refresh registrations
+          </button>
+        </div>
+      </div>
       <div className="stat-strip">
         <p>
           Registration limit: {detail.registration_capacity ?? "Not configured"}
@@ -122,23 +143,11 @@ export function EventRegistrations({
       ) : (
         <p role="status">Checking available places…</p>
       )}
-      <button
-        type="button"
-        className="secondary-button"
-        onClick={() => setAttempt((value) => value + 1)}
-      >
-        Refresh registrations
-      </button>
       <p className="field-help">
         Participants register through the event page. The current service
         supports looking up a registration by reference; it does not provide a
         participant directory.
       </p>
-      {detail.visibility === "PUBLIC" && detail.state !== "DRAFT" && (
-        <a href={`/events/${encodeURIComponent(eventId)}`}>
-          Open participant event page
-        </a>
-      )}
       <details className="advanced-details">
         <summary>Advanced details — registration lookup</summary>
         <form

@@ -2,7 +2,7 @@
 // wrong-theme flash. Served same-origin so strict `script-src 'self'` CSPs
 // (Railway Caddy, Vercel) allow it; keep logic in sync with src/app/theme.ts.
 (() => {
-  let mode = "system";
+  let mode = "light";
   try {
     const stored = localStorage.getItem("eoc.theme.v1");
     if (stored === "light" || stored === "dark" || stored === "system")

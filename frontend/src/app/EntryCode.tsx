@@ -9,6 +9,7 @@ export function EntryCode({ code }: { code?: string }) {
     <section className="certificate-panel" aria-label="Manual entry code">
       <button
         type="button"
+        className="secondary-button"
         aria-expanded={visible}
         onClick={() => {
           setVisible(!visible);

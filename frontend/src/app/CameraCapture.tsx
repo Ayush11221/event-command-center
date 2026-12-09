@@ -182,44 +182,57 @@ export function CameraCapture({
   }
   return (
     <section className="camera-capture" aria-labelledby="camera-heading">
-      <h2 id="camera-heading">Scan entry QR</h2>
-      <p role={phase === "error" ? "alert" : "status"}>
-        {blocked && phase === "running"
-          ? "Scanning paused while this entry decision is being confirmed. Hold entry."
-          : message}
-      </p>
-      {phase === "running" && !blocked && (
-        <p>Point the camera at the entry QR code.</p>
-      )}
-      <div className="camera-actions">
-        {phase === "running" || phase === "requesting" ? (
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => {
-              release();
-              setPhase("stopped");
-              setMessage(
-                "Camera stopped. Start it when you are ready to scan.",
-              );
-            }}
-          >
-            Stop camera
-          </button>
-        ) : (
-          <button type="button" disabled={blocked} onClick={() => void start()}>
-            {phase === "error" ? "Try camera again" : "Start camera"}
-          </button>
-        )}
-        {phase === "error" && onManualEntry && (
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={onManualEntry}
-          >
-            Use manual entry
-          </button>
-        )}
+      <div className="camera-bar-top">
+        <div className="camera-bar-status">
+          <h2 id="camera-heading" className="camera-heading-inline">
+            Scan entry QR
+          </h2>
+          <p role={phase === "error" ? "alert" : "status"}>{message}</p>
+          {phase === "running" && !blocked && (
+            <p>Point the camera at the entry QR code.</p>
+          )}
+          {blocked && phase === "running" && (
+            <p role="status">
+              Scanning paused while this entry decision is being confirmed. Hold
+              entry.
+            </p>
+          )}
+        </div>
+        <div className="camera-actions">
+          {phase === "running" || phase === "requesting" ? (
+            <button
+              type="button"
+              className="secondary-button camera-toggle-btn"
+              onClick={() => {
+                release();
+                setPhase("stopped");
+                setMessage(
+                  "Camera stopped. Start it when you are ready to scan.",
+                );
+              }}
+            >
+              Stop camera
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="camera-toggle-btn"
+              disabled={blocked}
+              onClick={() => void start()}
+            >
+              {phase === "error" ? "Try camera again" : "Start camera"}
+            </button>
+          )}
+          {phase === "error" && onManualEntry && (
+            <button
+              type="button"
+              className="secondary-button camera-toggle-btn"
+              onClick={onManualEntry}
+            >
+              Use manual entry
+            </button>
+          )}
+        </div>
       </div>
       <div className="camera-viewport" data-phase={phase}>
         <video ref={video} muted playsInline aria-label="Camera QR view" />

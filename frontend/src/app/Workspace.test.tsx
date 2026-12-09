@@ -333,4 +333,41 @@ describe("authenticated Event workspace", () => {
     expect(screen.queryByText("Owned draft")).not.toBeInTheDocument();
     expect(localStorage.getItem("eoc.active_context.v1")).toBeNull();
   });
+
+  it("toggles between Active and Completed events in My events without an orphaned completed section", async () => {
+    const completedEvent: ManagementEvent = {
+      event_id: "done-1",
+      name: "Archived Gala",
+      state: "COMPLETED",
+      start_at: null,
+      end_at: null,
+      time_zone: "Asia/Kolkata",
+      relationship: "owned",
+    };
+    vi.mocked(currentActor).mockResolvedValue(actor);
+    vi.mocked(listAllEvents).mockResolvedValue([owned, completedEvent]);
+    render(<Workspace initialActor={actor} onSessionExpired={vi.fn()} />);
+
+    const activeTab = await screen.findByRole("tab", { name: "Active (1)" });
+    const completedTab = screen.getByRole("tab", { name: "Completed (1)" });
+    expect(activeTab).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: /Owned draft/ })).toBeVisible();
+    expect(
+      screen.queryByRole("heading", { name: "Event completed" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.click(completedTab);
+    expect(completedTab).toHaveAttribute("aria-selected", "true");
+    expect(
+      await screen.findByRole("heading", { name: "Event completed" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: /Archived Gala.*Completed/ }),
+    ).toBeVisible();
+
+    fireEvent.click(activeTab);
+    expect(
+      screen.queryByRole("heading", { name: "Event completed" }),
+    ).not.toBeInTheDocument();
+  });
 });

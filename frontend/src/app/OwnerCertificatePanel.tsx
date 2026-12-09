@@ -240,6 +240,7 @@ export function OwnerCertificatePanel({
       )}
       <button
         type="button"
+        className="secondary-button"
         disabled={busy}
         onClick={() => {
           clearArtifact();

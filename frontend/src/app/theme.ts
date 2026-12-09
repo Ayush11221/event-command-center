@@ -10,7 +10,7 @@ export function storedTheme(): ThemeMode {
   } catch {
     // Storage may be blocked; the in-memory selection still works.
   }
-  return "system";
+  return "light";
 }
 
 export function effectiveTheme(mode: ThemeMode, darkPreferred: boolean) {

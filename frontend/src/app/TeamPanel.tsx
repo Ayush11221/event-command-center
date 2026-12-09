@@ -313,212 +313,237 @@ export function TeamPanel({
           Refresh team list
         </button>
       </div>
-      <p>
-        Add existing verified accounts to this event. Staff access is checked by
-        the server.
-      </p>
-      {data && !data.allowed_roles.includes("EVENT_ADMIN") && (
-        <p>
-          Event Admins can manage Gate / Security and Volunteers. Only the
-          Organizer can manage Event Admin assignments.
-        </p>
-      )}
-      {loading && <p role="status">Loading team assignments…</p>}
-      {feedback && (
-        <p className="notice" role="status">
-          {feedback}
-        </p>
-      )}
-      {data &&
-        (data.assignments.length ? (
-          <ul className="team-list">
-            {data.assignments.map((row) => (
-              <li key={row.id}>
-                <div
-                  className="person-row"
-                  data-initial={(row.email ?? "V").slice(0, 1).toUpperCase()}
-                >
-                  <strong>{row.email ?? "Verified account"}</strong>
-                  <p>Role: {staffRoleLabels[row.role]}</p>
-                  {row.gateId && <p>Gate: {gateLabel(gates, row.gateId)}</p>}
-                  <span className="status-badge">
-                    {pending
-                      ? "Last confirmed assignment"
-                      : "Active assignment"}
-                  </span>
-                </div>
-                {data.allowed_roles.includes(row.role) && (
-                  <div className="team-actions">
-                    <button
-                      aria-label={`Change assignment for ${row.email ?? "verified account"}`}
-                      type="button"
-                      className="secondary-button"
-                      disabled={disabled}
-                      onClick={() => {
-                        setEditing(row);
-                        setAccount({
-                          user_id: row.userId,
-                          email: row.email ?? "Verified account",
-                        });
-                        setRole(row.role);
-                        setGateId(row.gateId ?? "");
-                        setFeedback("");
-                      }}
-                    >
-                      Change assignment
-                    </button>
-                    <button
-                      aria-label={`Remove assignment for ${row.email ?? "verified account"}`}
-                      type="button"
-                      className="secondary-button"
-                      disabled={disabled}
-                      onClick={() => {
-                        setRemoving(row);
-                      }}
-                    >
-                      Remove assignment
-                    </button>
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p>No team members assigned yet. Add a verified account below.</p>
-        ))}
-      {removing && !pending && (
-        <div
-          className="notice"
-          role="group"
-          aria-label="Confirm assignment removal"
-        >
+      <div className="team-workspace-grid">
+        <div className="team-list-col">
           <p>
-            Remove {staffRoleLabels[removing.role]} access for{" "}
-            {removing.email ?? "this verified account"}? Their access will end
-            immediately. Volunteer tasks bound to this assignment do not
-            transfer if the role is added again.
+            Add existing verified accounts to this event. Staff access is
+            checked by the server.
           </p>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() => {
-              setEditing(null);
-              void execute({
-                kind: "remove",
-                assignment: removing,
-                grant: { user_id: removing.userId, role: removing.role },
-                stage: "revoke",
-              });
-            }}
-          >
-            Confirm removal
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={busy}
-            onClick={() => setRemoving(null)}
-          >
-            Keep assignment
-          </button>
-        </div>
-      )}
-      {pending?.ready && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => void execute(pending)}
-        >
-          Continue assignment change
-        </button>
-      )}
-      <h4>{editing ? "Change team assignment" : "Add team member"}</h4>
-      {!editing && (
-        <form className="team-form" onSubmit={(event) => void lookup(event)}>
-          <label htmlFor="staff-email">Verified email</label>
-          <input
-            id="staff-email"
-            type="email"
-            required
-            maxLength={254}
-            autoComplete="off"
-            value={email}
-            disabled={disabled}
-            onChange={(event) => {
-              setEmail(event.target.value);
-              setAccount(null);
-            }}
-          />
-          <button type="submit" disabled={disabled || !email.trim()}>
-            Find verified account
-          </button>
-        </form>
-      )}
-      {account && (
-        <form className="team-form" onSubmit={save}>
-          <p>
-            <strong>{account.email}</strong>
-          </p>
-          {editing && (
+          {data && !data.allowed_roles.includes("EVENT_ADMIN") && (
             <p>
-              Changing the role or gate removes the previous assignment before
-              adding its replacement. Existing volunteer tasks do not transfer
-              to a new role assignment.
+              Event Admins can manage Gate / Security and Volunteers. Only the
+              Organizer can manage Event Admin assignments.
             </p>
           )}
-          <label htmlFor="staff-role">Role</label>
-          <select
-            id="staff-role"
-            value={role}
-            disabled={disabled}
-            onChange={(event) => setRole(event.target.value as StaffRole)}
-          >
-            {data?.allowed_roles.map((value) => (
-              <option key={value} value={value}>
-                {staffRoleLabels[value]}
-              </option>
+          {loading && <p role="status">Loading team assignments…</p>}
+          {feedback && (
+            <p className="notice" role="status">
+              {feedback}
+            </p>
+          )}
+          {data &&
+            (data.assignments.length ? (
+              <ul className="team-list">
+                {data.assignments.map((row) => (
+                  <li key={row.id}>
+                    <div
+                      className="person-row"
+                      data-initial={(row.email ?? "V")
+                        .slice(0, 1)
+                        .toUpperCase()}
+                    >
+                      <strong>{row.email ?? "Verified account"}</strong>
+                      <p>Role: {staffRoleLabels[row.role]}</p>
+                      {row.gateId && (
+                        <p>Gate: {gateLabel(gates, row.gateId)}</p>
+                      )}
+                      <span className="status-badge">
+                        {pending
+                          ? "Last confirmed assignment"
+                          : "Active assignment"}
+                      </span>
+                    </div>
+                    {data.allowed_roles.includes(row.role) && (
+                      <div className="team-actions">
+                        <button
+                          aria-label={`Change assignment for ${row.email ?? "verified account"}`}
+                          type="button"
+                          className="secondary-button"
+                          disabled={disabled}
+                          onClick={() => {
+                            setEditing(row);
+                            setAccount({
+                              user_id: row.userId,
+                              email: row.email ?? "Verified account",
+                            });
+                            setRole(row.role);
+                            setGateId(row.gateId ?? "");
+                            setFeedback("");
+                          }}
+                        >
+                          Change assignment
+                        </button>
+                        <button
+                          aria-label={`Remove assignment for ${row.email ?? "verified account"}`}
+                          type="button"
+                          className="secondary-button"
+                          disabled={disabled}
+                          onClick={() => {
+                            setRemoving(row);
+                          }}
+                        >
+                          Remove assignment
+                        </button>
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p>No team members assigned yet. Add a verified account below.</p>
             ))}
-          </select>
-          {role === "GATE_SECURITY" && (
-            <>
-              <label htmlFor="staff-gate">Gate</label>
-              <select
-                id="staff-gate"
-                value={gateId}
-                required
+          {removing && !pending && (
+            <div
+              className="notice"
+              role="group"
+              aria-label="Confirm assignment removal"
+            >
+              <p>
+                Remove {staffRoleLabels[removing.role]} access for{" "}
+                {removing.email ?? "this verified account"}? Their access will
+                end immediately. Volunteer tasks bound to this assignment do not
+                transfer if the role is added again.
+              </p>
+              <button
+                type="button"
                 disabled={disabled}
-                onChange={(event) => setGateId(event.target.value)}
+                onClick={() => {
+                  setEditing(null);
+                  void execute({
+                    kind: "remove",
+                    assignment: removing,
+                    grant: { user_id: removing.userId, role: removing.role },
+                    stage: "revoke",
+                  });
+                }}
               >
-                <option value="">Choose a configured gate</option>
-                {[...gates]
-                  .sort((a, b) => a.gate_id.localeCompare(b.gate_id))
-                  .map((gate) => (
-                    <option key={gate.gate_id} value={gate.gate_id}>
-                      {gateLabel(gates, gate.gate_id)}
-                    </option>
-                  ))}
-              </select>
-              {!gates.length && (
+                Confirm removal
+              </button>
+              <button
+                type="button"
+                className="secondary-button"
+                disabled={busy}
+                onClick={() => setRemoving(null)}
+              >
+                Keep assignment
+              </button>
+            </div>
+          )}
+          {pending?.ready && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => void execute(pending)}
+            >
+              Continue assignment change
+            </button>
+          )}
+        </div>
+        <div className="team-assign-card">
+          <h4>{editing ? "Change team assignment" : "Add team member"}</h4>
+          {!editing && (
+            <form
+              className="team-form"
+              onSubmit={(event) => void lookup(event)}
+            >
+              <label htmlFor="staff-email">Verified email</label>
+              <div className="team-lookup-row">
+                <input
+                  id="staff-email"
+                  type="email"
+                  placeholder="colleague@college.edu"
+                  required
+                  maxLength={254}
+                  autoComplete="off"
+                  value={email}
+                  disabled={disabled}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setAccount(null);
+                  }}
+                />
+                <button
+                  type="submit"
+                  className="secondary-button"
+                  disabled={disabled || !email.trim()}
+                >
+                  Find verified account
+                </button>
+              </div>
+            </form>
+          )}
+          {account && (
+            <form className="team-form" onSubmit={save}>
+              <p>
+                <strong>{account.email}</strong>
+              </p>
+              {editing && (
                 <p>
-                  Create an event gate above before assigning Gate / Security
-                  staff.
+                  Changing the role or gate removes the previous assignment
+                  before adding its replacement. Existing volunteer tasks do not
+                  transfer to a new role assignment.
                 </p>
               )}
-            </>
+              <label htmlFor="staff-role">Role</label>
+              <select
+                id="staff-role"
+                value={role}
+                disabled={disabled}
+                onChange={(event) => setRole(event.target.value as StaffRole)}
+              >
+                {data?.allowed_roles.map((value) => (
+                  <option key={value} value={value}>
+                    {staffRoleLabels[value]}
+                  </option>
+                ))}
+              </select>
+              {role === "GATE_SECURITY" && (
+                <>
+                  <label htmlFor="staff-gate">Gate</label>
+                  <select
+                    id="staff-gate"
+                    value={gateId}
+                    required
+                    disabled={disabled}
+                    onChange={(event) => setGateId(event.target.value)}
+                  >
+                    <option value="">Choose a configured gate</option>
+                    {[...gates]
+                      .sort((a, b) => a.gate_id.localeCompare(b.gate_id))
+                      .map((gate) => (
+                        <option key={gate.gate_id} value={gate.gate_id}>
+                          {gateLabel(gates, gate.gate_id)}
+                        </option>
+                      ))}
+                  </select>
+                  {!gates.length && (
+                    <p>
+                      Create an event gate above before assigning Gate /
+                      Security staff.
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="team-assign-actions">
+                <button
+                  type="submit"
+                  disabled={disabled || !valid || !!unchanged}
+                >
+                  {editing ? "Save assignment change" : "Add team member"}
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  disabled={busy || !!pending}
+                  onClick={resetForm}
+                >
+                  Cancel
+                </button>
+              </div>
+            </form>
           )}
-          <button type="submit" disabled={disabled || !valid || !!unchanged}>
-            {editing ? "Save assignment change" : "Add team member"}
-          </button>
-          <button
-            type="button"
-            className="secondary-button"
-            disabled={busy || !!pending}
-            onClick={resetForm}
-          >
-            Cancel
-          </button>
-        </form>
-      )}
+        </div>
+      </div>
     </section>
   );
 }

@@ -534,13 +534,15 @@ try {
       "Volunteer tasks",
       "Results",
       "Activity",
-      "Create event",
     ])
       await expect(
         page
           .getByRole("navigation", { name: "Workspace navigation" })
           .getByRole("link", { name, exact: true }),
       ).toBeVisible();
+    await expect(
+      page.getByRole("link", { name: "Create event", exact: true }),
+    ).toBeVisible();
     await section(page, "Setup");
     await page
       .getByLabel("Event name", { exact: true })
