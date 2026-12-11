@@ -7492,6 +7492,51 @@
     border-radius: 14px;
     background: #ffffff;
   }
+  .entry-pass-locked-frame {
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 8px;
+    width: 228px;
+    height: 204px;
+    padding: 20px;
+    border: 1px dashed var(--hairline-strong);
+    border-radius: 14px;
+    background: var(--surface-inset);
+    text-align: center;
+  }
+  .entry-pass-locked-icon {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    background: var(--surface-raised);
+    color: var(--text-muted);
+  }
+  .entry-pass-locked-frame strong {
+    color: var(--text);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  .entry-pass-locked-frame span {
+    color: var(--text-subtle);
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  .entry-pass-reveal-btn {
+    width: 100%;
+    min-height: 38px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 8px;
+    background: var(--action);
+    color: var(--action-text);
+    font-size: 13px;
+    font-weight: 600;
+    justify-content: center;
+  }
   :root[data-look="studio"] .entry-pass-qr-frame .participant-qr,
   .entry-pass-qr-frame .participant-qr {
     width: 196px;

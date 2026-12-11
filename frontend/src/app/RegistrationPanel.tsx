@@ -36,6 +36,84 @@ const messages: Record<string, string> = {
   IDEMPOTENCY_CONFLICT:
     "The retry conflicts with an earlier request. Refresh your registration before trying again.",
 };
+
+function CheckInProgressRail({
+  cancelledEvent = false,
+  stepTwoNote = "Show entry QR on arrival",
+}: {
+  cancelledEvent?: boolean;
+  stepTwoNote?: string;
+}) {
+  return (
+    <div className="registration-status-rail">
+      <p className="eyebrow">CHECK-IN PROGRESS</p>
+      <ol className="checkin-progress-rail">
+        <li className="is-done">
+          <span className="rail-step-dot" aria-hidden="true">
+            <Check size={12} strokeWidth={2.75} />
+          </span>
+          <div>
+            <strong>Seat reserved</strong>
+            <small>Confirmed registration</small>
+          </div>
+        </li>
+        <li className="is-current">
+          <span className="rail-step-dot" aria-hidden="true">
+            2
+          </span>
+          <div>
+            <strong>Scan at venue gate</strong>
+            <small>{stepTwoNote}</small>
+          </div>
+        </li>
+        <li>
+          <span className="rail-step-dot" aria-hidden="true">
+            3
+          </span>
+          <div>
+            <strong>Certificate unlocks</strong>
+            <small>Issued after gate scan</small>
+          </div>
+        </li>
+      </ol>
+      {cancelledEvent && (
+        <p>The event is cancelled. This entry QR does not grant entry.</p>
+      )}
+    </div>
+  );
+}
+
+function PassBannerHead({
+  details,
+  badgeLabel,
+}: {
+  details: PublicEventItem | null;
+  badgeLabel: string;
+}) {
+  return (
+    <div className="entry-pass-banner">
+      <div>
+        <p className="entry-pass-kicker">OFFICIAL ENTRY PASS</p>
+        <strong className="entry-pass-event">
+          {details?.name ?? "Event Entry Pass"}
+        </strong>
+        {details?.start_at && (
+          <span className="entry-pass-sub">
+            {publicEventTime(details.start_at, details.time_zone)}
+            {details.public_location
+              ? ` · ${details.public_location}`
+              : " · SINGLE-USE QR"}
+          </span>
+        )}
+      </div>
+      <span className="entry-pass-valid">
+        <span className="dot-valid" aria-hidden="true" />
+        {badgeLabel}
+      </span>
+    </div>
+  );
+}
+
 export function RegistrationPanel({
   eventId,
   registrationId,
@@ -315,13 +393,93 @@ export function RegistrationPanel({
         : details?.availability.policy_status === "CLOSED"
           ? "View registration"
           : "Register";
-    const summaryText = isRegisteredOwner
-      ? "Your seat is confirmed and your entry pass is ready. Open your registration to view your QR pass, entry code, and certificate status."
-      : entryOnly
-        ? "This event is currently live. Open your existing registration to display your entry QR pass."
-        : details?.availability.policy_status === "CLOSED"
-          ? "New registration is closed. Open your registration panel to check an existing record."
-          : "Reserve your spot for this event, or open an existing registration to view your entry QR pass and certificate status.";
+    if (isRegisteredOwner) {
+      return (
+        <section
+          className="registration-panel"
+          aria-labelledby="participant-entry-heading"
+        >
+          <div className="registration-split-grid has-pass">
+            <div className="registration-main-col">
+              <div className="registration-card registration-entry-card">
+                <div className="registration-card-header">
+                  <div className="registration-header-title">
+                    <h2 id="participant-entry-heading">Your registration</h2>
+                    <strong className="reg-chip is-registered">
+                      Registered
+                    </strong>
+                  </div>
+                </div>
+                <CheckInProgressRail
+                  cancelledEvent={row.event_state === "CANCELLED"}
+                  stepTwoNote="Open registration to reveal pass"
+                />
+                <div className="registration-card-footer">
+                  <span className="registration-session-note">
+                    {session?.guest
+                      ? "Verified guest session"
+                      : "Verified session active"}
+                  </span>
+                  <div className="registration-primary-actions">
+                    <button type="button" onClick={() => setOpened(true)}>
+                      {buttonLabel}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              <section
+                className="certificate-owner-card"
+                aria-label="My certificate"
+              >
+                <div className="certificate-card-head">
+                  <div className="certificate-card-title">
+                    <h3>My certificate</h3>
+                    <strong className="reg-chip is-neutral">
+                      Certificate status
+                    </strong>
+                  </div>
+                </div>
+                <p className="certificate-guidance">
+                  Check in at the entry gate to become eligible for a
+                  certificate. Open your registration above to save your
+                  recipient name or download your PDF once issued.
+                </p>
+              </section>
+            </div>
+            <aside className="entry-pass-wrap registration-pass-col">
+              <figure
+                className="entry-pass is-locked-pass"
+                data-event={details?.name ?? ""}
+              >
+                <PassBannerHead details={details} badgeLabel="Valid" />
+                <div className="entry-pass-qr-stage">
+                  <div className="entry-pass-locked-frame">
+                    <span className="entry-pass-locked-icon" aria-hidden="true">
+                      <QrCode size={28} />
+                    </span>
+                    <strong>Pass ready</strong>
+                    <span>
+                      Protected until you open your registration
+                    </span>
+                  </div>
+                  <figcaption>
+                    <strong>Entry QR &amp; manual code available inside</strong>
+                    <span>
+                      Select View my registration to display or cancel
+                    </span>
+                  </figcaption>
+                </div>
+              </figure>
+            </aside>
+          </div>
+        </section>
+      );
+    }
+    const summaryText = entryOnly
+      ? "This event is currently live. Open your existing registration to display your entry QR pass."
+      : details?.availability.policy_status === "CLOSED"
+        ? "New registration is closed. Open your registration panel to check an existing record."
+        : "Reserve your spot for this event, or open an existing registration to view your entry QR pass and certificate status.";
     return (
       <section
         className="registration-panel"
@@ -331,9 +489,7 @@ export function RegistrationPanel({
           <div className="registration-card-header">
             <div className="registration-header-title">
               <h2 id="participant-entry-heading">Your registration</h2>
-              {isRegisteredOwner ? (
-                <strong className="reg-chip is-registered">Registered</strong>
-              ) : row?.state === "CANCELLED" ? (
+              {row?.state === "CANCELLED" ? (
                 <strong className="reg-chip is-cancelled">Cancelled</strong>
               ) : entryOnly ? (
                 <strong className="reg-chip is-neutral">
@@ -411,7 +567,16 @@ export function RegistrationPanel({
           }}
         />
       ) : (
-        <div className={`registration-split-grid${qr ? " has-pass" : ""}`}>
+        <div
+          className={`registration-split-grid${
+            qr ||
+            (session &&
+              row?.state === "REGISTERED" &&
+              row.relationship === "own")
+              ? " has-pass"
+              : ""
+          }`}
+        >
           <div className="registration-main-col">
             <div className="registration-card">
               <div className="registration-card-header">
@@ -545,44 +710,9 @@ export function RegistrationPanel({
               {session &&
                 row?.state === "REGISTERED" &&
                 row.relationship === "own" && (
-                  <div className="registration-status-rail">
-                    <p className="eyebrow">CHECK-IN PROGRESS</p>
-                    <ol className="checkin-progress-rail">
-                      <li className="is-done">
-                        <span className="rail-step-dot" aria-hidden="true">
-                          <Check size={12} strokeWidth={2.75} />
-                        </span>
-                        <div>
-                          <strong>Seat reserved</strong>
-                          <small>Confirmed registration</small>
-                        </div>
-                      </li>
-                      <li className="is-current">
-                        <span className="rail-step-dot" aria-hidden="true">
-                          2
-                        </span>
-                        <div>
-                          <strong>Scan at venue gate</strong>
-                          <small>Show entry QR on arrival</small>
-                        </div>
-                      </li>
-                      <li>
-                        <span className="rail-step-dot" aria-hidden="true">
-                          3
-                        </span>
-                        <div>
-                          <strong>Certificate unlocks</strong>
-                          <small>Issued after gate scan</small>
-                        </div>
-                      </li>
-                    </ol>
-                    {row.event_state === "CANCELLED" && (
-                      <p>
-                        The event is cancelled. This entry QR does not grant
-                        entry.
-                      </p>
-                    )}
-                  </div>
+                  <CheckInProgressRail
+                    cancelledEvent={row.event_state === "CANCELLED"}
+                  />
                 )}
               {session &&
                 row?.state === "REGISTERED" &&
@@ -632,17 +762,13 @@ export function RegistrationPanel({
                       )}
                     </div>
                     <div className="registration-primary-actions">
-                      {!qr ? (
-                        <button
-                          disabled={busy}
-                          onClick={() => void showCredential()}
-                        >
-                          <QrCode aria-hidden="true" className="size-4" />
-                          Show entry QR
-                        </button>
-                      ) : (
+                      {qr ? (
                         <span className="reg-chip is-registered pass-visible-chip">
                           QR pass visible <span aria-hidden="true">→</span>
+                        </span>
+                      ) : (
+                        <span className="registration-session-note">
+                          Reveal entry QR on pass
                         </span>
                       )}
                       {cancellationBlocked ? (
@@ -728,60 +854,84 @@ export function RegistrationPanel({
               />
             )}
           </div>
-          {qr && (
+          {(qr ||
+            (session &&
+              row?.state === "REGISTERED" &&
+              row.relationship === "own")) && (
             <aside className="entry-pass-wrap registration-pass-col">
-              <figure className="entry-pass" data-event={details?.name ?? ""}>
-                <div className="entry-pass-banner">
-                  <div>
-                    <p className="entry-pass-kicker">OFFICIAL ENTRY PASS</p>
-                    <strong className="entry-pass-event">
-                      {details?.name ?? "Event Entry Pass"}
-                    </strong>
-                    {details?.start_at && (
-                      <span className="entry-pass-sub">
-                        {publicEventTime(details.start_at, details.time_zone)}
-                        {details.public_location
-                          ? ` · ${details.public_location}`
-                          : " · SINGLE-USE QR"}
-                      </span>
-                    )}
-                  </div>
-                  <span className="entry-pass-valid">
-                    <span className="dot-valid" aria-hidden="true" />
-                    Valid
-                  </span>
-                </div>
+              <figure
+                className={`entry-pass${qr ? "" : " is-locked-pass"}`}
+                data-event={details?.name ?? ""}
+              >
+                <PassBannerHead
+                  details={details}
+                  badgeLabel={qr ? "Valid" : "Ready"}
+                />
                 <div className="entry-pass-divider" aria-hidden="true" />
-                <div className="entry-pass-qr-stage">
-                  <div className="entry-pass-qr-frame">
-                    <img
-                      className="participant-qr"
-                      src={`data:image/svg+xml,${encodeURIComponent(qr.qr_svg)}`}
-                      alt="Your entry QR"
-                    />
-                  </div>
-                  <figcaption>
-                    <strong>
-                      Show this QR at the event entrance. Keep it private.
-                    </strong>
-                    <span>Keep screen bright for fast check-in</span>
-                  </figcaption>
-                </div>
-                <div className="entry-pass-footer">
-                  <EntryCode
-                    key={qr.credential_id}
-                    code={qr.entry_code}
-                    hideAction={
+                {qr ? (
+                  <>
+                    <div className="entry-pass-qr-stage">
+                      <div className="entry-pass-qr-frame">
+                        <img
+                          className="participant-qr"
+                          src={`data:image/svg+xml,${encodeURIComponent(qr.qr_svg)}`}
+                          alt="Your entry QR"
+                        />
+                      </div>
+                      <figcaption>
+                        <strong>
+                          Show this QR at the event entrance. Keep it private.
+                        </strong>
+                        <span>Keep screen bright for fast check-in</span>
+                      </figcaption>
+                    </div>
+                    <div className="entry-pass-footer">
+                      <EntryCode
+                        key={qr.credential_id}
+                        code={qr.entry_code}
+                        hideAction={
+                          <button
+                            type="button"
+                            className="secondary-button entry-pass-hide-btn"
+                            onClick={() => setQr(null)}
+                          >
+                            Hide entry QR
+                          </button>
+                        }
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div className="entry-pass-qr-stage">
+                      <div className="entry-pass-locked-frame">
+                        <span
+                          className="entry-pass-locked-icon"
+                          aria-hidden="true"
+                        >
+                          <QrCode size={28} />
+                        </span>
+                        <strong>Entry pass hidden</strong>
+                        <span>Open it when arriving at the venue gate</span>
+                      </div>
+                      <figcaption>
+                        <strong>Single-use QR &amp; manual entry code</strong>
+                        <span>Keep screen bright for fast check-in</span>
+                      </figcaption>
+                    </div>
+                    <div className="entry-pass-footer">
                       <button
                         type="button"
-                        className="secondary-button entry-pass-hide-btn"
-                        onClick={() => setQr(null)}
+                        className="entry-pass-reveal-btn"
+                        disabled={busy}
+                        onClick={() => void showCredential()}
                       >
-                        Hide entry QR
+                        <QrCode aria-hidden="true" className="size-4" />
+                        Show entry QR
                       </button>
-                    }
-                  />
-                </div>
+                    </div>
+                  </>
+                )}
               </figure>
             </aside>
           )}
