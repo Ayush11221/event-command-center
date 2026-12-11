@@ -37,7 +37,7 @@ export const WORKSPACE_TOUR: TourStep[] = [
   {
     target: ".settings-trigger",
     title: "Settings",
-    body: "Switch between Light, Dark or System appearance, and sign out.",
+    body: "Review your signed-in account details and sign out.",
   },
 ];
 

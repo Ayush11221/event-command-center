@@ -6,21 +6,22 @@ import {
   ProofError,
   type ActorState,
 } from "../services/proof";
+import { accountProfile, type AccountProfile } from "../services/profile";
 import { accountSignedOut } from "../services/account-session";
-import { ThemeControl } from "./ThemeControl";
 import { accessMessage } from "./auth-feedback";
 
 type Account = "checking" | "signed-in" | "signed-out";
 
 /**
- * Header settings: appearance for everyone, and Sign out when an account
- * session exists. Sign out always uses the CSRF token from a fresh session
- * read, so it stays correct after renewal or re-authentication.
+ * Header settings: signed-in user details and Sign out when an account session
+ * exists. Appearance lives directly in the top bar for one-click access. Sign
+ * out always uses the CSRF token from a fresh session read.
  */
 export function SettingsMenu() {
   const [open, setOpen] = useState(false);
   const [account, setAccount] = useState<Account>("checking");
   const [actorInfo, setActorInfo] = useState<ActorState | null>(null);
+  const [profileInfo, setProfileInfo] = useState<AccountProfile | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -30,19 +31,34 @@ export function SettingsMenu() {
   useEffect(() => {
     if (!open) return;
     let active = true;
+    const abort = new AbortController();
     setError("");
     setAccount("checking");
+    setProfileInfo(null);
     Promise.resolve()
       .then(() => currentActor())
-      .then((actor) => {
-        if (active) {
-          setActorInfo(actor ?? null);
-          setAccount(actor ? "signed-in" : "signed-out");
+      .then(async (actor) => {
+        if (!active) return;
+        if (!actor) {
+          setActorInfo(null);
+          setAccount("signed-out");
+          return;
+        }
+        setActorInfo(actor);
+        setAccount("signed-in");
+        try {
+          const profile = await accountProfile(abort.signal);
+          if (active && !abort.signal.aborted) {
+            setProfileInfo(profile);
+          }
+        } catch {
+          /* Profile fields are supplementary to confirmed session metadata. */
         }
       })
       .catch(() => {
         if (active) {
           setActorInfo(null);
+          setProfileInfo(null);
           setAccount("signed-out");
         }
       });
@@ -64,6 +80,7 @@ export function SettingsMenu() {
     document.addEventListener("keydown", onKey);
     return () => {
       active = false;
+      abort.abort();
       document.removeEventListener("pointerdown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
@@ -89,6 +106,13 @@ export function SettingsMenu() {
     }
   }
 
+  const assignmentCount = actorInfo?.assignments.length ?? 0;
+  const accessSummary = actorInfo?.organizer_capable
+    ? assignmentCount > 0
+      ? `Organizer · ${assignmentCount} event assignment${assignmentCount === 1 ? "" : "s"}`
+      : "Organizer access enabled"
+    : "Attendee account";
+
   return (
     <div className="settings-menu">
       <button
@@ -110,22 +134,58 @@ export function SettingsMenu() {
           role="group"
           aria-label="Settings"
         >
-          {account === "signed-in" && actorInfo && (
-            <div className="settings-identity">
-              <strong>{actorInfo.display_name || "Signed-in account"}</strong>
-              <span>
-                {actorInfo.organizer_capable
-                  ? "Organizer access enabled"
-                  : "Attendee account"}
-              </span>
-            </div>
+          {account === "checking" && (
+            <p className="settings-empty-note" role="status">
+              Checking account details…
+            </p>
           )}
-          <p className="settings-label" id={`${panelId}-appearance`}>
-            Appearance
-          </p>
-          <ThemeControl />
-          {account === "signed-in" && (
+          {account === "signed-in" && actorInfo && (
             <>
+              <div className="settings-identity">
+                <p className="settings-label">Account details</p>
+                <div className="settings-identity-row">
+                  <strong>
+                    {actorInfo.display_name ||
+                      profileInfo?.display_name ||
+                      "Signed-in account"}
+                  </strong>
+                  <span
+                    className={`reg-chip ${actorInfo.organizer_capable ? "is-registered" : "is-neutral"}`}
+                  >
+                    {actorInfo.organizer_capable ? "Organizer" : "Attendee"}
+                  </span>
+                </div>
+              </div>
+              <dl className="settings-details-list" aria-label="User details">
+                {profileInfo?.verified_email && (
+                  <div>
+                    <dt>Email</dt>
+                    <dd>{profileInfo.verified_email}</dd>
+                  </div>
+                )}
+                {profileInfo?.phone_number && (
+                  <div>
+                    <dt>Phone</dt>
+                    <dd>{profileInfo.phone_number}</dd>
+                  </div>
+                )}
+                {profileInfo?.organization && (
+                  <div>
+                    <dt>Organization</dt>
+                    <dd>{profileInfo.organization}</dd>
+                  </div>
+                )}
+                {profileInfo?.affiliation_id && (
+                  <div>
+                    <dt>Affiliation ID</dt>
+                    <dd>{profileInfo.affiliation_id}</dd>
+                  </div>
+                )}
+                <div>
+                  <dt>Access</dt>
+                  <dd>{accessSummary}</dd>
+                </div>
+              </dl>
               <hr />
               <button
                 type="button"
@@ -137,6 +197,16 @@ export function SettingsMenu() {
                 {busy ? "Signing out…" : "Sign out"}
               </button>
             </>
+          )}
+          {account === "signed-out" && (
+            <div className="settings-identity settings-identity-signedout">
+              <p className="settings-label">Account details</p>
+              <strong>Not signed in</strong>
+              <span>
+                Public events remain browseable. Sign in from Event workspace or
+                verify to manage registrations.
+              </span>
+            </div>
           )}
           {error && <p role="alert">{error}</p>}
         </div>

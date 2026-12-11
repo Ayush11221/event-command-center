@@ -306,17 +306,56 @@ export function RegistrationPanel({
       inFlight.current = false;
     }
   }
-  if (!opened)
+  if (!opened) {
+    const isRegisteredOwner =
+      row?.state === "REGISTERED" && row.relationship === "own";
+    const buttonLabel =
+      entryOnly || isRegisteredOwner
+        ? "View my registration"
+        : details?.availability.policy_status === "CLOSED"
+          ? "View registration"
+          : "Register";
+    const summaryText = isRegisteredOwner
+      ? "Your seat is confirmed and your entry pass is ready. Open your registration to view your QR pass, entry code, and certificate status."
+      : entryOnly
+        ? "This event is currently live. Open your existing registration to display your entry QR pass."
+        : details?.availability.policy_status === "CLOSED"
+          ? "New registration is closed. Open your registration panel to check an existing record."
+          : "Reserve your spot for this event, or open an existing registration to view your entry QR pass and certificate status.";
     return (
-      <button type="button" onClick={() => setOpened(true)}>
-        {entryOnly ||
-        (row?.state === "REGISTERED" && row.relationship === "own")
-          ? "View my registration"
-          : details?.availability.policy_status === "CLOSED"
-            ? "View registration"
-            : "Register"}
-      </button>
+      <section
+        className="registration-panel"
+        aria-labelledby="participant-entry-heading"
+      >
+        <div className="registration-card registration-entry-card">
+          <div className="registration-card-header">
+            <div className="registration-header-title">
+              <h2 id="participant-entry-heading">Your registration</h2>
+              {isRegisteredOwner ? (
+                <strong className="reg-chip is-registered">Registered</strong>
+              ) : row?.state === "CANCELLED" ? (
+                <strong className="reg-chip is-cancelled">Cancelled</strong>
+              ) : entryOnly ? (
+                <strong className="reg-chip is-neutral">
+                  Live entry only
+                </strong>
+              ) : details?.availability.policy_status === "CLOSED" ? (
+                <strong className="reg-chip is-neutral">
+                  Registration closed
+                </strong>
+              ) : null}
+            </div>
+          </div>
+          <p className="registration-hint">{summaryText}</p>
+          <div className="registration-primary-actions">
+            <button type="button" onClick={() => setOpened(true)}>
+              {buttonLabel}
+            </button>
+          </div>
+        </div>
+      </section>
     );
+  }
   const registrationBusy = [
     "loading",
     "registering",

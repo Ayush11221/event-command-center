@@ -164,7 +164,7 @@ export function ParticipantHome({
             <p className="eyebrow">APPEARANCE &amp; PASSES</p>
             <div className="participant-kv-row">
               <span>Theme switcher</span>
-              <span>Settings in top bar</span>
+              <span>Theme toggle in top bar</span>
             </div>
             <div className="participant-kv-row">
               <span>Entry QR format</span>

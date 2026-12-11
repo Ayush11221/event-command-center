@@ -607,14 +607,11 @@ try {
     );
     await expect(page.getByText("27300%", { exact: true })).toBeVisible();
     await expect(page.getByText(/Stale forecast\./)).toBeVisible();
-    for (const theme of width === 390 ? ["Dark", "System", "Light"] : []) {
-      await page.getByRole("button", { name: "Settings" }).click();
+    for (const nextMode of width === 390 ? ["Dark", "Light"] : []) {
       await page
-        .getByRole("radiogroup", { name: "Appearance" })
-        .getByRole("radio", { name: theme })
-        .check();
-      await page.keyboard.press("Escape");
-      await validate(page, `390 Live Operations ${theme}`);
+        .getByRole("button", { name: `Switch to ${nextMode.toLowerCase()} mode` })
+        .click();
+      await validate(page, `390 Live Operations ${nextMode}`);
     }
     for (const [route, heading] of [
       ["results", "Results"],

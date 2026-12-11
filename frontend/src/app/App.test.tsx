@@ -154,7 +154,7 @@ describe("application entry", () => {
       "My unfinished event",
     );
   });
-  it("routes an operations deep link through the internal reader while preserving appearance controls", async () => {
+  it("routes an operations deep link through the internal reader with topbar theme switching and account details", async () => {
     window.history.replaceState(null, "", "/operations/internal-event");
     render(<App />);
     // Staff routes are code-split, so the screen resolves asynchronously.
@@ -163,10 +163,15 @@ describe("application entry", () => {
         name: "Scoped operations internal-event",
       }),
     ).toBeVisible();
+    const themeToggle = screen.getByRole("button", {
+      name: /Switch to (dark|light) mode/,
+    });
+    expect(themeToggle).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+    expect(await screen.findByText("Account details")).toBeVisible();
     expect(
-      screen.getByRole("radiogroup", { name: "Appearance" }),
-    ).toBeVisible();
+      screen.queryByRole("radiogroup", { name: "Appearance" }),
+    ).not.toBeInTheDocument();
     expect(document.title).toContain("Live Operations");
     expect(
       screen.queryByText("Anonymous public catalog"),
