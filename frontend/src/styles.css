@@ -4197,16 +4197,9 @@
     background: color-mix(in srgb, var(--canvas) 95%, transparent);
     box-shadow: none;
   }
-  :root[data-look="studio"] body:has(.published-event-detail) .topbar {
-    min-height: 64px;
-    padding: 0 max(clamp(16px, 5vw, 72px), calc((100vw - 1296px) / 2));
-  }
   :root[data-look="studio"] .page-shell {
     width: min(100% - (2 * var(--page-gutter)), var(--page-width));
     max-width: none;
-  }
-  :root[data-look="studio"] .public-page:has(.published-event-detail) {
-    width: min(100% - (2 * clamp(16px, 5vw, 72px)), 1296px);
   }
   :root[data-look="studio"] .entry-nav {
     gap: 20px;
@@ -6690,17 +6683,20 @@
     gap: 8px 10px;
     min-width: 0;
   }
-  .public-breadcrumbs .catalog-back {
-    margin-bottom: 0;
-  }
   .breadcrumb-sep {
+    display: inline-flex;
+    align-items: center;
     color: var(--text-subtle);
     font-size: 13px;
+    line-height: 1.4;
   }
   .breadcrumb-current {
+    display: inline-flex;
+    align-items: center;
     color: var(--text-subtle);
     font-size: 13px;
     font-weight: 400;
+    line-height: 1.4;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -6714,10 +6710,17 @@
     align-items: center;
     gap: 6px;
     margin-bottom: 16px;
+    padding-block: 0;
     color: var(--link);
     font-size: 13px;
     font-weight: 500;
+    line-height: 1.4;
     text-decoration: none;
+  }
+  .public-page .public-breadcrumbs .catalog-back {
+    margin: 0;
+    padding-block: 0;
+    line-height: 1.4;
   }
   .public-page .catalog-back::before {
     content: "←";
@@ -9783,7 +9786,6 @@
     clip-path: inset(50%);
   }
   :root[data-look="studio"] .page-shell,
-  :root[data-look="studio"] .public-page:has(.published-event-detail),
   :root[data-look="studio"] .workspace-bar-inner,
   .entry-utility-bar {
     width: min(100% - 32px, var(--page-width));
