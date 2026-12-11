@@ -76,6 +76,9 @@ describe("V7 public event detail", () => {
         "referrerpolicy",
         "no-referrer",
       );
+      fireEvent.click(
+        screen.getByRole("button", { name: /Policy details/i }),
+      );
       expect(
         screen.getByText(/Registration also requires a Published event/),
       ).toBeVisible();

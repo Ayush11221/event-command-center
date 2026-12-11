@@ -142,18 +142,48 @@ export function OwnerCertificatePanel({
   }
   return (
     <section
-      className="certificate-panel"
+      className="certificate-panel certificate-owner-card"
       aria-labelledby="owner-certificate-heading"
     >
-      <h3 id="owner-certificate-heading">My certificate</h3>
+      <div className="certificate-card-head">
+        <div className="certificate-card-title">
+          <h3 id="owner-certificate-heading">My certificate</h3>
+          {status && (
+            <p className="certificate-status-line">
+              <span className="sr-only">Certificate status: </span>
+              <strong
+                className={`reg-chip ${
+                  status.state === "ISSUED" || status.state === "ELIGIBLE"
+                    ? "is-registered"
+                    : status.state === "REVOKED"
+                      ? "is-cancelled"
+                      : "is-neutral"
+                }`}
+              >
+                {status.state === "NOT_ELIGIBLE"
+                  ? "Not eligible yet"
+                  : status.state.replace(/_/g, " ")}
+              </strong>
+            </p>
+          )}
+        </div>
+        <button
+          type="button"
+          className="secondary-button certificate-refresh-btn"
+          disabled={busy}
+          onClick={() => {
+            clearArtifact();
+            setAttempt((value) => value + 1);
+          }}
+        >
+          Refresh certificate status
+        </button>
+      </div>
       {message && <p role="status">{message}</p>}
       {busy && <p role="status">Checking certificate…</p>}
       {status && (
         <>
-          <p>
-            Certificate status: <strong>{status.state}</strong>
-          </p>
-          <p>
+          <p className="certificate-guidance">
             {status.state === "NOT_ELIGIBLE"
               ? "Check in at the entry gate to become eligible for a certificate."
               : status.state === "ELIGIBLE"
@@ -174,33 +204,36 @@ export function OwnerCertificatePanel({
             <label htmlFor="certificate-recipient-name">
               Certificate recipient name
             </label>
-            <input
-              id="certificate-recipient-name"
-              value={name}
-              maxLength={100}
-              disabled={
-                busy ||
-                status.recipient_name_locked ||
-                registrationState === "CANCELLED" ||
-                pending.current !== null
-              }
-              onChange={(event) => setName(event.target.value)}
-              aria-describedby="certificate-name-help"
-              autoComplete="name"
-            />
+            <div className="certificate-input-row">
+              <input
+                id="certificate-recipient-name"
+                value={name}
+                maxLength={100}
+                placeholder="Enter your name as it should appear on the PDF…"
+                disabled={
+                  busy ||
+                  status.recipient_name_locked ||
+                  registrationState === "CANCELLED" ||
+                  pending.current !== null
+                }
+                onChange={(event) => setName(event.target.value)}
+                aria-describedby="certificate-name-help"
+                autoComplete="name"
+              />
+              {!status.recipient_name_locked &&
+                registrationState !== "CANCELLED" && (
+                  <button disabled={busy} type="submit">
+                    {pending.current
+                      ? "Retry same name command"
+                      : "Save recipient name"}
+                  </button>
+                )}
+            </div>
             <p id="certificate-name-help">
               Enter your name exactly as it should appear on the PDF. Use 2–100
               characters: Latin letters, spaces, apostrophes, hyphens or
               periods. The name is locked once issued.
             </p>
-            {!status.recipient_name_locked &&
-              registrationState !== "CANCELLED" && (
-                <button disabled={busy} type="submit">
-                  {pending.current
-                    ? "Retry same name command"
-                    : "Save recipient name"}
-                </button>
-              )}
           </form>
           {status.certificate && (
             <p className="certificate-identifiers">
@@ -209,15 +242,26 @@ export function OwnerCertificatePanel({
               Issued: {new Date(status.certificate.issued_at).toLocaleString()}
             </p>
           )}
-          {status.state === "ISSUED" && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => void download()}
-            >
-              Prepare certificate download
-            </button>
-          )}
+          <div className="certificate-issued-actions">
+            {status.state === "ISSUED" && (
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => void download()}
+              >
+                Prepare certificate download
+              </button>
+            )}
+            {artifact && status.state === "ISSUED" && (
+              <a
+                className="secondary-button"
+                href={artifact}
+                download={`certificate-${status.certificate!.certificate_number}.pdf`}
+              >
+                Download my certificate PDF
+              </a>
+            )}
+          </div>
           {status.state === "REVOKED" && (
             <p>This certificate has been revoked. Download is unavailable.</p>
           )}
@@ -228,27 +272,8 @@ export function OwnerCertificatePanel({
               onFailure={fail}
             />
           )}
-          {artifact && status.state === "ISSUED" && (
-            <a
-              href={artifact}
-              download={`certificate-${status.certificate!.certificate_number}.pdf`}
-            >
-              Download my certificate PDF
-            </a>
-          )}
         </>
       )}
-      <button
-        type="button"
-        className="secondary-button"
-        disabled={busy}
-        onClick={() => {
-          clearArtifact();
-          setAttempt((value) => value + 1);
-        }}
-      >
-        Refresh certificate status
-      </button>
     </section>
   );
 }

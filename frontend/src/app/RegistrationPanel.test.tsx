@@ -446,4 +446,42 @@ describe("participant registration flow", () => {
       screen.queryByRole("button", { name: "Cancel registration" }),
     ).not.toBeInTheDocument();
   });
+  it("omits duplicate event heading when embedded and docks entry code controls inside the pass card", async () => {
+    const event = publicDetailFixture();
+    mock.mockResolvedValueOnce({ registration: row });
+    render(<RegistrationPanel eventId="event" event={event} embedded />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View my registration" }),
+    );
+    const show = await screen.findByRole("button", { name: "Show entry QR" });
+    expect(
+      screen.queryByRole("heading", { name: event.name }),
+    ).not.toBeInTheDocument();
+    mock.mockResolvedValueOnce({
+      credential_id: "cred",
+      registration_id: "reg",
+      status: "ACTIVE",
+      expires_at: null,
+      qr_svg: "<svg></svg>",
+      entry_code: "qr1." + "B".repeat(43),
+    });
+    fireEvent.click(show);
+    await screen.findByRole("img", { name: "Your entry QR" });
+    expect(screen.getByText(/QR pass visible/)).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Show entry QR" }),
+    ).not.toBeInTheDocument();
+    const passFigure = document.querySelector("figure.entry-pass");
+    expect(passFigure).not.toBeNull();
+    expect(
+      passFigure!.contains(
+        screen.getByRole("button", { name: "Show entry code" }),
+      ),
+    ).toBe(true);
+    expect(
+      passFigure!.contains(
+        screen.getByRole("button", { name: "Hide entry QR" }),
+      ),
+    ).toBe(true);
+  });
 });

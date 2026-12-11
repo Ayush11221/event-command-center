@@ -1,5 +1,12 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { MotionConfig } from "motion/react";
+import { Moon, Sun } from "lucide-react";
+import {
+  applyTheme,
+  rememberTheme,
+  storedTheme,
+  THEME_STORAGE_KEY,
+} from "./theme";
 import { currentActor, ProofError, type ActorState } from "../services/proof";
 import { subscribeAccountSession } from "../services/account-session";
 import { ProofEntry } from "./ProofEntry";
@@ -38,6 +45,64 @@ const ResultsPage = lazy(() =>
 const AuditPage = lazy(() =>
   import("./AuditPage").then((m) => ({ default: m.AuditPage })),
 );
+
+function HeaderThemePill() {
+  const [dark, setDark] = useState(
+    () =>
+      typeof document !== "undefined" &&
+      document.documentElement.dataset.theme === "dark",
+  );
+
+  useEffect(() => {
+    const sync = () =>
+      setDark(document.documentElement.dataset.theme === "dark");
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === THEME_STORAGE_KEY) {
+        const mode = storedTheme();
+        const darkPreferred =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(mode, darkPreferred);
+        sync();
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  return (
+    <button
+      type="button"
+      className="secondary-button topbar-theme-toggle"
+      aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+      onClick={() => {
+        const next = dark ? "light" : "dark";
+        const darkPreferred =
+          typeof window.matchMedia === "function" &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(next, darkPreferred);
+        rememberTheme(next);
+        window.dispatchEvent(new Event("eoc-theme-sync"));
+      }}
+    >
+      {dark ? (
+        <Moon aria-hidden="true" className="size-3.5" />
+      ) : (
+        <Sun aria-hidden="true" className="size-3.5" />
+      )}
+      <span>{dark ? "Dark mode" : "Light mode"}</span>
+    </button>
+  );
+}
 
 function RouteFallback() {
   return (
@@ -367,7 +432,10 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
                 </>
               )}
             </nav>
-            <SettingsMenu />
+            <div className="topbar-actions">
+              <HeaderThemePill />
+              <SettingsMenu />
+            </div>
           </header>
         )}
         <AccountSessionNotice />

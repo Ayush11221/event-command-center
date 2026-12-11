@@ -67,6 +67,9 @@ describe("V8 private bearer detail", () => {
       render(<PrivateEventDetail entry={entry} />);
       await screen.findByRole("heading", { name: "Community conference" });
       expect(screen.getByText(/PRIVATE access/)).toBeVisible();
+      fireEvent.click(
+        screen.getByRole("button", { name: /Policy details/i }),
+      );
       expect(
         screen.getByText(/Registration also requires a Published event/),
       ).toBeVisible();

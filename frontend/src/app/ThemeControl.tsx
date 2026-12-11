@@ -23,8 +23,13 @@ export function ThemeControl() {
     const sync = (event: StorageEvent) => {
       if (event.key === THEME_STORAGE_KEY) setMode(storedTheme());
     };
+    const syncCustom = () => setMode(storedTheme());
     window.addEventListener("storage", sync);
-    return () => window.removeEventListener("storage", sync);
+    window.addEventListener("eoc-theme-sync", syncCustom);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("eoc-theme-sync", syncCustom);
+    };
   }, []);
 
   function change(value: ThemeMode) {

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { PublicEventItem } from "../services/discovery";
 
 export function publicEventTime(
@@ -29,6 +30,7 @@ export function PublicPolicy({
   event: PublicEventItem;
   compact?: boolean;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const { availability } = event;
   if (event.event_state === "LIVE")
     return (
@@ -50,59 +52,97 @@ export function PublicPolicy({
         </p>
       </section>
     );
+  if (compact)
+    return (
+      <section className="public-policy is-compact" aria-label="Registration policy">
+        <div className="policy-summary-line">
+          <p className="policy-label">
+            <span className="policy-compact-note">Registration policy: </span>
+            <strong
+              className={`reg-chip ${availability.policy_status === "OPEN" ? "is-registered" : "is-neutral"}`}
+            >
+              {availability.policy_status}
+            </strong>
+          </p>
+          {availability.reasons.length > 0 ? (
+            <ul className="policy-compact-note">
+              {availability.reasons.map((reason) => (
+                <li key={reason}>{reasons[reason]}</li>
+              ))}
+            </ul>
+          ) : (
+            <p className="policy-compact-note">No policy closure reasons apply.</p>
+          )}
+        </div>
+      </section>
+    );
+
+  const openText = availability.opens_at
+    ? publicEventTime(availability.opens_at, event.time_zone)
+    : "On publication";
+  const closeText = publicEventTime(availability.closes_at, event.time_zone);
+  const restrictionText =
+    availability.reasons.length > 0
+      ? availability.reasons.map((reason) => reasons[reason]).join(" ")
+      : "No restrictions apply";
+
   return (
-    <section
-      className={`public-policy${compact ? " is-compact" : ""}`}
-      aria-label="Registration policy"
-    >
-      <p className="policy-label">
-        <span className={compact ? "policy-compact-note" : undefined}>
-          Registration policy:{" "}
-        </span>
-        <strong
-          className={`reg-chip ${availability.policy_status === "OPEN" ? "is-registered" : "is-neutral"}`}
+    <section className="public-policy" aria-label="Registration policy">
+      <div className="policy-summary-line">
+        <div className="policy-inline-left">
+          <span className="policy-kicker">POLICY WINDOW</span>
+          {availability.policy_status !== "OPEN" && (
+            <strong className="reg-chip is-neutral">
+              {availability.policy_status}
+            </strong>
+          )}
+          <span className="policy-inline-summary">
+            Opens: {openText} · Closes: {closeText} · {restrictionText}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="policy-details-toggle"
+          aria-expanded={detailsOpen}
+          onClick={() => setDetailsOpen((value) => !value)}
         >
-          {availability.policy_status}
-        </strong>
-      </p>
-      {availability.reasons.length > 0 ? (
-        <ul className={compact ? "policy-compact-note" : undefined}>
-          {availability.reasons.map((reason) => (
-            <li key={reason}>{reasons[reason]}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className={compact ? "policy-compact-note" : undefined}>
-          No policy closure reasons apply.
-        </p>
-      )}
-      {!compact && (
-        <>
-          <dl className="event-detail-fields">
-            <div>
-              <dt>Policy opening time</dt>
-              <dd>
-                {availability.opens_at
-                  ? publicEventTime(availability.opens_at, event.time_zone)
-                  : "On publication"}
-              </dd>
-            </div>
-            <div>
-              <dt>Policy closing time</dt>
-              <dd>
-                {publicEventTime(availability.closes_at, event.time_zone)}
-              </dd>
-            </div>
-          </dl>
-          <p>
-            Policy OPEN describes the configured registration window.
-            Registration also requires a Published event, verified identity, and
-            an available place.
-          </p>
-          <p className="freshness">
-            Policy confirmed {new Date(availability.as_of).toLocaleString()}.
-          </p>
-        </>
+          {detailsOpen ? "Hide policy details ▴" : "Policy details ▾"}
+        </button>
+      </div>
+      {detailsOpen && (
+        <div className="policy-details-panel">
+          <div className="policy-summary-line">
+            <p className="policy-label">
+              <span className="policy-prefix">Registration policy: </span>
+              <strong
+                className={`reg-chip ${availability.policy_status === "OPEN" ? "is-registered" : "is-neutral"}`}
+              >
+                {availability.policy_status}
+              </strong>
+            </p>
+            {availability.reasons.length > 0 ? (
+              <ul className="policy-compact-note policy-reasons-inline">
+                {availability.reasons.map((reason) => (
+                  <li key={reason}>{reasons[reason]}</li>
+                ))}
+              </ul>
+            ) : (
+              <p className="policy-compact-note">
+                No policy closure reasons apply.
+              </p>
+            )}
+          </div>
+          <div className="policy-footnote-row">
+            <p className="policy-footnote">
+              Policy {availability.policy_status} describes the configured
+              registration window. Registration also requires a Published event,
+              verified identity, and an available place.
+            </p>
+            <p className="freshness">
+              Policy confirmed {new Date(availability.as_of).toLocaleString()}.
+            </p>
+          </div>
+        </div>
       )}
     </section>
   );

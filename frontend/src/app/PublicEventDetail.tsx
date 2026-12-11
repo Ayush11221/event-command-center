@@ -44,9 +44,11 @@ export function PublicEventDetail({ eventId }: { eventId: string }) {
   }, [state.phase]);
   return (
     <main className="page-shell public-page">
-      <a href="/events" className="catalog-back">
-        Back to public events
-      </a>
+      {state.phase !== "ready" && (
+        <a href="/events" className="catalog-back">
+          Back to public events
+        </a>
+      )}
       {state.phase === "loading" ? (
         <p role="status" className="notice is-loading">
           Loading public event detail…
@@ -79,6 +81,8 @@ export function PublicEventDetail({ eventId }: { eventId: string }) {
           detail={state.detail}
           heading={heading}
           onRefresh={() => setRetry((value) => value + 1)}
+          backHref="/events"
+          backLabel="Back to public events"
         />
       )}
     </main>

@@ -84,19 +84,17 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
 
   return (
     <main className="page-shell public-page">
-      <a href="/events" className="catalog-back">
-        Browse public events
-      </a>
+      {state.phase !== "ready" && (
+        <a href="/events" className="catalog-back">
+          Browse public events
+        </a>
+      )}
       {state.phase === "loading" ? (
         <p role="status" className="notice is-loading">
           Loading private event detail…
         </p>
       ) : state.phase === "ready" ? (
         <>
-          <p className="notice">
-            PRIVATE access · This controlled link grants event detail viewing
-            only.
-          </p>
           <PublishedEventContent
             detail={state.detail}
             heading={heading}
@@ -104,6 +102,14 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
             accessLabel="PRIVATE PUBLISHED EVENT"
             refreshLabel="Refresh private detail"
             privateProof={() => entry?.read() ?? null}
+            backHref="/events"
+            backLabel="Browse public events"
+            topBanner={
+              <p className="notice">
+                PRIVATE access · This controlled link grants event detail
+                viewing only.
+              </p>
+            }
           />
         </>
       ) : (
