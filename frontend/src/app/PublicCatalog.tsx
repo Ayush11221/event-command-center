@@ -1,4 +1,5 @@
 import { Accent } from "../components/common/Iso";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -323,13 +324,20 @@ export function PublicCatalog() {
             Visibility and availability can change; refresh to check current
             events.
           </p>
-          {moreError && (
-            <p role="alert" className="notice critical">
-              {moreError}
-            </p>
-          )}
+          <AutoFadeNotice
+            message={moreError}
+            tone="critical"
+            role="alert"
+            className="notice critical"
+            onClear={() => setMoreError("")}
+          />
           {busy && <p role="status">Loading more events…</p>}
-          {moreStatus && <p role="status">{moreStatus}</p>}
+          <AutoFadeNotice
+            message={moreStatus}
+            tone="success"
+            role="status"
+            onClear={() => setMoreStatus("")}
+          />
           {state.page.next_cursor && (
             <button type="button" disabled={busy} onClick={() => void more()}>
               {moreError ? "Retry loading more events" : "Load more events"}

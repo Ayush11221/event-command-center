@@ -9376,7 +9376,56 @@
     font-weight: 500;
     line-height: 19px;
     box-shadow: var(--elev-overlay);
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    transition:
+      opacity 700ms var(--motion-ease-out),
+      transform 700ms var(--motion-ease-out);
     animation: eoc-pop var(--duration-base) var(--motion-ease-out) both;
+  }
+  .toast-popup.is-leaving {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+    pointer-events: none;
+  }
+  .toast-inline-fade {
+    margin: 0;
+    padding: 10px 14px;
+    border: 1px solid var(--hairline-strong);
+    border-left: 3px solid var(--info);
+    border-radius: 8px;
+    background: var(--surface-raised);
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 500;
+    animation: eoc-toast-fade 4.5s var(--motion-ease-out) forwards;
+  }
+  .toast-inline-fade.is-success {
+    border-left-color: var(--success);
+  }
+  .toast-inline-fade.is-warning {
+    border-left-color: var(--warning);
+  }
+  .toast-inline-fade.is-critical {
+    border-left-color: var(--critical);
+  }
+  @keyframes eoc-toast-fade {
+    0% {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    7% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    84% {
+      opacity: 1;
+      transform: translateY(0);
+    }
+    100% {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
   }
   .toast-popup.is-success {
     border-left-color: var(--success);

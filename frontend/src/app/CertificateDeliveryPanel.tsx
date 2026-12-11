@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { humanLabel } from "./event-presentation";
 import {
   certificateRequest,
@@ -114,7 +115,7 @@ export function CertificateDeliveryPanel({
     >
       <h3>Email delivery</h3>
       {busy && <p role="status">Checking delivery…</p>}
-      {message && <p role="status">{message}</p>}
+      <AutoFadeNotice message={message} tone="info" onClear={() => setMessage("")} />
       {delivery ? (
         <>
           <p>

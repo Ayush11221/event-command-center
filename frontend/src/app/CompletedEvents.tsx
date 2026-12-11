@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import type { ManagementEvent } from "../services/events";
 
 export function CompletedEvents({
@@ -64,7 +65,7 @@ export function CompletedEvents({
           available.
         </p>
       </div>
-      {message && <p role="status">{message}</p>}
+      <AutoFadeNotice message={message} tone="info" onClear={() => setMessage("")} />
       {visible.length === 0 ? (
         <p>No completed events in this list.</p>
       ) : (

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 
 export function EntryCode({
   code,
@@ -74,7 +75,12 @@ export function EntryCode({
               Copy entry code
             </button>
           </div>
-          {message && <p role="status">{message}</p>}
+          <AutoFadeNotice
+            message={message}
+            tone={message === "Entry code copied." ? "success" : "warning"}
+            role="status"
+            onClear={() => setMessage("")}
+          />
         </div>
       )}
     </section>

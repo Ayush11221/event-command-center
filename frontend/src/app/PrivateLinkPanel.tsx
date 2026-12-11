@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { subscribeAccountSession } from "../services/account-session";
 import {
   EventApiError,
@@ -230,11 +231,12 @@ export function PrivateLinkPanel({
           Publish your invitation-only event before creating an invitation link.
         </p>
       )}
-      {feedback && (
-        <p role="status" className="notice">
-          {feedback}
-        </p>
-      )}
+      <AutoFadeNotice
+        message={feedback}
+        tone="info"
+        className="notice"
+        onClear={() => setFeedback("")}
+      />
       {busy && <p role="status">Checking private-link request…</p>}
       {linkState && (
         <p>

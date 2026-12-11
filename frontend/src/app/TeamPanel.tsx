@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import type { ManagementDetail } from "../services/events";
 import { ProofError } from "../services/proof";
 import {
@@ -326,11 +327,12 @@ export function TeamPanel({
             </p>
           )}
           {loading && <p role="status">Loading team assignments…</p>}
-          {feedback && (
-            <p className="notice" role="status">
-              {feedback}
-            </p>
-          )}
+          <AutoFadeNotice
+            message={feedback}
+            tone="info"
+            className="notice"
+            onClear={() => setFeedback("")}
+          />
           {data &&
             (data.assignments.length ? (
               <ul className="team-list">

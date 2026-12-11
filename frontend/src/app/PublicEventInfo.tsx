@@ -32,26 +32,43 @@ export function PublicPolicy({
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
   const { availability } = event;
-  if (event.event_state === "LIVE")
+  if (event.event_state === "LIVE") {
+    if (compact) {
+      return (
+        <section
+          className="public-policy is-compact"
+          aria-label="Registration policy"
+        >
+          <p className="policy-label">
+            <span className="policy-compact-note">Event status: </span>
+            <strong className="reg-chip is-registered is-live-status">
+              LIVE
+            </strong>
+          </p>
+          <p className="policy-compact-note">
+            New registration is closed. Already registered? Open your
+            registration to show your entry QR.
+          </p>
+        </section>
+      );
+    }
     return (
-      <section
-        className={`public-policy${compact ? " is-compact" : ""}`}
-        aria-label="Registration policy"
-      >
-        <p className="policy-label">
-          <span className={compact ? "policy-compact-note" : undefined}>
-            Event status:{" "}
-          </span>
-          <strong className="reg-chip is-registered is-live-status">
-            LIVE
-          </strong>
-        </p>
-        <p className={compact ? "policy-compact-note" : undefined}>
-          New registration is closed. Already registered? Open your registration
-          to show your entry QR.
-        </p>
+      <section className="public-policy" aria-label="Registration policy">
+        <div className="policy-summary-line">
+          <div className="policy-inline-left">
+            <span className="policy-kicker">EVENT STATUS</span>
+            <strong className="reg-chip is-registered is-live-status">
+              LIVE
+            </strong>
+            <span className="policy-inline-summary">
+              New registration is closed. Already registered? Open your
+              registration to show your entry QR.
+            </span>
+          </div>
+        </div>
       </section>
     );
+  }
   if (compact)
     return (
       <section className="public-policy is-compact" aria-label="Registration policy">

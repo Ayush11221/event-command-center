@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { ProofError } from "../services/proof";
 import { CertificateDeliveryPanel } from "./CertificateDeliveryPanel";
 import {
@@ -179,7 +180,12 @@ export function OwnerCertificatePanel({
           Refresh certificate status
         </button>
       </div>
-      {message && <p role="status">{message}</p>}
+      <AutoFadeNotice
+        message={message}
+        tone={message === "Recipient name saved." ? "success" : "warning"}
+        role="status"
+        onClear={() => setMessage("")}
+      />
       {busy && <p role="status">Checking certificate…</p>}
       {status && (
         <>
