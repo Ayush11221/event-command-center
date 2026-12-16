@@ -1,6 +1,7 @@
-import { Check, QrCode } from "lucide-react";
+import { Check, Download, QrCode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProofError } from "../services/proof";
+import { downloadEntryTicketPng } from "../services/entry-ticket";
 import { subscribeAccountSession } from "../services/account-session";
 import { getPublicDetail, type PublicEventItem } from "../services/discovery";
 import { accessMessage } from "./auth-feedback";
@@ -169,6 +170,11 @@ export function RegistrationPanel({
     [attempt, setAttempt] = useState(0);
   const [cancellationBlocked, setCancellationBlocked] = useState("");
   const [verificationBusy, setVerificationBusy] = useState(false);
+  const [downloadingTicket, setDownloadingTicket] = useState(false);
+  const [ticketNotice, setTicketNotice] = useState<{
+    message: string;
+    tone: "success" | "warning";
+  } | null>(null);
   const [recoveredEvent, setRecoveredEvent] = useState<PublicEventItem | null>(
     null,
   );
@@ -411,6 +417,38 @@ export function RegistrationPanel({
       if (!signal.aborted && version === accessVersion.current) failure(error);
     } finally {
       inFlight.current = false;
+    }
+  }
+  useEffect(() => {
+    setTicketNotice(null);
+  }, [qr?.credential_id]);
+  async function handleDownloadTicket() {
+    if (!qr || downloadingTicket) return;
+    setDownloadingTicket(true);
+    setTicketNotice(null);
+    try {
+      await downloadEntryTicketPng({
+        qrSvg: qr.qr_svg,
+        credentialId: qr.credential_id,
+        eventName: details?.name,
+        eventTime: details?.start_at
+          ? publicEventTime(details.start_at, details.time_zone)
+          : null,
+        location: details?.public_location,
+        expiresAt: qr.expires_at,
+      });
+      setTicketNotice({
+        message: "Ticket PNG downloaded.",
+        tone: "success",
+      });
+    } catch {
+      setTicketNotice({
+        message:
+          "Could not download ticket PNG. Take a screenshot or use Show entry code.",
+        tone: "warning",
+      });
+    } finally {
+      setDownloadingTicket(false);
     }
   }
   if (!opened) {
@@ -990,6 +1028,27 @@ export function RegistrationPanel({
                     </figcaption>
                   </div>
                   <div className="entry-pass-footer">
+                    <button
+                      type="button"
+                      className="entry-pass-download-btn"
+                      disabled={downloadingTicket}
+                      onClick={() => void handleDownloadTicket()}
+                    >
+                      <Download aria-hidden="true" size={16} />
+                      <span>
+                        {downloadingTicket
+                          ? "Preparing ticket…"
+                          : "Download ticket (PNG)"}
+                      </span>
+                    </button>
+                    {ticketNotice && (
+                      <AutoFadeNotice
+                        message={ticketNotice.message}
+                        tone={ticketNotice.tone}
+                        role="status"
+                        onClear={() => setTicketNotice(null)}
+                      />
+                    )}
                     <EntryCode
                       key={qr.credential_id}
                       code={qr.entry_code}

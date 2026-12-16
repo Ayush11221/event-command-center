@@ -19,11 +19,15 @@ import {
   registrationRequest,
   type Registration,
 } from "../services/registrations";
+import { downloadEntryTicketPng } from "../services/entry-ticket";
 import { RegistrationPanel } from "./RegistrationPanel";
 import { publicDetailFixture } from "../test/public-event-fixture";
 vi.mock("../services/registrations", () => ({
   participantSession: vi.fn(),
   registrationRequest: vi.fn(),
+}));
+vi.mock("../services/entry-ticket", () => ({
+  downloadEntryTicketPng: vi.fn(),
 }));
 vi.mock("../services/proof", async (original) => ({
   ...(await original<typeof import("../services/proof")>()),
@@ -483,5 +487,96 @@ describe("participant registration flow", () => {
         screen.getByRole("button", { name: "Hide entry QR" }),
       ),
     ).toBe(true);
+  });
+
+  it("downloads a ticket PNG from the revealed Official Entry Pass without leaking the bearer entry code", async () => {
+    const event = publicDetailFixture({
+      name: "Annual Summit",
+      public_location: "Auditorium A",
+    });
+    const entryCode = "qr1." + "C".repeat(43);
+    mock.mockResolvedValueOnce({ registration: row });
+    vi.mocked(downloadEntryTicketPng).mockResolvedValueOnce(
+      "annual-summit-entry-ticket.png",
+    );
+
+    render(<RegistrationPanel eventId="event" event={event} />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View my registration" }),
+    );
+
+    expect(
+      screen.queryByRole("button", { name: "Download ticket (PNG)" }),
+    ).not.toBeInTheDocument();
+
+    const show = await screen.findByRole("button", { name: "Show entry QR" });
+    mock.mockResolvedValueOnce({
+      credential_id: "cred-99887766",
+      registration_id: "reg",
+      status: "ACTIVE",
+      expires_at: null,
+      qr_svg: "<svg viewBox='0 0 21 21'></svg>",
+      entry_code: entryCode,
+    });
+    fireEvent.click(show);
+    await screen.findByRole("img", { name: "Your entry QR" });
+
+    const passFigure = document.querySelector("figure.entry-pass");
+    const downloadBtn = screen.getByRole("button", {
+      name: "Download ticket (PNG)",
+    });
+    expect(passFigure?.contains(downloadBtn)).toBe(true);
+
+    fireEvent.click(downloadBtn);
+    await waitFor(() =>
+      expect(downloadEntryTicketPng).toHaveBeenCalledTimes(1),
+    );
+    const callArg = vi.mocked(downloadEntryTicketPng).mock.calls[0][0];
+    expect(callArg).toMatchObject({
+      qrSvg: "<svg viewBox='0 0 21 21'></svg>",
+      credentialId: "cred-99887766",
+      eventName: "Annual Summit",
+      location: "Auditorium A",
+    });
+    expect(Object.values(callArg)).not.toContain(entryCode);
+    expect(await screen.findByText("Ticket PNG downloaded.")).toBeVisible();
+  });
+
+  it("keeps the QR pass visible and shows fallback guidance if ticket PNG export fails", async () => {
+    mock.mockResolvedValueOnce({ registration: row });
+    vi.mocked(downloadEntryTicketPng).mockRejectedValueOnce(
+      new Error("Canvas unavailable"),
+    );
+
+    render(
+      <RegistrationPanel
+        eventId="event"
+        event={publicDetailFixture()}
+      />,
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: "View my registration" }),
+    );
+    const show = await screen.findByRole("button", { name: "Show entry QR" });
+    mock.mockResolvedValueOnce({
+      credential_id: "cred-fail",
+      registration_id: "reg",
+      status: "ACTIVE",
+      expires_at: null,
+      qr_svg: "<svg></svg>",
+      entry_code: "qr1." + "D".repeat(43),
+    });
+    fireEvent.click(show);
+    await screen.findByRole("img", { name: "Your entry QR" });
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Download ticket (PNG)" }),
+    );
+    expect(
+      await screen.findByText(
+        "Could not download ticket PNG. Take a screenshot or use Show entry code.",
+      ),
+    ).toBeVisible();
+    expect(screen.getByRole("img", { name: "Your entry QR" })).toBeVisible();
   });
 });

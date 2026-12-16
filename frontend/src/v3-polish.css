@@ -2861,3 +2861,33 @@ main.cert-page {
   width: 100%;
   justify-content: center;
 }
+
+/* Official Entry Pass — primary Download ticket (PNG) CTA */
+.entry-pass-download-btn {
+  width: 100%;
+  min-height: 40px;
+  height: 40px;
+  padding: 0 16px;
+  margin: 0 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--v3-cta-bg);
+  background: var(--v3-cta-bg);
+  color: var(--v3-cta-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.entry-pass-download-btn:hover:not(:disabled) {
+  background: var(--v3-cta-hover);
+  border-color: var(--v3-cta-hover);
+}
+
+.entry-pass-download-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
