@@ -596,11 +596,9 @@ export function CustomTemplateSection({
                 </select>
               </div>
             )}
-            <div className="field">
+            <div className="field cert-custom-color-field">
               <label htmlFor="cert-field-color">Text color</label>
-              <div
-                style={{ display: "flex", gap: "6px", alignItems: "center" }}
-              >
+              <div className="cert-custom-color-row">
                 <input
                   id="cert-field-color"
                   type="text"
@@ -610,24 +608,25 @@ export function CustomTemplateSection({
                     updateField(selectedFieldKey, { color: event.target.value })
                   }
                 />
-                {QUICK_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`Set field color ${c}`}
-                    onClick={() => updateField(selectedFieldKey, { color: c })}
-                    style={{
-                      width: "24px",
-                      height: "24px",
-                      minHeight: "24px",
-                      padding: 0,
-                      borderRadius: "999px",
-                      border: "1px solid var(--hairline-strong)",
-                      background: c,
-                      flexShrink: 0,
-                    }}
-                  />
-                ))}
+                <div className="cert-custom-color-swatches">
+                  {QUICK_COLORS.map((c) => {
+                    const isActive =
+                      activeField.color.toUpperCase() === c.toUpperCase();
+                    return (
+                      <button
+                        key={c}
+                        type="button"
+                        aria-label={`Set field color ${c}`}
+                        aria-pressed={isActive}
+                        className={`cert-custom-color-swatch${isActive ? " is-active" : ""}`}
+                        onClick={() =>
+                          updateField(selectedFieldKey, { color: c })
+                        }
+                        style={{ background: c }}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

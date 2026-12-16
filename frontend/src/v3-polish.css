@@ -3705,3 +3705,90 @@ main.cert-page {
   accent-color: var(--v3-cta-bg);
   cursor: pointer;
 }
+
+/* ========================================================================
+   CUSTOM CERTIFICATE FIELD INSPECTOR & COLOR SWATCH POLISH
+   ======================================================================== */
+
+.cert-custom-panel .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cert-custom-field-inspector {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px 14px !important;
+  padding: 14px 16px !important;
+  border: 1px solid var(--hairline-strong) !important;
+  border-radius: 12px !important;
+  background: var(--surface-inset) !important;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.cert-custom-field-inspector .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+}
+
+.cert-custom-field-inspector .field label {
+  display: block;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.cert-custom-field-inspector .field input,
+.cert-custom-field-inspector .field select {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.cert-custom-field-inspector .cert-custom-color-field {
+  grid-column: 1 / -1;
+}
+
+.cert-custom-color-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cert-custom-color-row input {
+  flex: 1 1 120px;
+  max-width: 180px;
+}
+
+.cert-custom-color-swatches {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.cert-custom-color-swatch {
+  width: 24px;
+  height: 24px;
+  min-height: 24px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.cert-custom-color-swatch.is-active {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 3.5px var(--text);
+}
