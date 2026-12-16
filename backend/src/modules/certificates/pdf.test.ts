@@ -3,7 +3,7 @@ import { PDFDocument, PDFPage, rgb } from "pdf-lib";
 import { normalizeName, selection, issueDate } from "./contract.js";
 import { renderDocument, type RenderInput } from "./pdf.js";
 import { renderPdf } from "./renderer.js";
-import { makeSyntheticPng } from "./assets.test.js";
+import { makeSyntheticPng } from "./test-png.js";
 
 const input: RenderInput = {
   template_id: "classic",

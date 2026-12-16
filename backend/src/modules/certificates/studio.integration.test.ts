@@ -3,7 +3,7 @@ import { randomUUID } from "node:crypto";
 import { Writable } from "node:stream";
 import { PDFDocument } from "pdf-lib";
 import request from "supertest";
-import { makeSyntheticPng } from "./assets.test.js";
+import { makeSyntheticPng } from "./test-png.js";
 import { io as ioClient } from "socket.io-client";
 import { afterAll, describe, expect, it, vi } from "vitest";
 import { createApp } from "../../app.js";
