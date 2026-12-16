@@ -93,6 +93,7 @@ interface Props {
   csrf: string;
   editable?: boolean;
   onCurrent: (detail: ManagementDetail) => void;
+  onSaved?: (detail: ManagementDetail) => void;
   onSessionExpired: () => void;
   onScopeLost: () => void;
 }
@@ -103,6 +104,7 @@ export function EditEventForm({
   csrf,
   editable = true,
   onCurrent,
+  onSaved,
   onSessionExpired,
   onScopeLost,
 }: Props) {
@@ -178,7 +180,8 @@ export function EditEventForm({
       setBaseline(saved);
       setValues(eventFormValues(saved));
       onCurrent(saved);
-      setMessage("Changes saved.");
+      if (onSaved) onSaved(saved);
+      else setMessage("Changes saved.");
     } catch (error) {
       if (signal.aborted || denied(error)) return;
       const reference =

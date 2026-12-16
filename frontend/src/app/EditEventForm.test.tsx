@@ -416,4 +416,51 @@ describe("V4 role-scoped event editing", () => {
     resolve(eventDetailFixture({ name: "Edited", revision: 4 }));
     await vi.waitFor(() => expect(props.onCurrent).not.toHaveBeenCalled());
   });
+
+  it("returns to overview after saving changes from setup so the organizer can publish immediately", async () => {
+    const permitted_actions = [
+      "EDIT_EVENT",
+      "CREATE_GATE",
+      "PUBLISH",
+      "CANCEL",
+    ];
+    const initial = eventDetailFixture({
+      name: "Owned draft",
+      revision: 3,
+      permitted_actions,
+    });
+    const updated = eventDetailFixture({
+      name: "Edited",
+      revision: 4,
+      permitted_actions,
+    });
+    vi.mocked(getEventDetail).mockResolvedValueOnce(initial);
+    vi.mocked(editEvent).mockResolvedValueOnce(updated);
+
+    const { container } = render(
+      <EventDetail
+        context={{
+          eventId: "one",
+          name: "Owned draft",
+          state: "DRAFT",
+          relationship: "owned",
+        }}
+        csrf="csrf"
+        onSessionExpired={vi.fn()}
+        onScopeLost={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit event" }));
+    const tabs = container.querySelectorAll(".detail-tab");
+    expect(tabs[0]).toHaveAttribute("hidden");
+    expect(tabs[1]).not.toHaveAttribute("hidden");
+
+    changeName();
+
+    expect(await screen.findByText("Changes saved.")).toBeVisible();
+    expect(tabs[0]).not.toHaveAttribute("hidden");
+    expect(tabs[1]).toHaveAttribute("hidden");
+    expect(screen.getByRole("button", { name: "Publish event" })).toBeVisible();
+  });
 });

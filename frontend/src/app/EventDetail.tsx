@@ -74,6 +74,7 @@ export function EventDetail({
   );
   const [shareBusy, setShareBusy] = useState(false);
   const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [saveNotice, setSaveNotice] = useState("");
   const [shareNotice, setShareNotice] = useState<{
     message: string;
     tone: "success" | "critical";
@@ -324,6 +325,14 @@ export function EventDetail({
         <p role="alert">{refreshError} Your entered values have been kept.</p>
       )}
       <div className="detail-tab" hidden={active !== "overview"}>
+        {saveNotice && (
+          <AutoFadeNotice
+            message={saveNotice}
+            tone="success"
+            role="status"
+            onClear={() => setSaveNotice("")}
+          />
+        )}
         <div className="overview-split-grid">
           <div className="overview-summary-col">
             <div
@@ -548,6 +557,12 @@ export function EventDetail({
                 csrf={csrf}
                 owner={relationship === "owned"}
                 editable={canEdit}
+                onSaved={() => {
+                  setSaveNotice("Changes saved.");
+                  setEditing(false);
+                  setLocalSection("overview");
+                  onSectionChange?.("overview");
+                }}
               />
             ) : (
               <p>Setup is read-only in the event's current status.</p>
