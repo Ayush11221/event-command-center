@@ -30,6 +30,13 @@ import {
   readProfile,
   saveProfile,
 } from "./profile.js";
+import {
+  checkoutInput,
+  checkoutOrganizerPlan,
+  readAccountBilling,
+  saveWorkspaceDefaults,
+  workspaceDefaultsInput,
+} from "./billing.js";
 
 const ACCOUNT_COOKIE = "eoc_session";
 const RENEWAL_COOKIE = "eoc_renewal";
@@ -494,6 +501,57 @@ export function authRouter(deps: AuthDependencies) {
         await enableOrganizerCapability(
           deps,
           actor,
+          response.locals.correlationId as string,
+        ),
+      );
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+  });
+
+  router.get("/account/billing", async (request, response) => {
+    const actor = await authenticate(request, deps);
+    try {
+      response.json(await readAccountBilling(deps, actor));
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+  });
+
+  router.post("/account/organizer/checkout", async (request, response) => {
+    const actor = await authenticate(request, deps);
+    requireOrigin(request, deps.frontendOrigin);
+    requireCsrf(request, actor, deps);
+    const inputPayload = checkoutInput(request.body);
+    try {
+      response.json(
+        await checkoutOrganizerPlan(
+          deps,
+          actor,
+          inputPayload,
+          request.header("idempotency-key"),
+          response.locals.correlationId as string,
+        ),
+      );
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+  });
+
+  router.post("/account/workspace-defaults", async (request, response) => {
+    const actor = await authenticate(request, deps);
+    requireOrigin(request, deps.frontendOrigin);
+    requireCsrf(request, actor, deps);
+    const defaults = workspaceDefaultsInput(request.body);
+    try {
+      response.json(
+        await saveWorkspaceDefaults(
+          deps,
+          actor,
+          defaults,
           response.locals.correlationId as string,
         ),
       );

@@ -4,7 +4,7 @@ import { ApiError } from "./errors.js";
 import { decryptContact } from "./contact.js";
 import { accountActor, recordAudit } from "./audit.js";
 
-async function requireLockedSession(
+export async function requireLockedSession(
   tx: Prisma.TransactionClient,
   actor: AuthContext,
 ): Promise<void> {

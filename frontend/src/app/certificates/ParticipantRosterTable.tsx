@@ -1,5 +1,6 @@
 import {
   CheckSquare,
+  Download,
   MailWarning,
   RotateCw,
   Search,
@@ -10,6 +11,7 @@ import type {
   CandidateRow,
   CandidatesResponse,
 } from "../../services/certificates";
+import { buildCsvFilename, downloadCsv } from "../../services/csv-export";
 
 export type RosterFilter = "all" | "ready" | "issued" | "failed" | "no_name";
 
@@ -137,6 +139,44 @@ export function ParticipantRosterTable({
             onClick={onSelectAllReady}
           >
             Select all ready ({summary.ready})
+          </button>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={loading || items.length === 0}
+            onClick={() =>
+              downloadCsv(
+                buildCsvFilename(
+                  candidates?.event.name ?? "event",
+                  "attendance-roster",
+                ),
+                [
+                  "Registration ID",
+                  "Recipient Name",
+                  "Name Source",
+                  "Masked Email",
+                  "Checked In At",
+                  "Certificate Status",
+                  "Certificate Number",
+                  "Delivery Status",
+                ],
+                items.map((row) => [
+                  row.registration_id,
+                  overrides[row.registration_id] ??
+                    row.resolved_recipient_name ??
+                    "",
+                  row.name_source,
+                  row.masked_email ?? "",
+                  row.checked_in_at,
+                  row.certificate_state,
+                  row.certificate_number ?? "",
+                  row.delivery_status ?? "",
+                ]),
+              )
+            }
+          >
+            <Download aria-hidden="true" className="size-4" />
+            Export CSV
           </button>
           {selectedCount > 0 && (
             <button

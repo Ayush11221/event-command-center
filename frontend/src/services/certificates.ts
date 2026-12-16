@@ -576,3 +576,57 @@ export function bytesToBase64(bytes: Uint8Array): string {
 export function bytesToDataUrl(bytes: Uint8Array, mimeType: string): string {
   return `data:${mimeType};base64,${bytesToBase64(bytes)}`;
 }
+
+export interface PublicCertificateVerification {
+  verified: boolean;
+  status: "ISSUED" | "REVOKED";
+  certificate_number: string;
+  recipient_name: string;
+  event_name: string;
+  event_start_at: string | null;
+  event_time_zone: string | null;
+  issued_at: string;
+  revoked_at: string | null;
+  issuer_organization: string | null;
+}
+
+export async function verifyPublicCertificate(
+  certificateNumber: string,
+  signal: AbortSignal,
+): Promise<PublicCertificateVerification> {
+  const origin = import.meta.env.VITE_API_ORIGIN;
+  if (!origin) throw new ProofError("NETWORK", 0);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 15000);
+  try {
+    const response = await fetch(
+      new URL(
+        `/api/v1/public/certificates/verify/${encodeURIComponent(certificateNumber.trim())}`,
+        origin,
+      ),
+      {
+        method: "GET",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+      },
+    );
+    const body = (await response.json()) as Record<string, unknown>;
+    if (!response.ok) {
+      throw new CertificateError(
+        typeof body.code === "string" ? body.code : "UNKNOWN",
+        response.status,
+      );
+    }
+    return body as unknown as PublicCertificateVerification;
+  } catch (error) {
+    if (error instanceof ProofError) throw error;
+    throw new ProofError("NETWORK", 0);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+}

@@ -150,6 +150,7 @@ export function ProofEntry({ onAccountAuthenticated, expired = false }: Props) {
           ) : (
             <>
               <a href="/events">Explore events</a>
+              <a href="/verify">Verify certificate</a>
               <button
                 type="button"
                 className="entry-utility-link"

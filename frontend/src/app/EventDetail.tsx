@@ -2,18 +2,24 @@ import { Celebration } from "../components/common/Celebration";
 import type { ReactNode } from "react";
 import {
   CalendarClock,
+  Check,
+  Copy,
   Info,
   Pencil,
+  QrCode,
   RefreshCw,
   Ticket,
   type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import {
   EventApiError,
   getEventDetail,
+  getEventShareQr,
   type ManagementDetail,
 } from "../services/events";
+import { downloadEventPosterPng } from "../services/event-poster";
 import { formatEventTime } from "../services/event-time";
 import type { StaffList } from "../services/staff";
 import type { OperationsSnapshot } from "../services/occupancy";
@@ -66,6 +72,12 @@ export function EventDetail({
   const [registrations, setRegistrations] = useState<OperationsSnapshot | null>(
     null,
   );
+  const [shareBusy, setShareBusy] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
+  const [shareNotice, setShareNotice] = useState<{
+    message: string;
+    tone: "success" | "critical";
+  } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const currentRead = useRef<AbortController | null>(null);
   const version = useRef(0);
@@ -404,6 +416,102 @@ export function EventDetail({
                   : null
               }
             />
+            {csrf &&
+              detail.visibility === "PUBLIC" &&
+              (detail.state === "PUBLISHED" || detail.state === "LIVE") && (
+                <section className="share-event-card" aria-label="Share event">
+                  <p className="eyebrow">SHARE &amp; PROMOTE</p>
+                  <h3>Registration link &amp; QR poster</h3>
+                  <p className="field-help">
+                    Copy the public registration URL or download a printable QR
+                    poster for campus boards.
+                  </p>
+                  <div className="share-event-actions">
+                    <button
+                      type="button"
+                      className="v3-btn v3-btn-sm v3-btn-outline"
+                      onClick={async () => {
+                        const url = `${window.location.origin}/events/${encodeURIComponent(detail.event_id)}`;
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          setCopiedShareLink(true);
+                          setShareNotice({
+                            message: "Public event link copied to clipboard.",
+                            tone: "success",
+                          });
+                          window.setTimeout(
+                            () => setCopiedShareLink(false),
+                            2000,
+                          );
+                        } catch {
+                          setShareNotice({
+                            message: `Share URL: ${url}`,
+                            tone: "success",
+                          });
+                        }
+                      }}
+                    >
+                      {copiedShareLink ? (
+                        <Check aria-hidden="true" size={14} />
+                      ) : (
+                        <Copy aria-hidden="true" size={14} />
+                      )}
+                      <span>
+                        {copiedShareLink ? "Link copied" : "Copy event link"}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      className="v3-btn v3-btn-sm v3-btn-outline"
+                      disabled={shareBusy}
+                      onClick={async () => {
+                        setShareBusy(true);
+                        setShareNotice(null);
+                        try {
+                          const qr = await getEventShareQr(detail.event_id);
+                          const eventTime = detail.start_at
+                            ? formatEventTime(detail.start_at, detail.time_zone)
+                            : null;
+                          await downloadEventPosterPng({
+                            qrSvg: qr.qr_svg,
+                            shareUrl: qr.share_url,
+                            eventName: detail.name,
+                            eventTime,
+                            location: detail.public_location,
+                          });
+                          setShareNotice({
+                            message: "Registration QR poster downloaded.",
+                            tone: "success",
+                          });
+                        } catch {
+                          setShareNotice({
+                            message:
+                              "Could not generate the QR poster right now. Retry in a moment.",
+                            tone: "critical",
+                          });
+                        } finally {
+                          setShareBusy(false);
+                        }
+                      }}
+                    >
+                      <QrCode aria-hidden="true" size={14} />
+                      <span>
+                        {shareBusy
+                          ? "Generating poster…"
+                          : "Download QR Poster (PNG)"}
+                      </span>
+                    </button>
+                  </div>
+                  {shareNotice && (
+                    <AutoFadeNotice
+                      message={shareNotice.message}
+                      tone={shareNotice.tone}
+                      role="status"
+                      onClear={() => setShareNotice(null)}
+                    />
+                  )}
+                </section>
+              )}
           </div>
         </div>
       </div>
@@ -456,6 +564,7 @@ export function EventDetail({
         {csrf && (
           <EventRegistrations
             detail={detail}
+            csrf={csrf}
             refreshToken={refreshToken}
             onSessionExpired={onSessionExpired}
             onScopeLost={onScopeLost}

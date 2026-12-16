@@ -1,5 +1,5 @@
 import { Router, type Request, type Response } from "express";
-import type { AuthDependencies } from "../auth/http.js";
+import { authenticate, type AuthDependencies } from "../auth/http.js";
 import { ApiError, unavailable } from "../auth/errors.js";
 import { recordAudit } from "../auth/audit.js";
 import { parseIdempotencyKey } from "../events/command-safety.js";
@@ -12,6 +12,7 @@ import {
 import {
   cancel,
   credential,
+  listOwnRegistrations,
   ownLatest,
   readRegistration,
   register,
@@ -112,6 +113,36 @@ export function registrationRouter(deps: AuthDependencies) {
       });
     }),
   );
+  router.get("/registrations/mine", async (req, res) => {
+    let actorId: string | undefined;
+    try {
+      const actor = await authenticate(req, deps);
+      actorId = actor.userId;
+      if (Object.keys(req.query).length)
+        throw new ApiError(400, "VALIDATION", "Query fields are not supported");
+      res.json({
+        ...(await listOwnRegistrations(deps, actor)),
+        correlation_id: res.locals.correlationId,
+      });
+    } catch (error) {
+      if (!(error instanceof ApiError)) throw unavailable();
+      try {
+        await deps.db.$transaction((tx) =>
+          recordAudit(tx, {
+            actorKind: actorId ? ("ACCOUNT" as const) : ("SYSTEM" as const),
+            actorUserId: actorId,
+            action: "REGISTRATION_ACTION_DENIED",
+            outcome: "DENIED",
+            correlationId: res.locals.correlationId as string,
+            metadata: { code: error.code },
+          }),
+        );
+      } catch {
+        throw unavailable();
+      }
+      throw error;
+    }
+  });
   router.get(
     "/registrations/:registrationId",
     route(false, async (req, res, identity) => {

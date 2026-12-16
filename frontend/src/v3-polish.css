@@ -2917,3 +2917,750 @@ main.cert-page {
   opacity: 0.6;
   cursor: wait;
 }
+
+/* Sandbox Organizer Checkout Modal & Settings Brand Defaults */
+.checkout-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1095;
+  background: rgba(10, 12, 16, 0.72);
+  backdrop-filter: blur(4px);
+  display: grid;
+  place-items: center;
+  padding: 16px;
+}
+
+.checkout-modal {
+  width: min(640px, 100%);
+  max-height: min(92vh, 780px);
+  overflow-y: auto;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+.checkout-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.checkout-sandbox-badge {
+  display: inline-block;
+  font-family: var(--font-mono-stack);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  background: var(--surface-inset);
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+
+.checkout-head h2 {
+  margin: 8px 0 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.checkout-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.checkout-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.checkout-plan-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  text-align: left;
+  height: auto;
+  min-height: 0;
+  white-space: normal;
+  transition:
+    border-color 0.14s ease,
+    background 0.14s ease;
+}
+
+.checkout-plan-card:hover {
+  background: var(--surface-raised);
+}
+
+.checkout-plan-card.is-selected {
+  border-color: var(--text);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 1px var(--text);
+}
+
+.checkout-plan-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.checkout-plan-top strong {
+  font-size: 0.94rem;
+  font-weight: 680;
+  color: var(--text);
+}
+
+.checkout-plan-price {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.checkout-plan-price small {
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.checkout-plan-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checkout-plan-list li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: start;
+  gap: 6px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.checkout-plan-list li svg {
+  margin-top: 2px;
+  color: var(--text);
+}
+
+.checkout-method-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-inset);
+}
+
+.checkout-method-tabs > button {
+  appearance: none;
+  border: 0;
+  border-radius: 7px;
+  min-height: 36px;
+  height: 36px;
+  padding: 0 12px;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.checkout-method-tabs > button.is-active {
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 0 0 1px var(--hairline-strong);
+}
+
+.checkout-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.checkout-field-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.checkout-fields label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.checkout-fields input {
+  width: 100%;
+  min-height: 42px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+.checkout-field-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.checkout-field-split > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.checkout-decline-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.checkout-decline-toggle input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--v3-cta-bg);
+}
+
+.checkout-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.checkout-submit-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.checkout-security-note {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.checkout-receipt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.checkout-receipt-status {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+}
+
+.checkout-check-circle {
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  background: var(--v3-cta-bg);
+  color: var(--v3-cta-text);
+  display: grid;
+  place-items: center;
+}
+
+.checkout-receipt-status strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.checkout-receipt-status p {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.checkout-receipt-meta {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.checkout-receipt-meta dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.checkout-receipt-meta dd {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settings-brand-kit {
+  margin-top: 8px;
+}
+
+.settings-brand-toggle {
+  font-size: 0.8rem;
+  min-height: 28px;
+  padding: 2px 0;
+}
+
+.settings-brand-defaults {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.settings-brand-defaults label {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.settings-brand-defaults input {
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+}
+
+.settings-brand-defaults button[type="submit"] {
+  margin-top: 4px;
+  width: 100%;
+  justify-content: center;
+}
+
+.settings-brand-saved {
+  margin: 2px 0 0;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+@media (max-width: 640px) {
+  .checkout-modal {
+    padding: 16px;
+  }
+
+  .checkout-plan-grid,
+  .checkout-receipt-meta {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================================================
+   WAVE 2: MY PASSES HUB, CALENDAR BUTTON & PUBLIC CERTIFICATE VERIFICATION
+   ======================================================================== */
+
+.entry-pass-secondary-btn {
+  width: 100%;
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.entry-pass-secondary-btn:hover:not(:disabled) {
+  background: var(--surface);
+  border-color: var(--text);
+}
+
+.my-passes-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.my-passes-section-head .eyebrow {
+  margin: 0;
+}
+
+.my-passes-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.my-passes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-pass-card {
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.my-pass-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.my-pass-title-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.my-pass-title-group strong {
+  font-size: 0.98rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.my-pass-meta {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.my-pass-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.my-pass-badges .reg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.my-pass-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.verify-inline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.verify-inline-link:hover {
+  color: var(--text);
+}
+
+.certificate-verify-row {
+  margin: 4px 0 0;
+}
+
+.verify-page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding-top: 32px;
+  padding-bottom: 56px;
+}
+
+.verify-card {
+  padding: 28px;
+  border-radius: 16px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.verify-header h1 {
+  margin: 6px 0 8px;
+  font-size: clamp(1.5rem, 2.8vw, 2rem);
+}
+
+.verify-lead {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.verify-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.verify-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.verify-input-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.verify-input-row input {
+  flex: 1 1 260px;
+  min-height: 40px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 0.88rem;
+}
+
+.verify-status-note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+}
+
+.verify-verdict {
+  padding: 18px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.verify-verdict-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+}
+
+.verify-verdict-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.verify-verdict-badge.is-verified {
+  color: var(--success);
+  border-color: var(--success);
+}
+
+.verify-verdict-badge.is-revoked,
+.verify-verdict-badge.is-missing {
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.verify-verdict-summary {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+.verify-facts {
+  margin: 4px 0 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.verify-facts dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.verify-facts dd {
+  margin: 3px 0 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.verify-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 640px) {
+  .verify-card {
+    padding: 18px;
+  }
+
+  .verify-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ========================================================================
+   WAVE 3: RESULTS CSV HEADER BAR, SHARE EVENT CARD & REMINDER DIALOG
+   ======================================================================== */
+
+.results-header-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+}
+
+.results-header-bar .results-asof-note {
+  margin: 0;
+}
+
+.share-event-card {
+  margin-top: 16px;
+  padding: 18px 20px;
+  border-radius: 14px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.share-event-card .eyebrow {
+  margin: 0;
+}
+
+.share-event-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.share-event-card .field-help {
+  margin: 0;
+}
+
+.share-event-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reminder-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.reminder-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.reminder-note-head label {
+  font-weight: 600;
+}
+
+.reminder-note-field textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+  font-size: 0.88rem;
+  font-family: inherit;
+  resize: vertical;
+}

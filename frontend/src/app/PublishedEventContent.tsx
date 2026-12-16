@@ -1,6 +1,7 @@
 import { useState, type ReactNode, type RefObject } from "react";
-import { RefreshCw } from "lucide-react";
+import { CalendarPlus, RefreshCw } from "lucide-react";
 import type { PublicDetail } from "../services/discovery";
+import { downloadEventIcs } from "../services/calendar";
 import { publicEventTime, PublicPolicy, PublicTags } from "./PublicEventInfo";
 import { RegistrationPanel } from "./RegistrationPanel";
 
@@ -71,6 +72,26 @@ export function PublishedEventContent({
           {shortStatusLabel}
         </span>
         <div className="event-summary-actions">
+          {detail.start_at && (
+            <button
+              type="button"
+              className="v3-btn v3-btn-sm v3-btn-outline"
+              onClick={() =>
+                downloadEventIcs({
+                  eventId: detail.event_id,
+                  name: detail.name,
+                  startAt: detail.start_at!,
+                  endAt: detail.end_at,
+                  description: detail.description,
+                  location: detail.public_location,
+                  url: window.location.href,
+                })
+              }
+            >
+              <CalendarPlus aria-hidden="true" size={14} />
+              <span>Add to calendar</span>
+            </button>
+          )}
           <button
             type="button"
             className="v3-btn v3-btn-sm v3-btn-outline v3-btn-icon"

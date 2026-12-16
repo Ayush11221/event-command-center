@@ -37,6 +37,7 @@ import {
   readStudioAssetBytes,
   uploadStudioAsset,
 } from "./assets.js";
+import { verifyPublicCertificate } from "./verify.js";
 import { CertificateService } from "./service.js";
 
 export function certificateRouter(
@@ -138,6 +139,37 @@ export function certificateRouter(
   const ownerPath = "/registrations/:registrationId/certificate",
     staffPath = "/events/:eventId/registrations/:registrationId/certificate";
   const corr = (res: Response) => res.locals.correlationId as string;
+  router.get(
+    "/public/certificates/verify/:certificateNumber",
+    async (req, res) => {
+      res.set({
+        "Cache-Control": "no-store",
+        "Referrer-Policy": "no-referrer",
+        "X-Content-Type-Options": "nosniff",
+      });
+      try {
+        if (
+          Object.keys(req.query).length ||
+          req.headers["transfer-encoding"] ||
+          Number(req.headers["content-length"] ?? 0) > 0
+        ) {
+          throw new ApiError(
+            400,
+            "VALIDATION",
+            "Query and read body fields are not supported",
+          );
+        }
+        const result = await verifyPublicCertificate(
+          deps,
+          String(req.params.certificateNumber),
+        );
+        res.json({ ...result, correlation_id: corr(res) });
+      } catch (error) {
+        if (error instanceof ApiError) throw error;
+        throw unavailable();
+      }
+    },
+  );
   router.get(
     "/certificate-studio/catalog",
     run(false, async (_req, res) => {

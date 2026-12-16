@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { currentActor, logout, ProofError } from "../services/proof";
 import { accountProfile } from "../services/profile";
+import { getAccountBilling, saveWorkspaceDefaults } from "../services/billing";
 import { accountSignedOut } from "../services/account-session";
 import { SettingsMenu } from "./SettingsMenu";
 
@@ -13,6 +14,10 @@ vi.mock("../services/proof", async (importOriginal) => ({
 }));
 vi.mock("../services/profile", () => ({
   accountProfile: vi.fn(),
+}));
+vi.mock("../services/billing", () => ({
+  getAccountBilling: vi.fn(),
+  saveWorkspaceDefaults: vi.fn(),
 }));
 vi.mock("../services/account-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/account-session")>()),
@@ -138,5 +143,67 @@ describe("Settings menu", () => {
     expect(
       screen.queryByRole("group", { name: "Settings" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("shows organizer plan receipt and saves workspace certificate brand defaults", async () => {
+    vi.mocked(currentActor).mockResolvedValue(actor);
+    vi.mocked(accountProfile).mockResolvedValue({
+      display_name: "The Tester",
+      verified_email: "tester@example.com",
+      phone_number: "+919876543210",
+      organization: "Event Ops Team",
+      affiliation_id: null,
+    });
+    vi.mocked(getAccountBilling).mockResolvedValue({
+      organizer_capable: true,
+      plans: [],
+      subscription: {
+        subscription_id: "sub-1",
+        plan_code: "ORGANIZER_PRO",
+        plan_name: "Organizer Pro",
+        status: "ACTIVE",
+        amount_inr: 499,
+        currency: "INR",
+        payment_method: "CARD",
+        payment_last4: "4242",
+        receipt_number: "ECC-INV-2026-AB1234",
+        activated_at: "2026-12-16T10:00:00Z",
+        updated_at: "2026-12-16T10:00:00Z",
+        brand_defaults: {
+          workspace_brand_name: "Event Ops Team",
+          default_signatory_name: "Dr. Priya",
+          default_signatory_role: "Chair",
+        },
+      },
+    });
+    vi.mocked(saveWorkspaceDefaults).mockResolvedValue({
+      subscription: null,
+      correlation_id: "corr-save",
+    });
+
+    render(<SettingsMenu />);
+    fireEvent.click(screen.getByRole("button", { name: "Settings" }));
+
+    expect(
+      await screen.findByText("Organizer Pro · ECC-INV-2026-AB1234"),
+    ).toBeVisible();
+    fireEvent.click(
+      screen.getByRole("button", { name: "Certificate brand defaults" }),
+    );
+    fireEvent.change(screen.getByLabelText("Default organization / issuer"), {
+      target: { value: "Engineering Summit Org" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save defaults" }));
+
+    await vi.waitFor(() =>
+      expect(saveWorkspaceDefaults).toHaveBeenCalledWith("fresh-csrf", {
+        workspace_brand_name: "Engineering Summit Org",
+        default_signatory_name: "Dr. Priya",
+        default_signatory_role: "Chair",
+      }),
+    );
+    expect(
+      await screen.findByText("Certificate defaults saved."),
+    ).toBeVisible();
   });
 });

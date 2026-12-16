@@ -113,6 +113,7 @@ model User {
   cancelledRegistrations Registration[]         @relation("RegistrationCancelActor")
   scanDecisions          ScanDecision[]
   attendanceTransitions  AttendanceTransition[]
+  organizerSubscription  OrganizerSubscription?
 }
 
 model VerifiedContact {
@@ -592,4 +593,25 @@ model AttendanceTransition {
 
   @@unique([registrationId, sequence])
   @@index([eventId, acceptedAt])
+}
+
+model OrganizerSubscription {
+  id                   String   @id @default(uuid()) @db.Uuid
+  userId               String   @unique @db.Uuid
+  planCode             String   @db.VarChar(32)
+  status               String   @default("ACTIVE") @db.VarChar(24)
+  amountInr            Int
+  currency             String   @default("INR") @db.VarChar(8)
+  paymentMethod        String   @db.VarChar(24)
+  paymentLast4         String   @db.VarChar(32)
+  receiptNumber        String   @unique @db.VarChar(40)
+  idempotencyKeyHash   String   @db.Char(64)
+  workspaceBrandName   String?  @db.VarChar(120)
+  defaultSignatoryName String?  @db.VarChar(100)
+  defaultSignatoryRole String?  @db.VarChar(100)
+  activatedAt          DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @default(now()) @db.Timestamptz(3)
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, idempotencyKeyHash])
 }

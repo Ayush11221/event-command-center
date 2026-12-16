@@ -1,18 +1,18 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-  challenge,
-  verify,
-  currentActor,
-  enableOrganizerAccess,
-  ProofError,
-} from "../services/proof";
+import { challenge, verify, currentActor, ProofError } from "../services/proof";
+import { checkoutOrganizerPlan } from "../services/billing";
 import { App } from "./App";
 import { accountProfile, saveAccountProfile } from "../services/profile";
 vi.mock("../services/profile", () => ({
   accountProfile: vi.fn(),
   saveAccountProfile: vi.fn(),
+}));
+vi.mock("../services/billing", () => ({
+  getAccountBilling: vi.fn().mockResolvedValue(null),
+  checkoutOrganizerPlan: vi.fn(),
+  saveWorkspaceDefaults: vi.fn(),
 }));
 
 vi.mock("../services/proof", async (importOriginal) => {
@@ -22,7 +22,6 @@ vi.mock("../services/proof", async (importOriginal) => {
     currentActor: vi.fn(),
     challenge: vi.fn(),
     verify: vi.fn(),
-    enableOrganizerAccess: vi.fn(),
   };
 });
 vi.mock("./Workspace", () => ({
@@ -317,8 +316,26 @@ describe("participant organizer upgrade", () => {
         assignments: [],
         csrf_token: "csrf-2",
       });
-    vi.mocked(enableOrganizerAccess).mockResolvedValue({
+    vi.mocked(checkoutOrganizerPlan).mockResolvedValue({
       organizer_capable: true,
+      subscription: {
+        subscription_id: "sub-1",
+        plan_code: "ORGANIZER_PRO",
+        plan_name: "Organizer Pro",
+        status: "ACTIVE",
+        amount_inr: 499,
+        currency: "INR",
+        payment_method: "CARD",
+        payment_last4: "4242",
+        receipt_number: "ECC-INV-2026-100001",
+        activated_at: "2026-12-16T10:00:00Z",
+        updated_at: "2026-12-16T10:00:00Z",
+        brand_defaults: {
+          workspace_brand_name: null,
+          default_signatory_name: null,
+          default_signatory_role: null,
+        },
+      },
       correlation_id: "corr-1",
     });
     render(<App />);
@@ -326,9 +343,25 @@ describe("participant organizer upgrade", () => {
       name: "Become an organizer",
     });
     fireEvent.click(button);
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Pay ₹499 & unlock workspace/i,
+      }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Open Organizer Workspace/i,
+      }),
+    );
     expect(await screen.findByText("Authorized workspace")).toBeVisible();
-    expect(enableOrganizerAccess).toHaveBeenCalledWith(
+    expect(checkoutOrganizerPlan).toHaveBeenCalledWith(
       "csrf",
+      expect.objectContaining({
+        plan_code: "ORGANIZER_PRO",
+        payment_method: "CARD",
+        card_last4: "4242",
+      }),
+      expect.any(String),
       expect.any(AbortSignal),
     );
   });
@@ -341,14 +374,21 @@ describe("participant organizer upgrade", () => {
       assignments: [],
       csrf_token: "csrf",
     });
-    vi.mocked(enableOrganizerAccess).mockRejectedValue(
-      new ProofError("DEPENDENCY_UNAVAILABLE", 503),
+    vi.mocked(checkoutOrganizerPlan).mockRejectedValue(
+      new ProofError("PAYMENT_DECLINED", 402),
     );
     render(<App />);
     fireEvent.click(
       await screen.findByRole("button", { name: "Become an organizer" }),
     );
-    expect(await screen.findByRole("alert")).toBeVisible();
+    fireEvent.click(
+      await screen.findByRole("button", {
+        name: /Pay ₹499 & unlock workspace/i,
+      }),
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      /Sandbox payment was declined/i,
+    );
     expect(screen.queryByText("Authorized workspace")).not.toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: "Find your next event" }),

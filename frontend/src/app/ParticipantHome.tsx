@@ -1,14 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { Accent } from "../components/common/Iso";
-import {
-  currentActor,
-  enableOrganizerAccess,
-  type ActorState,
-} from "../services/proof";
+import type { ActorState } from "../services/proof";
 import { accountProfile, type AccountProfile } from "../services/profile";
-import { accessMessage } from "./auth-feedback";
 import { buildPrivateAccessPath } from "./private-entry";
+import { OrganizerCheckoutModal } from "./OrganizerCheckoutModal";
+import { MyPassesSection } from "./MyPassesSection";
 
 // Sign out lives in the header Settings menu.
 export function ParticipantHome({
@@ -20,16 +17,12 @@ export function ParticipantHome({
   displayName?: string | null;
   onUpgraded?: (actor: ActorState) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [inviteValue, setInviteValue] = useState("");
   const [inviteError, setInviteError] = useState("");
   const [profile, setProfile] = useState<AccountProfile | null>(null);
-  const controller = useRef<AbortController | null>(null);
   const inviteInputRef = useRef<HTMLInputElement>(null);
-  const submitting = useRef(false);
 
-  useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
     const abort = new AbortController();
     Promise.resolve()
@@ -53,25 +46,6 @@ export function ParticipantHome({
     }
     setInviteError("");
     window.location.assign(target);
-  }
-
-  async function becomeOrganizer() {
-    if (!csrfToken || !onUpgraded || submitting.current) return;
-    const abort = new AbortController();
-    controller.current = abort;
-    submitting.current = true;
-    setBusy(true);
-    setError("");
-    try {
-      await enableOrganizerAccess(csrfToken, abort.signal);
-      const refreshed = await currentActor();
-      if (!abort.signal.aborted) onUpgraded(refreshed);
-    } catch (failure) {
-      if (!abort.signal.aborted) setError(accessMessage(failure));
-    } finally {
-      submitting.current = false;
-      if (!abort.signal.aborted) setBusy(false);
-    }
   }
 
   return (
@@ -128,27 +102,7 @@ export function ParticipantHome({
             )}
           </section>
 
-          <section
-            className="participant-help-section"
-            aria-labelledby="saved-passes-heading"
-          >
-            <h2 id="saved-passes-heading" className="eyebrow">
-              ALREADY REGISTERED?
-            </h2>
-            <div className="participant-help-card">
-              <div className="participant-help-copy">
-                <strong>View my registration &amp; entry QR</strong>
-                <p>
-                  Open your event page and choose View my registration to
-                  display your signed QR pass, or open a saved registration
-                  link.
-                </p>
-              </div>
-              <a className="secondary-button-link" href="/events">
-                Find event<span aria-hidden="true"> →</span>
-              </a>
-            </div>
-          </section>
+          <MyPassesSection />
         </div>
 
         <aside className="participant-side-col">
@@ -167,23 +121,26 @@ export function ParticipantHome({
               <button
                 type="button"
                 className="primary-cta-button"
-                disabled={busy}
-                onClick={() => void becomeOrganizer()}
+                onClick={() => setCheckoutOpen(true)}
               >
-                {busy ? (
-                  "Enabling organizer workspace…"
-                ) : (
-                  <>
-                    Become an organizer<span aria-hidden="true"> →</span>
-                  </>
-                )}
+                Become an organizer<span aria-hidden="true"> →</span>
               </button>
               <p className="field-help organizer-reassurance">
-                Takes effect immediately · Keep attending campus events on the
+                Demo checkout (no real charge) · Keep attending events on the
                 same account.
               </p>
-              {error && <p role="alert">{error}</p>}
             </section>
+          )}
+          {csrfToken && onUpgraded && (
+            <OrganizerCheckoutModal
+              open={checkoutOpen}
+              csrfToken={csrfToken}
+              onClose={() => setCheckoutOpen(false)}
+              onCompleted={(actor) => {
+                setCheckoutOpen(false);
+                onUpgraded(actor);
+              }}
+            />
           )}
           <section
             className="participant-appearance-card"

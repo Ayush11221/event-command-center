@@ -242,11 +242,22 @@ export function OwnerCertificatePanel({
             </p>
           </form>
           {status.certificate && (
-            <p className="certificate-identifiers">
-              Certificate number: {status.certificate.certificate_number}
-              <br />
-              Issued: {new Date(status.certificate.issued_at).toLocaleString()}
-            </p>
+            <>
+              <p className="certificate-identifiers">
+                Certificate number: {status.certificate.certificate_number}
+                <br />
+                Issued:{" "}
+                {new Date(status.certificate.issued_at).toLocaleString()}
+              </p>
+              <p className="certificate-verify-row">
+                <a
+                  className="verify-inline-link"
+                  href={`/verify/${encodeURIComponent(status.certificate.certificate_number)}`}
+                >
+                  Public verification link
+                </a>
+              </p>
+            </>
           )}
           <div className="certificate-issued-actions">
             {status.state === "ISSUED" && (

@@ -1,7 +1,12 @@
-import { ExternalLink, RefreshCw, Search } from "lucide-react";
+import { ExternalLink, Mail, RefreshCw, Search, X } from "lucide-react";
+import { createPortal } from "react-dom";
 import { AutoFadeNotice } from "../components/common/ToastRegion";
-import { useEffect, useRef, useState } from "react";
-import { EventApiError, type ManagementDetail } from "../services/events";
+import { useEffect, useId, useRef, useState } from "react";
+import {
+  EventApiError,
+  sendEventReminder,
+  type ManagementDetail,
+} from "../services/events";
 import { getOperations, type OperationsSnapshot } from "../services/occupancy";
 import {
   registrationRequest,
@@ -13,12 +18,14 @@ import { humanLabel, registrationStatus } from "./event-presentation";
 
 export function EventRegistrations({
   detail,
+  csrf,
   refreshToken,
   onSessionExpired,
   onScopeLost,
   onCount,
 }: {
   detail: ManagementDetail;
+  csrf?: string;
   refreshToken: number;
   onSessionExpired: () => void;
   onScopeLost: () => void;
@@ -31,6 +38,14 @@ export function EventRegistrations({
   const [registration, setRegistration] = useState<Registration | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reminderOpen, setReminderOpen] = useState(false);
+  const [reminderNote, setReminderNote] = useState("");
+  const [reminderBusy, setReminderBusy] = useState(false);
+  const [reminderNotice, setReminderNotice] = useState<{
+    message: string;
+    tone: "success" | "critical";
+  } | null>(null);
+  const reminderNoteId = useId();
   const lookup = useRef<AbortController | null>(null);
   const { event_id: eventId, revision } = detail;
   useEffect(() => {
@@ -103,6 +118,39 @@ export function EventRegistrations({
   const focusLookup = () => {
     document.getElementById("managed-registration-reference")?.focus();
   };
+  async function handleSendReminder(event: React.FormEvent) {
+    event.preventDefault();
+    if (!csrf || reminderBusy) return;
+    setReminderBusy(true);
+    setReminderNotice(null);
+    try {
+      const result = await sendEventReminder(eventId, csrf, reminderNote);
+      setReminderOpen(false);
+      setReminderNote("");
+      setReminderNotice({
+        message: `Reminder sent to ${result.sent_count} attendee${result.sent_count === 1 ? "" : "s"}${result.skipped_count > 0 ? ` (${result.skipped_count} guest without email skipped)` : ""}.`,
+        tone: result.sent_count > 0 ? "success" : "critical",
+      });
+    } catch (error) {
+      if (error instanceof EventApiError && error.status === 401) {
+        setReminderOpen(false);
+        onSessionExpired();
+        return;
+      }
+      const code = error instanceof EventApiError ? error.code : "";
+      setReminderNotice({
+        message:
+          code === "REMINDER_COOLDOWN"
+            ? "A reminder email was already sent within the past hour."
+            : code === "NO_REMINDER_RECIPIENTS"
+              ? "No registered attendees with a verified email were found yet."
+              : "Could not send reminder emails right now. Retry in a moment.",
+        tone: "critical",
+      });
+    } finally {
+      setReminderBusy(false);
+    }
+  }
   return (
     <section aria-label="Event registrations" className="registrations-panel">
       <div className="registrations-header">
@@ -122,6 +170,20 @@ export function EventRegistrations({
           </p>
         </div>
         <div className="registrations-header-actions">
+          {csrf &&
+            (detail.state === "PUBLISHED" || detail.state === "LIVE") && (
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  setReminderNotice(null);
+                  setReminderOpen(true);
+                }}
+              >
+                <Mail aria-hidden="true" className="size-4" />
+                Send reminder
+              </button>
+            )}
           {detail.visibility === "PUBLIC" && detail.state !== "DRAFT" && (
             <a
               className="secondary-button-link"
@@ -207,6 +269,14 @@ export function EventRegistrations({
         className="notice critical"
         onClear={() => setMessage("")}
       />
+      {reminderNotice && !reminderOpen && (
+        <AutoFadeNotice
+          message={reminderNotice.message}
+          tone={reminderNotice.tone}
+          role="status"
+          onClear={() => setReminderNotice(null)}
+        />
+      )}
 
       <div
         className="review-table reg-result-table reg-roster-table-wrap"
@@ -263,6 +333,87 @@ export function EventRegistrations({
           </tbody>
         </table>
       </div>
+      {reminderOpen &&
+        createPortal(
+          <div
+            className="checkout-backdrop"
+            role="presentation"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !reminderBusy) {
+                setReminderOpen(false);
+              }
+            }}
+          >
+            <div
+              className="checkout-modal"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="reminder-modal-title"
+            >
+              <div className="checkout-modal-head">
+                <div>
+                  <p className="eyebrow">ATTENDEE REMINDER</p>
+                  <h2 id="reminder-modal-title">Send pre-event reminder</h2>
+                </div>
+                <button
+                  type="button"
+                  className="checkout-close-btn"
+                  aria-label="Close reminder dialog"
+                  disabled={reminderBusy}
+                  onClick={() => setReminderOpen(false)}
+                >
+                  <X aria-hidden="true" size={16} />
+                </button>
+              </div>
+              <p className="field-help" style={{ margin: 0 }}>
+                Emails all confirmed attendees of <strong>{detail.name}</strong>{" "}
+                ({current ? current.registered : "active"} registered) who have
+                a verified email address. Limited to once per hour.
+              </p>
+              <form className="checkout-form" onSubmit={handleSendReminder}>
+                <div className="reminder-note-field">
+                  <div className="reminder-note-head">
+                    <label htmlFor={reminderNoteId}>
+                      Optional organizer note
+                    </label>
+                    <span>{500 - reminderNote.length} chars left</span>
+                  </div>
+                  <textarea
+                    id={reminderNoteId}
+                    rows={3}
+                    maxLength={500}
+                    placeholder="e.g. Doors open 30 minutes early. Please bring photo ID."
+                    value={reminderNote}
+                    onChange={(e) => setReminderNote(e.target.value)}
+                  />
+                </div>
+                {reminderNotice && (
+                  <p role="alert" className="field-error">
+                    {reminderNotice.message}
+                  </p>
+                )}
+                <div className="checkout-actions">
+                  <button
+                    type="button"
+                    className="v3-btn v3-btn-md v3-btn-outline"
+                    disabled={reminderBusy}
+                    onClick={() => setReminderOpen(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="v3-btn v3-btn-md v3-btn-primary"
+                    disabled={reminderBusy}
+                  >
+                    {reminderBusy ? "Sending…" : "Send reminder emails"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body,
+        )}
     </section>
   );
 }

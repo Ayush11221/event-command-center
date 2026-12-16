@@ -118,5 +118,12 @@ The numbered phases below are planning groupings. After Phase 2, use the depende
 - Do not enter a later phase merely because a technology is available.
 - Update upstream product requirements before implementing scope changes.
 - Record material architectural decisions when they are made.
+
+## Post-baseline product additions (user-requested)
+
+- **Sandbox organizer activation & certificate brand defaults:** Accounts can activate organizer workspace access through a no-charge sandbox checkout (`POST /api/v1/auth/account/organizer/checkout`, card last-4 or masked UPI only) with invoice receipts and reusable certificate issuer/signatory defaults persisted in `"OrganizerSubscription"` and surfaced in `SettingsMenu` and `CertificatesPage`.
+- **Attendee pass hub & calendar export:** Authenticated participants can view their active registrations, entry QR tickets, and issued certificates in one place (`GET /api/v1/registrations/mine`) and download RFC 5545 `.ics` calendar files client-side.
+- **Public certificate verification:** Unauthenticated verification endpoint (`GET /api/v1/public/certificates/verify/:certificateNumber`) and `/verify` route expose non-PII authenticity and revocation status without requiring sign-in.
+- **Organizer exports, shareable QR poster & event reminders:** Organizers can download UTF-8 BOM / formula-safe CSV exports for checked-in rosters and results, copy public registration links or download print-ready QR posters (`GET /api/v1/events/:eventId/share-qr`), and send 1-hour rate-limited pre-event email reminders (`POST /api/v1/events/:eventId/reminders`).
 - Add dependencies, directories, services, and automation only when they have an immediate owner and use.
 - Preserve security, privacy, accessibility, observability, and test traceability throughout rather than postponing them to Phase 10/11.

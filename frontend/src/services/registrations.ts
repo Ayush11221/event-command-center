@@ -20,6 +20,29 @@ export interface Credential {
   // Optional while an older API deployment still returns only the QR image.
   entry_code?: string;
 }
+export interface MyRegistrationItem {
+  registration_id: string;
+  event_id: string;
+  state: "REGISTERED" | "CANCELLED";
+  created_at: string;
+  checked_in: boolean;
+  checked_in_at: string | null;
+  event: {
+    event_id: string;
+    name: string;
+    event_state: string;
+    start_at: string | null;
+    end_at: string | null;
+    time_zone: string | null;
+    public_location: string | null;
+    visibility: string | null;
+  };
+  certificate: {
+    status: "ISSUED" | "REVOKED";
+    certificate_number: string;
+    issued_at: string;
+  } | null;
+}
 export async function participantSession() {
   try {
     return { csrf: (await currentActor()).csrf_token, guest: false };
@@ -78,4 +101,13 @@ export async function registrationRequest<T>(
     clearTimeout(timeout);
     signal.removeEventListener("abort", abort);
   }
+}
+export async function listMyRegistrations(
+  signal: AbortSignal,
+): Promise<MyRegistrationItem[]> {
+  const result = await registrationRequest<{ items: MyRegistrationItem[] }>(
+    "/registrations/mine",
+    signal,
+  );
+  return result.items;
 }

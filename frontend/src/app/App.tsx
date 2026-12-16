@@ -45,6 +45,11 @@ const ResultsPage = lazy(() =>
 const AuditPage = lazy(() =>
   import("./AuditPage").then((m) => ({ default: m.AuditPage })),
 );
+const VerifyCertificatePage = lazy(() =>
+  import("./VerifyCertificatePage").then((m) => ({
+    default: m.VerifyCertificatePage,
+  })),
+);
 
 function HeaderThemePill() {
   const [dark, setDark] = useState(
@@ -362,6 +367,16 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
   const privatePage = /^\/private\/?$/.test(path);
   const detail = path.match(/^\/events\/([^/]+)\/?$/);
   const registration = path.match(/^\/registrations\/([0-9a-f-]+)\/?$/i)?.[1];
+  const verifyMatch = path.match(/^\/verify(?:\/([^/]+))?\/?$/);
+  const verifyRoute = Boolean(verifyMatch);
+  let verifyNumber = verifyMatch?.[1];
+  if (verifyNumber) {
+    try {
+      verifyNumber = decodeURIComponent(verifyNumber);
+    } catch {
+      /* Malformed encoding falls back to raw value and receives clean not-found state. */
+    }
+  }
   let eventId = detail?.[1];
   if (eventId) {
     try {
@@ -387,6 +402,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
     registration ||
     privatePage ||
     catalog ||
+    verifyRoute ||
     eventId
   );
   // Signed-out visitors and first-time onboarding screens render their own focused entry chrome.
@@ -395,7 +411,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
   const isParticipantHome =
     managementRoute && managementNav.signedIn && !managementNav.canManage;
   useEffect(() => {
-    document.title = `${taskEvent ? "Volunteer tasks" : resultEvent ? "Results" : auditEvent ? "Activity" : volunteerRoute ? "My tasks" : certificates || certificatesIndex ? "Certificates" : operations ? "Live Operations" : scanner ? "Gate scanner" : registration ? "Registration recovery" : privatePage ? "Private event detail" : catalog ? "Public events" : eventId ? "Public event detail" : "Event workspace"} · Event Command Center`;
+    document.title = `${taskEvent ? "Volunteer tasks" : resultEvent ? "Results" : auditEvent ? "Activity" : volunteerRoute ? "My tasks" : certificates || certificatesIndex ? "Certificates" : operations ? "Live Operations" : scanner ? "Gate scanner" : registration ? "Registration recovery" : privatePage ? "Private event detail" : catalog ? "Public events" : verifyRoute ? "Verify certificate" : eventId ? "Public event detail" : "Event workspace"} · Event Command Center`;
   }, [
     catalog,
     eventId,
@@ -408,6 +424,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
     taskEvent,
     resultEvent,
     auditEvent,
+    verifyRoute,
     volunteerRoute?.[0],
   ]);
   return (
@@ -518,6 +535,11 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
             <PrivateEventDetail entry={privateEntry} />
           ) : catalog ? (
             <PublicCatalog />
+          ) : verifyRoute ? (
+            <VerifyCertificatePage
+              key={verifyNumber ?? "verify"}
+              initialNumber={verifyNumber}
+            />
           ) : eventId ? (
             <PublicEventDetail key={eventId} eventId={eventId} />
           ) : (

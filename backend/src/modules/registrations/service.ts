@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { Prisma, type Event, type Registration } from "@prisma/client";
 import QRCode from "qrcode";
-import type { AuthDependencies } from "../auth/http.js";
+import type { AuthContext, AuthDependencies } from "../auth/http.js";
 import { ApiError } from "../auth/errors.js";
 import { recordAudit } from "../auth/audit.js";
 import { executeIdempotentCommand } from "../events/command-safety.js";
@@ -11,7 +11,10 @@ import {
   privateLinkKeys,
   privateLinkVerifierMatches,
 } from "../events/private-links.js";
-import { validateManagementEventId } from "../events/management-command.js";
+import {
+  lockCommandActor,
+  validateManagementEventId,
+} from "../events/management-command.js";
 import { issueCredential, recoverCredential } from "./credential.js";
 import {
   auditActor,
@@ -400,6 +403,93 @@ export async function credential(
         expires_at: current.expiresAt?.toISOString() ?? null,
         qr_svg: qrSvg,
         entry_code: token,
+      };
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+  );
+}
+
+/** Lists active registrations owned by the signed-in account with event and certificate status summaries. */
+export async function listOwnRegistrations(
+  deps: AuthDependencies,
+  actor: AuthContext,
+) {
+  return deps.db.$transaction(
+    async (tx) => {
+      await lockCommandActor(tx, actor);
+      const rows = await tx.registration.findMany({
+        where: { userId: actor.userId, state: "REGISTERED" },
+        include: {
+          event: {
+            select: {
+              id: true,
+              name: true,
+              state: true,
+              startAt: true,
+              endAt: true,
+              timeZone: true,
+              publicLocation: true,
+              visibility: true,
+            },
+          },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 50,
+      });
+
+      const certByRegId = new Map<
+        string,
+        {
+          registrationId: string;
+          status: string;
+          certificateNumber: string;
+          issuedAt: Date;
+        }
+      >();
+      if (rows.length > 0) {
+        const certs = await tx.certificate.findMany({
+          where: { registrationId: { in: rows.map((r) => r.id) } },
+          select: {
+            registrationId: true,
+            status: true,
+            certificateNumber: true,
+            issuedAt: true,
+          },
+        });
+        for (const cert of certs) {
+          certByRegId.set(cert.registrationId, cert);
+        }
+      }
+
+      return {
+        items: rows.map((row) => {
+          const cert = certByRegId.get(row.id);
+          return {
+            registration_id: row.id,
+            event_id: row.eventId,
+            state: row.state,
+            created_at: row.createdAt.toISOString(),
+            checked_in: row.firstAcceptedCheckInAt !== null,
+            checked_in_at: row.firstAcceptedCheckInAt?.toISOString() ?? null,
+            event: {
+              event_id: row.event.id,
+              name: row.event.name,
+              event_state: row.event.state,
+              start_at: row.event.startAt?.toISOString() ?? null,
+              end_at: row.event.endAt?.toISOString() ?? null,
+              time_zone: row.event.timeZone,
+              public_location: row.event.publicLocation,
+              visibility: row.event.visibility,
+            },
+            certificate: cert
+              ? {
+                  status: cert.status,
+                  certificate_number: cert.certificateNumber.trim(),
+                  issued_at: cert.issuedAt.toISOString(),
+                }
+              : null,
+          };
+        }),
       };
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },

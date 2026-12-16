@@ -1,7 +1,8 @@
-import { Check, Download, QrCode } from "lucide-react";
+import { CalendarPlus, Check, Download, QrCode } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ProofError } from "../services/proof";
 import { downloadEntryTicketPng } from "../services/entry-ticket";
+import { downloadEventIcs } from "../services/calendar";
 import { subscribeAccountSession } from "../services/account-session";
 import { getPublicDetail, type PublicEventItem } from "../services/discovery";
 import { accessMessage } from "./auth-feedback";
@@ -1043,6 +1044,30 @@ export function RegistrationPanel({
                           : "Download ticket (PNG)"}
                       </span>
                     </button>
+                    {details?.start_at && (
+                      <button
+                        type="button"
+                        className="entry-pass-secondary-btn"
+                        onClick={() =>
+                          downloadEventIcs({
+                            eventId: details.event_id,
+                            name: details.name,
+                            startAt: details.start_at!,
+                            endAt: details.end_at,
+                            description:
+                              "description" in details &&
+                              typeof details.description === "string"
+                                ? details.description
+                                : null,
+                            location: details.public_location,
+                            url: window.location.href,
+                          })
+                        }
+                      >
+                        <CalendarPlus aria-hidden="true" size={15} />
+                        <span>Add to calendar (.ics)</span>
+                      </button>
+                    )}
                     {ticketNotice && (
                       <AutoFadeNotice
                         message={ticketNotice.message}

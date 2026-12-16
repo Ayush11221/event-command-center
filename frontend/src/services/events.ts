@@ -398,3 +398,57 @@ export async function createGate(
     signal?.removeEventListener("abort", abort);
   }
 }
+
+export interface EventShareQrResponse {
+  event_id: string;
+  share_url: string;
+  qr_svg: string;
+  correlation_id: string;
+}
+
+export function getEventShareQr(
+  eventId: string,
+  signal?: AbortSignal,
+): Promise<EventShareQrResponse> {
+  return eventRequest<EventShareQrResponse>(
+    `/${encodeURIComponent(eventId)}/share-qr`,
+    { signal },
+  );
+}
+
+export interface EventReminderResponse {
+  event_id: string;
+  total_registered: number;
+  sent_count: number;
+  skipped_count: number;
+  failed_count: number;
+  correlation_id: string;
+}
+
+export async function sendEventReminder(
+  eventId: string,
+  csrf: string,
+  customNote?: string,
+  signal?: AbortSignal,
+): Promise<EventReminderResponse> {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal?.aborted) abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timeout = setTimeout(abort, 15_000);
+  try {
+    const trimmed = customNote?.trim();
+    return await eventRequest<EventReminderResponse>(
+      `/${encodeURIComponent(eventId)}/reminders`,
+      {
+        method: "POST",
+        body: trimmed ? { custom_note: trimmed } : {},
+        csrf,
+        signal: controller.signal,
+      },
+    );
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abort);
+  }
+}

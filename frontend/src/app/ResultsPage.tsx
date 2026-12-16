@@ -1,10 +1,11 @@
-import { ArrowRight, BarChart3 } from "lucide-react";
+import { ArrowRight, BarChart3, Download } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ReviewEntry } from "./ReviewEntry";
 import { EventContextShell } from "../components/layout/EventContextShell";
 import { gateLabel } from "./gate-label";
 import { humanLabel } from "./event-presentation";
 import { formatEventTime } from "../services/event-time";
+import { buildCsvFilename, downloadCsv } from "../services/csv-export";
 import { useEventInformation } from "./useEventInformation";
 import {
   reviewRequest,
@@ -134,11 +135,79 @@ function ResultsView({
       {!data && !message && <p role="status">Loading results…</p>}
       {data && (
         <>
-          <p className="results-asof-note">
-            As of{" "}
-            {formatEventTime(data.as_of, information.detail?.time_zone ?? null)}
-            . Certificate and delivery states may continue to change.
-          </p>
+          <div className="results-header-bar">
+            <p className="results-asof-note">
+              As of{" "}
+              {formatEventTime(
+                data.as_of,
+                information.detail?.time_zone ?? null,
+              )}
+              . Certificate and delivery states may continue to change.
+            </p>
+            <button
+              type="button"
+              className="v3-btn v3-btn-sm v3-btn-outline"
+              onClick={() => {
+                const rows: unknown[][] = [
+                  ["Summary", "Total registrations", data.total_registrations],
+                  [
+                    "Summary",
+                    "Cancelled registrations",
+                    data.cancelled_registrations,
+                  ],
+                  ["Summary", "Accepted check-ins", data.accepted_check_ins],
+                  [
+                    "Summary",
+                    "Attendance percentage",
+                    data.attendance_rate_percentage === null
+                      ? "Unavailable"
+                      : `${data.attendance_rate_percentage}%`,
+                  ],
+                  [
+                    "Summary",
+                    "Eligible certificates",
+                    data.certificate_eligible_count,
+                  ],
+                  [
+                    "Summary",
+                    "Issued certificates",
+                    data.certificate_issued_count,
+                  ],
+                  [
+                    "Summary",
+                    "Revoked certificates",
+                    data.certificate_revoked_count,
+                  ],
+                  ...data.gate_check_ins.map((g) => [
+                    "Gate check-ins",
+                    gateLabel(
+                      information.detail?.gates ?? data.gate_check_ins,
+                      g.gate_id,
+                    ),
+                    g.accepted_check_ins,
+                  ]),
+                  ...Object.entries(data.certificate_delivery_counts).map(
+                    ([state, count]) => [
+                      "Certificate email submissions",
+                      humanLabel(state),
+                      count,
+                    ],
+                  ),
+                ];
+                downloadCsv(
+                  buildCsvFilename(
+                    information.detail?.name ?? "event",
+                    "results",
+                  ),
+                  ["Section", "Metric", "Value"],
+                  rows,
+                );
+              }}
+            >
+              <Download aria-hidden="true" size={14} />
+              <span>Export CSV</span>
+            </button>
+          </div>
           <dl className="review-metrics results-kpi-strip">
             <div>
               <dt>Total registrations</dt>

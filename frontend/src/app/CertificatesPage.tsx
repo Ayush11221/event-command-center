@@ -12,6 +12,7 @@ import { EventContextShell } from "../components/layout/EventContextShell";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { currentActor, ProofError } from "../services/proof";
+import { getAccountBilling } from "../services/billing";
 import {
   bytesToDataUrl,
   certificateMessage,
@@ -257,6 +258,29 @@ export function CertificatesPage({
         const eventItems = Array.isArray(evRes?.items) ? evRes.items : [];
         setCsrf(actor.csrf_token);
         setOrganizerName(actor.display_name?.trim() || "Event Organizer");
+        void Promise.resolve()
+          .then(() => getAccountBilling(signal))
+          .then((billing) => {
+            if (signal.aborted || version !== scopeVersion.current) return;
+            const defaults = billing?.subscription?.brand_defaults;
+            if (!defaults) return;
+            setCustomization((prev) => ({
+              ...prev,
+              issuer:
+                prev.issuer?.trim() ||
+                defaults.workspace_brand_name?.trim() ||
+                prev.issuer,
+              signatory_name:
+                prev.signatory_name?.trim() ||
+                defaults.default_signatory_name?.trim() ||
+                prev.signatory_name,
+              signatory_role:
+                prev.signatory_role?.trim() ||
+                defaults.default_signatory_role?.trim() ||
+                prev.signatory_role,
+            }));
+          })
+          .catch(() => {});
         setVerify(false);
         setCatalogue({ templates: templateItems, fonts: fontItems });
         setEvents(eventItems);
