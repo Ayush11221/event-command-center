@@ -164,7 +164,8 @@ export function CertificateEditorForm({
                 maxLength={80}
                 value={customization.subtitle ?? ""}
                 placeholder={
-                  selectedTemplate?.default_subtitle ?? "THIS IS TO CERTIFY THAT"
+                  selectedTemplate?.default_subtitle ??
+                  "THIS IS TO CERTIFY THAT"
                 }
                 onChange={(e) => update({ subtitle: e.target.value })}
               />
@@ -249,7 +250,9 @@ export function CertificateEditorForm({
         </div>
       )}
 
-      {(!isCustom || showSignatory || Boolean(customization.signature_asset_id)) && (
+      {(!isCustom ||
+        showSignatory ||
+        Boolean(customization.signature_asset_id)) && (
         <div className="cert-sig-inline">
           <div className="cert-sig-inline-preview">
             {signaturePreviewUrl ? (

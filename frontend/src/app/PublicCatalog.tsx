@@ -319,7 +319,10 @@ export function PublicCatalog() {
                   </p>
                 </div>
                 <div className="catalog-invite-actions">
-                  <a className="v3-btn v3-btn-md v3-btn-outline" href="/private">
+                  <a
+                    className="v3-btn v3-btn-md v3-btn-outline"
+                    href="/private"
+                  >
                     Open invite link
                   </a>
                   <a className="v3-btn v3-btn-md v3-btn-primary" href="/">

@@ -560,7 +560,9 @@ export async function getAuditEventDetails(
         });
         details.push({
           label: "Gate check-in",
-          value: reg.firstAcceptedCheckInAt ? "Checked in" : "Not checked in yet",
+          value: reg.firstAcceptedCheckInAt
+            ? "Checked in"
+            : "Not checked in yet",
         });
         subjectPerson = await loadPersonSummary(
           tx,
@@ -618,7 +620,10 @@ export async function getAuditEventDetails(
           label: "Certificate status",
           value: formatEnumLabel(cert.status),
         });
-        details.push({ label: "Template", value: formatEnumLabel(cert.templateId) });
+        details.push({
+          label: "Template",
+          value: formatEnumLabel(cert.templateId),
+        });
         const reg = await tx.registration.findFirst({
           where: { id: cert.registrationId, eventId },
           select: { userId: true },

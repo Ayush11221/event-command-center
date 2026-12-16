@@ -18,7 +18,6 @@ interface Props {
   sampleRecipientName: string;
   eventName: string;
   organizerName: string;
-  onChangeReplyTo: (next: boolean) => void;
   onOpenComposer: () => void;
 }
 
@@ -29,7 +28,6 @@ export function EmailMessageComposer({
   sampleRecipientName,
   eventName,
   organizerName,
-  onChangeReplyTo,
   onOpenComposer,
 }: Props) {
   const applyPreviewVars = (tpl: string) =>

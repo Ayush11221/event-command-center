@@ -13,7 +13,10 @@ describe("entry-ticket PNG generator", () => {
   });
 
   it("normalizes QR SVG markup with xmlns and explicit dimensions", () => {
-    const out = normalizeQrSvg('<svg width="33" height="33" viewBox="0 0 33 33"></svg>', 600);
+    const out = normalizeQrSvg(
+      '<svg width="33" height="33" viewBox="0 0 33 33"></svg>',
+      600,
+    );
     expect(out).toContain('xmlns="http://www.w3.org/2000/svg"');
     expect(out).toContain('width="600"');
     expect(out).toContain('height="600"');
@@ -70,24 +73,26 @@ describe("entry-ticket PNG generator", () => {
     const clickSpy = vi.fn();
     const createdAnchors: HTMLAnchorElement[] = [];
 
-    vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
-      if (tagName.toLowerCase() === "canvas") {
-        return {
-          width: 0,
-          height: 0,
-          getContext: () => ctxStub,
-          toBlob: (cb: (blob: Blob | null) => void) =>
-            cb(new Blob(["png-bytes"], { type: "image/png" })),
-        } as unknown as HTMLCanvasElement;
-      }
-      if (tagName.toLowerCase() === "a") {
-        const anchor = originalCreateElement("a");
-        anchor.click = clickSpy;
-        createdAnchors.push(anchor);
-        return anchor;
-      }
-      return originalCreateElement(tagName);
-    });
+    vi.spyOn(document, "createElement").mockImplementation(
+      (tagName: string) => {
+        if (tagName.toLowerCase() === "canvas") {
+          return {
+            width: 0,
+            height: 0,
+            getContext: () => ctxStub,
+            toBlob: (cb: (blob: Blob | null) => void) =>
+              cb(new Blob(["png-bytes"], { type: "image/png" })),
+          } as unknown as HTMLCanvasElement;
+        }
+        if (tagName.toLowerCase() === "a") {
+          const anchor = originalCreateElement("a");
+          anchor.click = clickSpy;
+          createdAnchors.push(anchor);
+          return anchor;
+        }
+        return originalCreateElement(tagName);
+      },
+    );
 
     class MockImage {
       onload: (() => void) | null = null;
@@ -131,16 +136,18 @@ describe("entry-ticket PNG generator", () => {
 
   it("throws cleanly when 2D canvas context is unavailable", async () => {
     const originalCreateElement = document.createElement.bind(document);
-    vi.spyOn(document, "createElement").mockImplementation((tagName: string) => {
-      if (tagName.toLowerCase() === "canvas") {
-        return {
-          width: 0,
-          height: 0,
-          getContext: () => null,
-        } as unknown as HTMLCanvasElement;
-      }
-      return originalCreateElement(tagName);
-    });
+    vi.spyOn(document, "createElement").mockImplementation(
+      (tagName: string) => {
+        if (tagName.toLowerCase() === "canvas") {
+          return {
+            width: 0,
+            height: 0,
+            getContext: () => null,
+          } as unknown as HTMLCanvasElement;
+        }
+        return originalCreateElement(tagName);
+      },
+    );
 
     await expect(
       renderEntryTicketPng({

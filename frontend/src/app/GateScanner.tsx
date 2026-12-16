@@ -488,7 +488,9 @@ function ScannerPanel({
                 role="tab"
                 aria-selected={direction === "CHECK_OUT"}
                 disabled={
-                  busy || !!pending.current || !labels[gate.id]?.checkout_enabled
+                  busy ||
+                  !!pending.current ||
+                  !labels[gate.id]?.checkout_enabled
                 }
                 onClick={() => {
                   if (direction !== "CHECK_OUT") {

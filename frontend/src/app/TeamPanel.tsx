@@ -1,9 +1,6 @@
 import { Mail, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import {
-  AutoFadeNotice,
-  pushToast,
-} from "../components/common/ToastRegion";
+import { AutoFadeNotice, pushToast } from "../components/common/ToastRegion";
 import {
   createGate,
   EventApiError,
@@ -119,7 +116,10 @@ export function TeamPanel({
   }, [resendSeconds]);
   useEffect(() => {
     if (!otpModalOpen) return;
-    const focusTimer = window.setTimeout(() => otpInputRef.current?.focus(), 20);
+    const focusTimer = window.setTimeout(
+      () => otpInputRef.current?.focus(),
+      20,
+    );
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape" && !otpBusy) setOtpModalOpen(false);
     };
@@ -345,10 +345,17 @@ export function TeamPanel({
         return;
       }
       if (error instanceof ProofError && error.code === "INVALID_PROOF") {
-        setOtpError("Invalid or expired code. Check the 6 digits or resend a new code.");
+        setOtpError(
+          "Invalid or expired code. Check the 6 digits or resend a new code.",
+        );
       } else if (error instanceof ProofError && error.code === "RATE_LIMITED") {
-        setOtpError("Too many failed attempts. Wait before requesting a new code.");
-      } else if (error instanceof ProofError && error.code === "SELF_ASSIGNMENT") {
+        setOtpError(
+          "Too many failed attempts. Wait before requesting a new code.",
+        );
+      } else if (
+        error instanceof ProofError &&
+        error.code === "SELF_ASSIGNMENT"
+      ) {
         setOtpError("You cannot assign yourself to this event.");
       } else {
         setOtpError("Could not verify code. Check the digits and try again.");
@@ -495,9 +502,15 @@ export function TeamPanel({
     const url = `${window.location.origin}/scanner`;
     try {
       await navigator.clipboard?.writeText(url);
-      pushToast({ message: `${gateTitle} scanner link copied.`, tone: "success" });
+      pushToast({
+        message: `${gateTitle} scanner link copied.`,
+        tone: "success",
+      });
     } catch {
-      pushToast({ message: `Open ${url} for ${gateTitle} check-in.`, tone: "info" });
+      pushToast({
+        message: `Open ${url} for ${gateTitle} check-in.`,
+        tone: "info",
+      });
     }
   }
   const sortedGates = [...gates].sort((a, b) =>
@@ -943,8 +956,8 @@ export function TeamPanel({
             >
               <p className="team-otp-copy">
                 We sent a 6-digit verification code to{" "}
-                <strong>{(unverifiedEmail ?? email).trim()}</strong>. Ask them to
-                share the code and enter it below.
+                <strong>{(unverifiedEmail ?? email).trim()}</strong>. Ask them
+                to share the code and enter it below.
               </p>
               <label htmlFor="team-otp-code">6-digit verification code</label>
               <input

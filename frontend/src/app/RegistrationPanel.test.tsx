@@ -548,12 +548,7 @@ describe("participant registration flow", () => {
       new Error("Canvas unavailable"),
     );
 
-    render(
-      <RegistrationPanel
-        eventId="event"
-        event={publicDetailFixture()}
-      />,
-    );
+    render(<RegistrationPanel eventId="event" event={publicDetailFixture()} />);
     fireEvent.click(
       await screen.findByRole("button", { name: "View my registration" }),
     );

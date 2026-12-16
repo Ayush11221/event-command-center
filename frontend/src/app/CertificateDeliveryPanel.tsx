@@ -115,7 +115,11 @@ export function CertificateDeliveryPanel({
     >
       <h3>Email delivery</h3>
       {busy && <p role="status">Checking delivery…</p>}
-      <AutoFadeNotice message={message} tone="info" onClear={() => setMessage("")} />
+      <AutoFadeNotice
+        message={message}
+        tone="info"
+        onClear={() => setMessage("")}
+      />
       {delivery ? (
         <>
           <p>

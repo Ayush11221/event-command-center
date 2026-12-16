@@ -98,12 +98,7 @@ export function CertificateSpecimenPreview({
         }
       }
     }
-  }, [
-    allFonts,
-    customization.custom_layout,
-    fontDescriptor,
-    templateId,
-  ]);
+  }, [allFonts, customization.custom_layout, fontDescriptor, templateId]);
 
   const accent =
     (customization.accent_color &&

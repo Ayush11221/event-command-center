@@ -114,7 +114,9 @@ export async function rasterizePdfFirstPageForUpload(
 
     let dataUrl = canvas.toDataURL("image/jpeg", 0.88);
     for (const q of [0.82, 0.75, 0.68]) {
-      const approxBytes = Math.ceil(((dataUrl.split(",")[1] ?? "").length * 3) / 4);
+      const approxBytes = Math.ceil(
+        ((dataUrl.split(",")[1] ?? "").length * 3) / 4,
+      );
       if (approxBytes <= 1_120_000) break;
       dataUrl = canvas.toDataURL("image/jpeg", q);
     }

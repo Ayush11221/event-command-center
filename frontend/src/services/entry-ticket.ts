@@ -101,7 +101,10 @@ function truncateToWidth(
 ): string {
   if (ctx.measureText(text).width <= maxWidth) return text;
   let truncated = text;
-  while (truncated.length > 1 && ctx.measureText(`${truncated}…`).width > maxWidth) {
+  while (
+    truncated.length > 1 &&
+    ctx.measureText(`${truncated}…`).width > maxWidth
+  ) {
     truncated = truncated.slice(0, -1).trimEnd();
   }
   return `${truncated}…`;
@@ -259,7 +262,10 @@ export async function renderEntryTicketPng(
   const qrFrameX = (TICKET_WIDTH - qrFrameSize) / 2;
   const stageTop = cardY + headerHeight;
   const tearY = 980;
-  const qrFrameY = Math.max(stageTop + 36, Math.round(stageTop + (tearY - stageTop - 620) / 2 + 12));
+  const qrFrameY = Math.max(
+    stageTop + 36,
+    Math.round(stageTop + (tearY - stageTop - 620) / 2 + 12),
+  );
 
   traceRoundedRect(ctx, qrFrameX, qrFrameY, qrFrameSize, qrFrameSize, 22);
   ctx.fillStyle = "#FFFFFF";
@@ -357,7 +363,12 @@ export async function renderEntryTicketPng(
     if (notchX === cardX) {
       ctx.fillRect(0, tearY - 22, cardX, 44);
     } else {
-      ctx.fillRect(cardX + cardW + 1, tearY - 22, TICKET_WIDTH - (cardX + cardW), 44);
+      ctx.fillRect(
+        cardX + cardW + 1,
+        tearY - 22,
+        TICKET_WIDTH - (cardX + cardW),
+        44,
+      );
     }
   }
 

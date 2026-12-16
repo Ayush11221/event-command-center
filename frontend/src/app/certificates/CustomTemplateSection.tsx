@@ -399,237 +399,238 @@ export function CustomTemplateSection({
       <details className="cert-inline-layout-details" open>
         <summary>Quick inline layer toggles &amp; exact coordinates</summary>
         <div className="cert-inline-layout-body">
-
-      <div className="cert-editor-grid">
-        <div className="field">
-          <label htmlFor="cert-custom-orientation">Page orientation</label>
-          <select
-            id="cert-custom-orientation"
-            value={customLayout?.orientation ?? "auto"}
-            onChange={(event) =>
-              onChangeLayout({
-                orientation: event.target.value as CustomLayoutOrientation,
-                fields: customLayout?.fields ?? {},
-              })
-            }
-          >
-            <option value="auto">Auto (match uploaded size)</option>
-            <option value="landscape">A4 Landscape</option>
-            <option value="portrait">A4 Portrait</option>
-          </select>
-        </div>
-        <div className="field">
-          <span style={{ fontSize: "0.84rem", fontWeight: 500 }}>
-            One-click overlay presets
-          </span>
-          <div className="cert-custom-presets">
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => applyPreset("minimal")}
-            >
-              Minimal: Name + QR
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => applyPreset("name_sig_qr")}
-            >
-              Name + Signature + QR
-            </button>
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => applyPreset("all")}
-            >
-              Blank Paper: All Fields
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div style={{ display: "grid", gap: "8px" }}>
-        <span className="team-kicker">
-          Overlay fields — click to edit or drag on preview
-        </span>
-        <div className="cert-custom-field-list">
-          {CUSTOM_OVERLAY_KEYS.map((key) => {
-            const cfg = resolveFieldConfig(customLayout, key);
-            const isSelected = selectedFieldKey === key;
-            return (
-              <div
-                key={key}
-                className={`cert-custom-field-row${isSelected ? " is-active" : ""}`}
+          <div className="cert-editor-grid">
+            <div className="field">
+              <label htmlFor="cert-custom-orientation">Page orientation</label>
+              <select
+                id="cert-custom-orientation"
+                value={customLayout?.orientation ?? "auto"}
+                onChange={(event) =>
+                  onChangeLayout({
+                    orientation: event.target.value as CustomLayoutOrientation,
+                    fields: customLayout?.fields ?? {},
+                  })
+                }
               >
-                <label
-                  className="checkbox-row"
-                  style={{ margin: 0, flex: "1 1 auto" }}
-                >
-                  <input
-                    type="checkbox"
-                    aria-label={`Include ${FIELD_LABELS[key]}`}
-                    checked={cfg.enabled}
-                    onChange={(event) => {
-                      updateField(key, { enabled: event.target.checked });
-                      onSelectFieldKey(key);
-                    }}
-                  />
-                  <span>{FIELD_LABELS[key]}</span>
-                </label>
+                <option value="auto">Auto (match uploaded size)</option>
+                <option value="landscape">A4 Landscape</option>
+                <option value="portrait">A4 Portrait</option>
+              </select>
+            </div>
+            <div className="field">
+              <span style={{ fontSize: "0.84rem", fontWeight: 500 }}>
+                One-click overlay presets
+              </span>
+              <div className="cert-custom-presets">
                 <button
                   type="button"
                   className="secondary-button"
-                  style={{
-                    minHeight: "34px",
-                    padding: "4px 10px",
-                    fontSize: "0.78rem",
-                  }}
-                  onClick={() => onSelectFieldKey(key)}
+                  onClick={() => applyPreset("minimal")}
                 >
-                  {isSelected
-                    ? "Editing"
-                    : `${Math.round(cfg.x_pct)}%, ${Math.round(cfg.y_pct)}%`}
+                  Minimal: Name + QR
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => applyPreset("name_sig_qr")}
+                >
+                  Name + Signature + QR
+                </button>
+                <button
+                  type="button"
+                  className="secondary-button"
+                  onClick={() => applyPreset("all")}
+                >
+                  Blank Paper: All Fields
                 </button>
               </div>
-            );
-          })}
-        </div>
-      </div>
+            </div>
+          </div>
 
-      <div
-        className="cert-custom-field-inspector"
-        aria-label={`Coordinates for ${FIELD_LABELS[selectedFieldKey]}`}
-      >
-        <div className="field">
-          <label htmlFor="cert-field-x">X position (%)</label>
-          <input
-            id="cert-field-x"
-            type="number"
-            min={4}
-            max={96}
-            step={0.5}
-            value={activeField.x_pct}
-            onChange={(event) => {
-              const v = Number(event.target.value);
-              if (Number.isFinite(v)) {
-                updateField(selectedFieldKey, {
-                  x_pct: Math.max(4, Math.min(96, v)),
-                });
-              }
-            }}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="cert-field-y">Y position (%)</label>
-          <input
-            id="cert-field-y"
-            type="number"
-            min={4}
-            max={96}
-            step={0.5}
-            value={activeField.y_pct}
-            onChange={(event) => {
-              const v = Number(event.target.value);
-              if (Number.isFinite(v)) {
-                updateField(selectedFieldKey, {
-                  y_pct: Math.max(4, Math.min(96, v)),
-                });
-              }
-            }}
-          />
-        </div>
-        {selectedFieldKey === "qr_seal" ? (
-          <div className="field">
-            <label htmlFor="cert-field-qr-size">QR width (%)</label>
-            <input
-              id="cert-field-qr-size"
-              type="number"
-              min={15}
-              max={30}
-              step={1}
-              value={activeField.max_width_pct}
-              onChange={(event) => {
-                const v = Number(event.target.value);
-                if (Number.isFinite(v)) {
-                  updateField(selectedFieldKey, {
-                    max_width_pct: Math.max(15, Math.min(30, v)),
-                  });
-                }
-              }}
-            />
+          <div style={{ display: "grid", gap: "8px" }}>
+            <span className="team-kicker">
+              Overlay fields — click to edit or drag on preview
+            </span>
+            <div className="cert-custom-field-list">
+              {CUSTOM_OVERLAY_KEYS.map((key) => {
+                const cfg = resolveFieldConfig(customLayout, key);
+                const isSelected = selectedFieldKey === key;
+                return (
+                  <div
+                    key={key}
+                    className={`cert-custom-field-row${isSelected ? " is-active" : ""}`}
+                  >
+                    <label
+                      className="checkbox-row"
+                      style={{ margin: 0, flex: "1 1 auto" }}
+                    >
+                      <input
+                        type="checkbox"
+                        aria-label={`Include ${FIELD_LABELS[key]}`}
+                        checked={cfg.enabled}
+                        onChange={(event) => {
+                          updateField(key, { enabled: event.target.checked });
+                          onSelectFieldKey(key);
+                        }}
+                      />
+                      <span>{FIELD_LABELS[key]}</span>
+                    </label>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      style={{
+                        minHeight: "34px",
+                        padding: "4px 10px",
+                        fontSize: "0.78rem",
+                      }}
+                      onClick={() => onSelectFieldKey(key)}
+                    >
+                      {isSelected
+                        ? "Editing"
+                        : `${Math.round(cfg.x_pct)}%, ${Math.round(cfg.y_pct)}%`}
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
-        ) : (
-          <div className="field">
-            <label htmlFor="cert-field-size">Font size (pt)</label>
-            <input
-              id="cert-field-size"
-              type="number"
-              min={8}
-              max={64}
-              step={0.5}
-              value={activeField.font_size_pt}
-              onChange={(event) => {
-                const v = Number(event.target.value);
-                if (Number.isFinite(v)) {
-                  updateField(selectedFieldKey, {
-                    font_size_pt: Math.max(8, Math.min(64, v)),
-                  });
-                }
-              }}
-            />
-          </div>
-        )}
-        {selectedFieldKey !== "qr_seal" && (
-          <div className="field">
-            <label htmlFor="cert-field-align">Alignment</label>
-            <select
-              id="cert-field-align"
-              value={activeField.align}
-              onChange={(event) =>
-                updateField(selectedFieldKey, {
-                  align: event.target.value as CustomOverlayAlign,
-                })
-              }
-            >
-              <option value="left">Left</option>
-              <option value="center">Center</option>
-              <option value="right">Right</option>
-            </select>
-          </div>
-        )}
-        <div className="field">
-          <label htmlFor="cert-field-color">Text color</label>
-          <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-            <input
-              id="cert-field-color"
-              type="text"
-              maxLength={7}
-              value={activeField.color}
-              onChange={(event) =>
-                updateField(selectedFieldKey, { color: event.target.value })
-              }
-            />
-            {QUICK_COLORS.map((c) => (
-              <button
-                key={c}
-                type="button"
-                aria-label={`Set field color ${c}`}
-                onClick={() => updateField(selectedFieldKey, { color: c })}
-                style={{
-                  width: "24px",
-                  height: "24px",
-                  minHeight: "24px",
-                  padding: 0,
-                  borderRadius: "999px",
-                  border: "1px solid var(--hairline-strong)",
-                  background: c,
-                  flexShrink: 0,
+
+          <div
+            className="cert-custom-field-inspector"
+            aria-label={`Coordinates for ${FIELD_LABELS[selectedFieldKey]}`}
+          >
+            <div className="field">
+              <label htmlFor="cert-field-x">X position (%)</label>
+              <input
+                id="cert-field-x"
+                type="number"
+                min={4}
+                max={96}
+                step={0.5}
+                value={activeField.x_pct}
+                onChange={(event) => {
+                  const v = Number(event.target.value);
+                  if (Number.isFinite(v)) {
+                    updateField(selectedFieldKey, {
+                      x_pct: Math.max(4, Math.min(96, v)),
+                    });
+                  }
                 }}
               />
-            ))}
+            </div>
+            <div className="field">
+              <label htmlFor="cert-field-y">Y position (%)</label>
+              <input
+                id="cert-field-y"
+                type="number"
+                min={4}
+                max={96}
+                step={0.5}
+                value={activeField.y_pct}
+                onChange={(event) => {
+                  const v = Number(event.target.value);
+                  if (Number.isFinite(v)) {
+                    updateField(selectedFieldKey, {
+                      y_pct: Math.max(4, Math.min(96, v)),
+                    });
+                  }
+                }}
+              />
+            </div>
+            {selectedFieldKey === "qr_seal" ? (
+              <div className="field">
+                <label htmlFor="cert-field-qr-size">QR width (%)</label>
+                <input
+                  id="cert-field-qr-size"
+                  type="number"
+                  min={15}
+                  max={30}
+                  step={1}
+                  value={activeField.max_width_pct}
+                  onChange={(event) => {
+                    const v = Number(event.target.value);
+                    if (Number.isFinite(v)) {
+                      updateField(selectedFieldKey, {
+                        max_width_pct: Math.max(15, Math.min(30, v)),
+                      });
+                    }
+                  }}
+                />
+              </div>
+            ) : (
+              <div className="field">
+                <label htmlFor="cert-field-size">Font size (pt)</label>
+                <input
+                  id="cert-field-size"
+                  type="number"
+                  min={8}
+                  max={64}
+                  step={0.5}
+                  value={activeField.font_size_pt}
+                  onChange={(event) => {
+                    const v = Number(event.target.value);
+                    if (Number.isFinite(v)) {
+                      updateField(selectedFieldKey, {
+                        font_size_pt: Math.max(8, Math.min(64, v)),
+                      });
+                    }
+                  }}
+                />
+              </div>
+            )}
+            {selectedFieldKey !== "qr_seal" && (
+              <div className="field">
+                <label htmlFor="cert-field-align">Alignment</label>
+                <select
+                  id="cert-field-align"
+                  value={activeField.align}
+                  onChange={(event) =>
+                    updateField(selectedFieldKey, {
+                      align: event.target.value as CustomOverlayAlign,
+                    })
+                  }
+                >
+                  <option value="left">Left</option>
+                  <option value="center">Center</option>
+                  <option value="right">Right</option>
+                </select>
+              </div>
+            )}
+            <div className="field">
+              <label htmlFor="cert-field-color">Text color</label>
+              <div
+                style={{ display: "flex", gap: "6px", alignItems: "center" }}
+              >
+                <input
+                  id="cert-field-color"
+                  type="text"
+                  maxLength={7}
+                  value={activeField.color}
+                  onChange={(event) =>
+                    updateField(selectedFieldKey, { color: event.target.value })
+                  }
+                />
+                {QUICK_COLORS.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-label={`Set field color ${c}`}
+                    onClick={() => updateField(selectedFieldKey, { color: c })}
+                    style={{
+                      width: "24px",
+                      height: "24px",
+                      minHeight: "24px",
+                      padding: 0,
+                      borderRadius: "999px",
+                      border: "1px solid var(--hairline-strong)",
+                      background: c,
+                      flexShrink: 0,
+                    }}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
         </div>
       </details>
     </div>

@@ -351,9 +351,7 @@ describe("Slice 9 bounded PDF and recipient input", () => {
     });
     expect(() => selection(withField({ font_id: "comic-sans" }))).toThrow();
     expect(() => selection(withField({ font_weight: "heavy" }))).toThrow();
-    const ok = selection(
-      withField({ font_id: "lora", font_weight: "bold" }),
-    );
+    const ok = selection(withField({ font_id: "lora", font_weight: "bold" }));
     expect(
       ok.customization?.custom_layout?.fields?.recipient_name,
     ).toMatchObject({ font_id: "lora", font_weight: "bold" });

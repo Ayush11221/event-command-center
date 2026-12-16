@@ -174,8 +174,7 @@ export async function requestStaffEmailOtp(
   csrf: string,
   signal: AbortSignal,
 ): Promise<
-  | { status: "already_verified"; account: StaffAccount }
-  | { status: "pending" }
+  { status: "already_verified"; account: StaffAccount } | { status: "pending" }
 > {
   const data = (await request(
     eventId,

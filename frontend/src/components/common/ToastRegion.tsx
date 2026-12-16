@@ -181,7 +181,9 @@ export function ToastHost() {
     return () => {
       hostMountCount = Math.max(0, hostMountCount - 1);
       listeners.delete(onPush);
-      timers.forEach((handles) => handles.forEach((h) => window.clearTimeout(h)));
+      timers.forEach((handles) =>
+        handles.forEach((h) => window.clearTimeout(h)),
+      );
       timers.clear();
     };
   }, []);

@@ -47,9 +47,7 @@ export function PublishedEventContent({
         ? "is-registered"
         : "is-neutral";
   const shortStatusLabel =
-    detail.event_state === "LIVE"
-      ? "LIVE"
-      : detail.availability.policy_status;
+    detail.event_state === "LIVE" ? "LIVE" : detail.availability.policy_status;
 
   return (
     <article className="published-event-detail">
@@ -67,7 +65,9 @@ export function PublishedEventContent({
           )}
           <span className="breadcrumb-current">{detail.name}</span>
         </div>
-        <span className={`reg-chip mobile-breadcrumb-status ${statusPillClass}`}>
+        <span
+          className={`reg-chip mobile-breadcrumb-status ${statusPillClass}`}
+        >
           {shortStatusLabel}
         </span>
         <div className="event-summary-actions">
@@ -105,10 +105,7 @@ export function PublishedEventContent({
           {detail.availability.closes_at && detail.event_state !== "LIVE" && (
             <span className="event-close-hint">
               Registration closes{" "}
-              {publicEventTime(
-                detail.availability.closes_at,
-                detail.time_zone,
-              )}
+              {publicEventTime(detail.availability.closes_at, detail.time_zone)}
             </span>
           )}
         </div>

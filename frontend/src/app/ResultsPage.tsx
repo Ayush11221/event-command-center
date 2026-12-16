@@ -209,7 +209,8 @@ function ResultsView({
                           <div className="results-gate-label">
                             <span>
                               {gateLabel(
-                                information.detail?.gates ?? data.gate_check_ins,
+                                information.detail?.gates ??
+                                  data.gate_check_ins,
                                 g.gate_id,
                               )}
                             </span>
@@ -259,7 +260,9 @@ function ResultsView({
                     ([state, count]) => (
                       <div key={state} className="results-delivery-row">
                         <dt>
-                          <span className={`results-dot is-${state.toLowerCase()}`}>
+                          <span
+                            className={`results-dot is-${state.toLowerCase()}`}
+                          >
                             {humanLabel(state)}
                           </span>
                           <span className="results-delivery-sub">

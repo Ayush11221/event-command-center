@@ -127,10 +127,7 @@ export function TaskForm({
         {timeError && <p role="alert">{timeError}</p>}
       </fieldset>
       <div className="task-form-submit-row">
-        <button
-          className="v3-btn v3-btn-md v3-btn-primary"
-          disabled={busy}
-        >
+        <button className="v3-btn v3-btn-md v3-btn-primary" disabled={busy}>
           {task ? "Save details" : "Create task"}
         </button>
       </div>
@@ -165,9 +162,7 @@ export function TaskDetails({
     <section aria-label="Task details" className="task-detail-card">
       <div className="task-detail-topbar">
         <span className="team-kicker">TASK DETAIL</span>
-        <span
-          className={`task-status-dot state-${task.status.toLowerCase()}`}
-        >
+        <span className={`task-status-dot state-${task.status.toLowerCase()}`}>
           {humanLabel(task.status)}
         </span>
       </div>
@@ -281,7 +276,8 @@ export function TaskDetails({
             disabled={busy}
             onClick={() =>
               mutate("STATUS", {
-                status: task.status === "ASSIGNED" ? "IN_PROGRESS" : "COMPLETED",
+                status:
+                  task.status === "ASSIGNED" ? "IN_PROGRESS" : "COMPLETED",
               })
             }
           >

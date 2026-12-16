@@ -106,7 +106,11 @@ function createMemoryHarness() {
         }
         return { count };
       },
-      create: async ({ data }: { data: Partial<MemChallenge> & { id: string } }) => {
+      create: async ({
+        data,
+      }: {
+        data: Partial<MemChallenge> & { id: string };
+      }) => {
         const row: MemChallenge = {
           contactType: data.contactType!,
           contactLookupHash: data.contactLookupHash!,
@@ -138,11 +142,7 @@ function createMemoryHarness() {
       },
     },
     user: {
-      create: async ({
-        data,
-      }: {
-        data: { organizerCapable?: boolean };
-      }) => {
+      create: async ({ data }: { data: { organizerCapable?: boolean } }) => {
         const row = {
           id: randomUUID(),
           organizerCapable: Boolean(data.organizerCapable),

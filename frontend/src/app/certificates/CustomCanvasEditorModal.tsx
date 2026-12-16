@@ -147,8 +147,7 @@ export function CustomCanvasEditorModal({
   const pageWidthPt = isPortrait ? 595.28 : 841.89;
   const stageAspect = isPortrait ? "595.28 / 841.89" : "841.89 / 595.28";
 
-  const titleText =
-    customization.title?.trim() || "Certificate of Achievement";
+  const titleText = customization.title?.trim() || "Certificate of Achievement";
   const subtitleText =
     customization.subtitle?.trim() || "THIS IS TO CERTIFY THAT";
   const eventDate = eventStartAt
@@ -163,8 +162,7 @@ export function CustomCanvasEditorModal({
   const issuerText = customization.issuer?.trim() || "Event Command Center";
   const signatoryName =
     customization.signatory_name?.trim() || "Event Organizer";
-  const signatoryRole =
-    customization.signatory_role?.trim() || "Program Chair";
+  const signatoryRole = customization.signatory_role?.trim() || "Program Chair";
 
   const hasDistinctLongest = Boolean(
     longestRecipientName && longestRecipientName !== sampleRecipientName,

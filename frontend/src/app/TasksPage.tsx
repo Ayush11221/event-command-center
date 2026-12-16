@@ -437,7 +437,10 @@ function TaskWorkspace({
                     : "Tasks assigned to you for this event will appear here."}
                 </p>
                 {staff && (
-                  <div className="tasks-empty-workflow-strip" aria-hidden="true">
+                  <div
+                    className="tasks-empty-workflow-strip"
+                    aria-hidden="true"
+                  >
                     <span>1. Assign to volunteer</span>
                     <span className="tasks-workflow-arrow">→</span>
                     <span>2. Volunteer marks in progress</span>

@@ -57,7 +57,10 @@
   border: 1px solid transparent;
   text-decoration: none;
   line-height: 1;
-  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    color 0.14s ease;
 }
 
 .v3-btn-sm {
@@ -251,7 +254,8 @@ a.ops-scanner-cta:hover {
   margin-top: 14px !important;
 }
 
-.profile-form label:not(.checkbox-field):not(.checkbox-card):not(.checkbox-option) {
+.profile-form
+  label:not(.checkbox-field):not(.checkbox-card):not(.checkbox-option) {
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -498,7 +502,11 @@ a.ops-scanner-cta:hover {
 .v3-event-secondary-link:hover {
   color: var(--text);
   background: transparent !important;
-  border-bottom-color: color-mix(in srgb, var(--text) 32%, transparent) !important;
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--text) 32%,
+    transparent
+  ) !important;
 }
 
 .v3-event-tab.is-active,
@@ -529,7 +537,11 @@ a.ops-scanner-cta:hover {
 .catalog-filter-tabs button:hover {
   color: var(--text) !important;
   background: transparent !important;
-  border-bottom-color: color-mix(in srgb, var(--text) 32%, transparent) !important;
+  border-bottom-color: color-mix(
+    in srgb,
+    var(--text) 32%,
+    transparent
+  ) !important;
 }
 
 :root[data-look="studio"] .entry-nav a[aria-current="page"],
@@ -543,14 +555,26 @@ a.ops-scanner-cta:hover {
 }
 
 /* Clean monochrome hover & underline for inline text links without overriding buttons or nav tabs */
-main a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not([class*="link-create"]):not([class*="cta"]):not(.v3-event-tab):not(.v3-event-secondary-link):not(.v3-mobile-section-cell):not(.brand):not(.task-queue-link) {
+main
+  a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not(
+    [class*="link-create"]
+  ):not([class*="cta"]):not(.v3-event-tab):not(.v3-event-secondary-link):not(
+    .v3-mobile-section-cell
+  ):not(.brand):not(.task-queue-link) {
   text-decoration: none;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
-  transition: color 140ms ease, opacity 140ms ease;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease;
 }
 
-main a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not([class*="link-create"]):not([class*="cta"]):not(.v3-event-tab):not(.v3-event-secondary-link):not(.v3-mobile-section-cell):not(.brand):not(.task-queue-link):hover {
+main
+  a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not(
+    [class*="link-create"]
+  ):not([class*="cta"]):not(.v3-event-tab):not(.v3-event-secondary-link):not(
+    .v3-mobile-section-cell
+  ):not(.brand):not(.task-queue-link):hover {
   color: var(--text);
   text-decoration: underline;
   text-decoration-color: color-mix(in srgb, var(--text) 55%, transparent);
@@ -580,7 +604,9 @@ main a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not([clas
   background: transparent !important;
   border-radius: 0 !important;
   text-decoration: none !important;
-  transition: color 140ms ease, opacity 140ms ease;
+  transition:
+    color 140ms ease,
+    opacity 140ms ease;
 }
 
 .text-button:hover:not(:disabled) {
@@ -1605,7 +1631,9 @@ button.cert-swatch {
   border-color: color-mix(in srgb, var(--success) 32%, transparent) !important;
 }
 
-:root[data-theme="dark"] .cert-event-picker-badges .cert-status-pill.is-eligible {
+:root[data-theme="dark"]
+  .cert-event-picker-badges
+  .cert-status-pill.is-eligible {
   color: #4ade80 !important;
   background: rgba(34, 197, 94, 0.14) !important;
   border-color: rgba(34, 197, 94, 0.3) !important;
@@ -1792,7 +1820,6 @@ button.cert-swatch {
     flex: 1 1 0;
   }
 }
-
 
 /* --------------------------------------------------------------------------
    8. Certificate Studio: Custom Template Upload, Visual Canvas Editor,
@@ -2731,7 +2758,6 @@ main.cert-page {
     justify-content: center;
   }
 }
-
 
 /* --------------------------------------------------------------------------
    9. Team & Gates: Unverified Callout & Inline OTP Verification Modal

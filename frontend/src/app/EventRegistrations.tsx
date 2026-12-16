@@ -159,10 +159,7 @@ export function EventRegistrations({
           <span className="sr-only" onClick={focusLookup}>
             Registration lookup by ID
           </span>
-          <label
-            htmlFor="managed-registration-reference"
-            className="sr-only"
-          >
+          <label htmlFor="managed-registration-reference" className="sr-only">
             Registration reference
           </label>
           <div className="reg-search-input-wrap">
@@ -243,10 +240,7 @@ export function EventRegistrations({
                   </span>
                 </td>
                 <td data-label="Registered at">
-                  {formatEventTime(
-                    registration.created_at,
-                    detail.time_zone,
-                  )}
+                  {formatEventTime(registration.created_at, detail.time_zone)}
                 </td>
                 <td data-label="Cancellation">
                   {registration.cancelled_at
@@ -261,8 +255,8 @@ export function EventRegistrations({
               <tr className="reg-empty-row">
                 <td colSpan={4}>
                   Enter a participant registration ID above to inspect pass
-                  status, registration time, and cancellation state. No
-                  attendee directory is stored or listed for organizer lookup.
+                  status, registration time, and cancellation state. No attendee
+                  directory is stored or listed for organizer lookup.
                 </td>
               </tr>
             )}

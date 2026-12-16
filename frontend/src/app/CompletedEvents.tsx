@@ -59,7 +59,9 @@ export function CompletedEvents({
     >
       <div className="completed-archive-head">
         <div>
-          <span className="team-kicker">COMPLETED EVENTS ARCHIVE (WORKSPACE LIST)</span>
+          <span className="team-kicker">
+            COMPLETED EVENTS ARCHIVE (WORKSPACE LIST)
+          </span>
           <h2>Event completed</h2>
           <p>
             Past events and their records. Remove hides an event from this
@@ -68,7 +70,11 @@ export function CompletedEvents({
           </p>
         </div>
       </div>
-      <AutoFadeNotice message={message} tone="info" onClear={() => setMessage("")} />
+      <AutoFadeNotice
+        message={message}
+        tone="info"
+        onClear={() => setMessage("")}
+      />
       {visible.length === 0 ? (
         <p className="field-help">No completed events in this list.</p>
       ) : (

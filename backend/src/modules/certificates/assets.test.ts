@@ -218,7 +218,11 @@ describe("deleteStudioAsset", () => {
   it("rejects deletion with 409 ASSET_IN_USE when referenced by a certificate, work item, or batch", async () => {
     vi.mocked(accessMod.staffScope).mockResolvedValue({ event: {} as never });
 
-    for (const refTarget of ["certificate", "certificateIssueWork", "certificateBatch"] as const) {
+    for (const refTarget of [
+      "certificate",
+      "certificateIssueWork",
+      "certificateBatch",
+    ] as const) {
       const deleteMock = vi.fn();
       const tx = {
         certificateStudioAsset: {
@@ -230,13 +234,25 @@ describe("deleteStudioAsset", () => {
           delete: deleteMock,
         },
         certificate: {
-          findFirst: vi.fn().mockResolvedValue(refTarget === "certificate" ? { id: "ref-1" } : null),
+          findFirst: vi
+            .fn()
+            .mockResolvedValue(
+              refTarget === "certificate" ? { id: "ref-1" } : null,
+            ),
         },
         certificateIssueWork: {
-          findFirst: vi.fn().mockResolvedValue(refTarget === "certificateIssueWork" ? { id: "ref-2" } : null),
+          findFirst: vi
+            .fn()
+            .mockResolvedValue(
+              refTarget === "certificateIssueWork" ? { id: "ref-2" } : null,
+            ),
         },
         certificateBatch: {
-          findFirst: vi.fn().mockResolvedValue(refTarget === "certificateBatch" ? { id: "ref-3" } : null),
+          findFirst: vi
+            .fn()
+            .mockResolvedValue(
+              refTarget === "certificateBatch" ? { id: "ref-3" } : null,
+            ),
         },
       };
 

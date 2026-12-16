@@ -91,7 +91,15 @@ function PersonDetailSection({
   person: AuditPersonSummary;
 }) {
   const rows: [string, string][] = [
-    ["Name", person.name ?? (person.kind === "GUEST" ? "Verified guest" : person.kind === "SYSTEM" ? "System" : "Not provided")],
+    [
+      "Name",
+      person.name ??
+        (person.kind === "GUEST"
+          ? "Verified guest"
+          : person.kind === "SYSTEM"
+            ? "System"
+            : "Not provided"),
+    ],
   ];
   if (person.email) rows.push(["Email", person.email]);
   if (person.phone) rows.push(["Phone", person.phone]);
@@ -213,7 +221,8 @@ function AuditView({
   const explicitActionFilter = queryParams.get("action") ?? "";
   const effectiveShowAll =
     showAllRecords ||
-    (explicitActionFilter.length > 0 && isNoisyReadAction(explicitActionFilter));
+    (explicitActionFilter.length > 0 &&
+      isNoisyReadAction(explicitActionFilter));
 
   const visibleItems = data
     ? effectiveShowAll
@@ -300,7 +309,10 @@ function AuditView({
                 value="VOLUNTEER_TASK_STATUS_CHANGED"
                 label="Task progress updated"
               />
-              <option value="REGISTRATION_CREATED" label="Attendee registered" />
+              <option
+                value="REGISTRATION_CREATED"
+                label="Attendee registered"
+              />
               <option value="STAFF_GRANTED" label="Staff role assigned" />
               <option value="EVENT_TRANSITIONED" label="Event status changed" />
               <option value="CERTIFICATE_ISSUED" label="Certificate issued" />

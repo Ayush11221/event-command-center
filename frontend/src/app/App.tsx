@@ -137,8 +137,7 @@ function ManagementEntry({
     | { state: "authenticated"; actor: ActorState; expired?: boolean }
   >({ state: "checking" });
   const signedIn = session.state === "authenticated" && !session.expired;
-  const onboarding =
-    signedIn && session.actor.display_name === null;
+  const onboarding = signedIn && session.actor.display_name === null;
   const canManage =
     signedIn &&
     !onboarding &&

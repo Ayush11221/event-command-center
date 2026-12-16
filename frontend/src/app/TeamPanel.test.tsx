@@ -401,19 +401,29 @@ describe("event Team & Staff", () => {
     );
 
     // Invalid code keeps modal open with clear inline error
-    fireEvent.change(within(dialog).getByLabelText("6-digit verification code"), {
-      target: { value: "000000" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Verify code" }));
+    fireEvent.change(
+      within(dialog).getByLabelText("6-digit verification code"),
+      {
+        target: { value: "000000" },
+      },
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Verify code" }),
+    );
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
       /Invalid or expired code/i,
     );
 
     // Valid code verifies email, closes popup, and marks account ready to add
-    fireEvent.change(within(dialog).getByLabelText("6-digit verification code"), {
-      target: { value: "123456" },
-    });
-    fireEvent.click(within(dialog).getByRole("button", { name: "Verify code" }));
+    fireEvent.change(
+      within(dialog).getByLabelText("6-digit verification code"),
+      {
+        target: { value: "123456" },
+      },
+    );
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Verify code" }),
+    );
     await screen.findByText(/Verified account ready for role assignment/);
     expect(
       screen.queryByRole("dialog", { name: "Verify team member email" }),

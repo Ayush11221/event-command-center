@@ -62,7 +62,9 @@ function CheckInProgressRail({
             {stage === "gate" ? <Check size={12} strokeWidth={2.75} /> : "1"}
           </span>
           <div>
-            <strong>{stage === "gate" ? "Seat reserved" : "Reserve seat"}</strong>
+            <strong>
+              {stage === "gate" ? "Seat reserved" : "Reserve seat"}
+            </strong>
             <small>
               {stepOneNote ??
                 (stage === "gate"
@@ -1099,10 +1101,7 @@ export function RegistrationPanel({
               ) : (
                 <div className="entry-pass-qr-stage">
                   <div className="entry-pass-locked-frame">
-                    <span
-                      className="entry-pass-locked-icon"
-                      aria-hidden="true"
-                    >
+                    <span className="entry-pass-locked-icon" aria-hidden="true">
                       <QrCode size={28} />
                     </span>
                     <strong>

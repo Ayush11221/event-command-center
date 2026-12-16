@@ -129,7 +129,10 @@ export function CommandPalette({
                 onMouseMove={() => setActive(index)}
                 onClick={() => choose(command)}
               >
-                <command.Icon aria-hidden className="size-4 palette-item-icon" />
+                <command.Icon
+                  aria-hidden
+                  className="size-4 palette-item-icon"
+                />
                 <div className="palette-item-copy">
                   <span className="palette-item-label">{command.label}</span>
                   {command.description && (

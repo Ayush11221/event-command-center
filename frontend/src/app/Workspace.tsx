@@ -87,8 +87,7 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
     Boolean(initialDeepEventId),
   );
   const [createOpen, setCreateOpen] = useState(false);
-  const [section, setSection] =
-    useState<WorkspaceSection>(validInitialSection);
+  const [section, setSection] = useState<WorkspaceSection>(validInitialSection);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
   const [accessError, setAccessError] = useState("");
@@ -401,11 +400,7 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
   }
   const showWorkspaceHomeHeader = !(detailOpen && selected);
   const selectedStatusTone:
-    | "live"
-    | "published"
-    | "draft"
-    | "completed"
-    | "cancelled" =
+    "live" | "published" | "draft" | "completed" | "cancelled" =
     selected?.state === "LIVE"
       ? "live"
       : selected?.state === "PUBLISHED"
@@ -470,9 +465,7 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
             subtitle={`${selected.relationship === "owned" ? "Organizer" : "Event Admin"}`}
             statusLabel={humanLabel(selected.state)}
             statusTone={selectedStatusTone}
-            activeTab={
-              section === "gates" ? "team" : section
-            }
+            activeTab={section === "gates" ? "team" : section}
             onSelectWorkspaceTab={(tab) => {
               setSection(tab);
               setDetailVisited(true);
@@ -514,7 +507,10 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
                   <span>Create event</span>
                 </a>
               )}
-              <div className="workspace-header-util-row" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+              <div
+                className="workspace-header-util-row"
+                style={{ display: "flex", gap: "8px", alignItems: "center" }}
+              >
                 {workspace.phase === "ready" && commands.length > 0 && (
                   <button
                     className="v3-btn v3-btn-md v3-btn-outline palette-trigger"
@@ -903,7 +899,10 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
                                           ? "Continue setup"
                                           : "Open event"}
                                       </span>
-                                      <ArrowRight aria-hidden="true" size={14} />
+                                      <ArrowRight
+                                        aria-hidden="true"
+                                        size={14}
+                                      />
                                     </button>
                                   </div>
                                 </li>

@@ -149,7 +149,9 @@ describe("authenticated Event workspace", () => {
       render(
         <Workspace initialActor={adminActor} onSessionExpired={vi.fn()} />,
       );
-      fireEvent.click(await screen.findByRole("button", { name: /Owned draft/ }));
+      fireEvent.click(
+        await screen.findByRole("button", { name: /Owned draft/ }),
+      );
       expect(
         await screen.findByRole("link", { name: "Live Ops" }),
       ).toHaveAttribute("href", "/operations/one");

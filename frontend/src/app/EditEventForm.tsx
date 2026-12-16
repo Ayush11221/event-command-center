@@ -80,8 +80,8 @@ const groups = [
     fields: [["checkout_enabled", "Enable check-out", "checkbox"]],
   },
 ] as const;
-  const leftGroups = new Set<string>(["Basic details", "Schedule"]);
-  const rightGroups = new Set<string>(["Registration", "Access", "Operations"]);
+const leftGroups = new Set<string>(["Basic details", "Schedule"]);
+const rightGroups = new Set<string>(["Registration", "Access", "Operations"]);
 const labels = Object.fromEntries(
   groups.flatMap((group) =>
     group.fields.map(([field, label]) => [field, label]),

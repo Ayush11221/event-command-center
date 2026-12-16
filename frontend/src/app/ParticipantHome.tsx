@@ -79,7 +79,9 @@ export function ParticipantHome({
       <div className="participant-home-grid">
         <div className="participant-main-col">
           <p className="eyebrow">
-            {displayName ? `SIGNED IN · ${displayName.toUpperCase()}` : "SIGNED IN"}
+            {displayName
+              ? `SIGNED IN · ${displayName.toUpperCase()}`
+              : "SIGNED IN"}
           </p>
           <h1>
             Find your next <Accent>event</Accent>
@@ -137,8 +139,9 @@ export function ParticipantHome({
               <div className="participant-help-copy">
                 <strong>View my registration &amp; entry QR</strong>
                 <p>
-                  Open your event page and choose View my registration to display
-                  your signed QR pass, or open a saved registration link.
+                  Open your event page and choose View my registration to
+                  display your signed QR pass, or open a saved registration
+                  link.
                 </p>
               </div>
               <a className="secondary-button-link" href="/events">
@@ -158,7 +161,8 @@ export function ParticipantHome({
               <h2 id="organizer-upgrade-heading">Host your own event</h2>
               <p>
                 Enable organizer studio on this account to draft events, issue
-                digital QR passes, configure entry gates, and manage staff roles.
+                digital QR passes, configure entry gates, and manage staff
+                roles.
               </p>
               <button
                 type="button"

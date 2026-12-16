@@ -682,10 +682,16 @@ export function CertificatesPage({
       }));
     } catch (error) {
       if (error instanceof Error && error.message === "MULTI_PAGE_PDF") {
-        notify("Custom PDF templates must be single-page documents.", "critical");
+        notify(
+          "Custom PDF templates must be single-page documents.",
+          "critical",
+        );
       } else if (error instanceof Error && error.message === "PDF_TOO_LARGE") {
         notify("PDF backgrounds must be 10 MB or smaller.", "critical");
-      } else if (error instanceof Error && error.message === "UNSUPPORTED_FILE") {
+      } else if (
+        error instanceof Error &&
+        error.message === "UNSUPPORTED_FILE"
+      ) {
         notify("Upload a PNG, JPEG, or single-page PDF file.", "critical");
       } else {
         handleFailure(error);
@@ -1143,7 +1149,6 @@ export function CertificatesPage({
                       organizerName={
                         customization.signatory_name?.trim() || organizerName
                       }
-                      onChangeReplyTo={setReplyToOrganizer}
                       onOpenComposer={() => setEmailModalOpen(true)}
                     />
                   )}

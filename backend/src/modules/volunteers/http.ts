@@ -13,10 +13,7 @@ import {
 } from "../events/command-safety.js";
 import { invalid } from "../events/scoped-cursor.js";
 import { eventResults } from "../event-results/service.js";
-import {
-  getAuditEventDetails,
-  searchAudit,
-} from "../audit-search/service.js";
+import { getAuditEventDetails, searchAudit } from "../audit-search/service.js";
 import { VolunteerTasks } from "./service.js";
 export function volunteerRouter(deps: AuthDependencies) {
   const router = Router(),

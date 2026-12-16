@@ -152,9 +152,15 @@ export function GatePanel({
     const url = `${window.location.origin}/scanner`;
     try {
       await navigator.clipboard?.writeText(url);
-      pushToast({ message: `${gateTitle} scanner link copied.`, tone: "success" });
+      pushToast({
+        message: `${gateTitle} scanner link copied.`,
+        tone: "success",
+      });
     } catch {
-      pushToast({ message: `Open ${url} for ${gateTitle} check-in.`, tone: "info" });
+      pushToast({
+        message: `Open ${url} for ${gateTitle} check-in.`,
+        tone: "info",
+      });
     }
   }
   return (
@@ -214,7 +220,9 @@ export function GatePanel({
                               </p>
                             ))
                           ) : (
-                            <p className="gate-staff-empty">No staff assigned</p>
+                            <p className="gate-staff-empty">
+                              No staff assigned
+                            </p>
                           )
                         ) : (
                           <p className="gate-staff-empty">

@@ -116,7 +116,8 @@ export function OccupancyPage({ eventId }: { eventId: string }) {
     const byGate: Record<string, { security: number; volunteer: number }> = {};
     for (const row of staffAssignments ?? []) {
       if (!row.gateId) continue;
-      if (!byGate[row.gateId]) byGate[row.gateId] = { security: 0, volunteer: 0 };
+      if (!byGate[row.gateId])
+        byGate[row.gateId] = { security: 0, volunteer: 0 };
       if (row.role === "GATE_SECURITY") byGate[row.gateId].security += 1;
       else if (row.role === "VOLUNTEER") byGate[row.gateId].volunteer += 1;
     }
@@ -356,7 +357,10 @@ export function OccupancyPage({ eventId }: { eventId: string }) {
               />
             </div>
 
-            <aside className="ops-gates-col" aria-label="Configured entry gates">
+            <aside
+              className="ops-gates-col"
+              aria-label="Configured entry gates"
+            >
               <div className="ops-section-head">
                 <span className="ops-section-eyebrow">Active gates</span>
               </div>
@@ -396,7 +400,9 @@ export function OccupancyPage({ eventId }: { eventId: string }) {
                           <span className="ops-gate-name">
                             {gateLabel(sortedGates, gate.gate_id)}
                           </span>
-                          <span className="ops-gate-sub">{assignedSummary}</span>
+                          <span className="ops-gate-sub">
+                            {assignedSummary}
+                          </span>
                         </div>
                         <div className="ops-gate-meta">
                           <span className="ops-gate-status">
@@ -440,10 +446,7 @@ export function OccupancyPage({ eventId }: { eventId: string }) {
                 {formatEventTime(state.snapshot.calculated_at, timeZone)}.{" "}
                 Attendance last changed:{" "}
                 {state.snapshot.last_attendance_at
-                  ? formatEventTime(
-                      state.snapshot.last_attendance_at,
-                      timeZone,
-                    )
+                  ? formatEventTime(state.snapshot.last_attendance_at, timeZone)
                   : "No accepted check-ins recorded"}
                 .
               </p>

@@ -411,12 +411,19 @@ export class OtpService {
     actorUserId: string,
     correlationId: string,
   ): Promise<
-    | { status: "already_verified"; account: { user_id: string; email: string } }
+    | {
+        status: "already_verified";
+        account: { user_id: string; email: string };
+      }
     | { status: "pending"; deliver: OtpDelivery }
   > {
     let contact: Contact;
     try {
-      contact = normalizeContact(ContactType.EMAIL, rawEmail, this.config.contactKey);
+      contact = normalizeContact(
+        ContactType.EMAIL,
+        rawEmail,
+        this.config.contactKey,
+      );
     } catch {
       throw new ApiError(400, "VALIDATION", "Enter a valid email");
     }
@@ -428,7 +435,8 @@ export class OtpService {
     );
     const id = randomUUID();
     const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
-    let alreadyVerifiedAccount: { user_id: string; email: string } | null = null;
+    let alreadyVerifiedAccount: { user_id: string; email: string } | null =
+      null;
     let coolingDown = false;
 
     try {
@@ -591,11 +599,19 @@ export class OtpService {
     correlationId: string,
   ): Promise<{ user_id: string; email: string }> {
     if (!/^\d{6}$/.test(code)) {
-      throw new ApiError(400, "VALIDATION", "Enter the 6-digit verification code");
+      throw new ApiError(
+        400,
+        "VALIDATION",
+        "Enter the 6-digit verification code",
+      );
     }
     let contact: Contact;
     try {
-      contact = normalizeContact(ContactType.EMAIL, rawEmail, this.config.contactKey);
+      contact = normalizeContact(
+        ContactType.EMAIL,
+        rawEmail,
+        this.config.contactKey,
+      );
     } catch {
       throw new ApiError(400, "VALIDATION", "Enter a valid email");
     }

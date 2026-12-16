@@ -71,7 +71,10 @@ export function PublicPolicy({
   }
   if (compact)
     return (
-      <section className="public-policy is-compact" aria-label="Registration policy">
+      <section
+        className="public-policy is-compact"
+        aria-label="Registration policy"
+      >
         <div className="policy-summary-line">
           <p className="policy-label">
             <span className="policy-compact-note">Registration policy: </span>
@@ -88,7 +91,9 @@ export function PublicPolicy({
               ))}
             </ul>
           ) : (
-            <p className="policy-compact-note">No policy closure reasons apply.</p>
+            <p className="policy-compact-note">
+              No policy closure reasons apply.
+            </p>
           )}
         </div>
       </section>
