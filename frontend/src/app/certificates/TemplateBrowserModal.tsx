@@ -43,7 +43,7 @@ function TemplateMiniFrame({ template }: { template: StudioTemplate }) {
             flexDirection: "column",
             alignItems: "center",
             gap: "6px",
-            color: "var(--muted)",
+            color: "var(--text-muted)",
             fontSize: "0.72rem",
             fontWeight: 600,
           }}
@@ -61,7 +61,9 @@ function TemplateMiniFrame({ template }: { template: StudioTemplate }) {
       <div
         style={{
           width: "100%",
+          maxWidth: "164px",
           height: "100%",
+          boxSizing: "border-box",
           border: `1.5px solid ${accent}`,
           borderRadius: "3px",
           padding: "8px",
