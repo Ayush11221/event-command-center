@@ -1,6 +1,15 @@
+import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { AutoFadeNotice } from "../components/common/ToastRegion";
-import type { ManagementDetail } from "../services/events";
+import {
+  AutoFadeNotice,
+  pushToast,
+} from "../components/common/ToastRegion";
+import {
+  createGate,
+  EventApiError,
+  getEventDetail,
+  type ManagementDetail,
+} from "../services/events";
 import { ProofError } from "../services/proof";
 import {
   grantStaff,
@@ -19,6 +28,7 @@ import { gateLabel } from "./gate-label";
 interface Props {
   detail: ManagementDetail;
   csrf: string;
+  onCurrent?: (detail: ManagementDetail) => void;
   onSessionExpired: () => void;
   onScopeLost: () => void;
   onLoaded?: (data: StaffList) => void;
@@ -34,6 +44,7 @@ interface Operation {
 export function TeamPanel({
   detail,
   csrf,
+  onCurrent,
   onSessionExpired,
   onScopeLost,
   onLoaded,
@@ -42,6 +53,7 @@ export function TeamPanel({
   const [data, setData] = useState<StaffList | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [creatingGate, setCreatingGate] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [email, setEmail] = useState("");
   const [account, setAccount] = useState<StaffAccount | null>(null);
@@ -297,106 +309,303 @@ export function TeamPanel({
       stage: editing ? "revoke" : "grant",
     });
   }
+  const canCreateGate =
+    !!onCurrent &&
+    !!csrf &&
+    detail.permitted_actions.includes("CREATE_GATE") &&
+    (detail.state === "DRAFT" || detail.state === "PUBLISHED");
+  async function handleCreateGate() {
+    if (!canCreateGate || creatingGate || busy) return;
+    const signal = begin();
+    if (!signal) return;
+    setCreatingGate(true);
+    try {
+      await createGate(
+        eventId,
+        detail.revision,
+        csrf,
+        crypto.randomUUID(),
+        signal,
+      );
+      const updated = await getEventDetail(eventId, signal);
+      if (signal.aborted) return;
+      onCurrent(updated);
+      setFeedback("Gate created. Current detail refreshed.");
+      pushToast({ message: "Entry gate created.", tone: "success" });
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error instanceof EventApiError && error.status === 401)
+        onSessionExpired();
+      else if (
+        error instanceof EventApiError &&
+        [403, 404].includes(error.status)
+      )
+        onScopeLost();
+      else if (!expired(error))
+        setFeedback(
+          "Could not create entry gate cleanly. Reload event details and try again.",
+        );
+    } finally {
+      if (!signal.aborted) setCreatingGate(false);
+      finish(signal);
+    }
+  }
+  async function copyScannerUrl(gateTitle: string) {
+    const url = `${window.location.origin}/scanner`;
+    try {
+      await navigator.clipboard?.writeText(url);
+      pushToast({ message: `${gateTitle} scanner link copied.`, tone: "success" });
+    } catch {
+      pushToast({ message: `Open ${url} for ${gateTitle} check-in.`, tone: "info" });
+    }
+  }
+  const sortedGates = [...gates].sort((a, b) =>
+    a.gate_id.localeCompare(b.gate_id),
+  );
   return (
     <section
       className="team-panel"
       aria-labelledby="team-heading"
       aria-busy={busy}
     >
-      <div className="page-heading">
-        <h3 id="team-heading">Team &amp; Staff</h3>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={busy}
-          onClick={() => void refresh()}
-        >
-          Refresh team list
-        </button>
-      </div>
+      <h3 id="team-heading" className="sr-only">
+        Team &amp; Staff
+      </h3>
       <div className="team-workspace-grid">
-        <div className="team-list-col">
-          <p>
-            Add existing verified accounts to this event. Staff access is
-            checked by the server.
-          </p>
-          {data && !data.allowed_roles.includes("EVENT_ADMIN") && (
-            <p>
-              Event Admins can manage Gate / Security and Volunteers. Only the
-              Organizer can manage Event Admin assignments.
+        <div className="team-gates-col">
+          <div className="team-gates-header">
+            <div>
+              <h4>Entry gates ({sortedGates.length})</h4>
+              <p className="team-gates-lead">
+                Create physical check-in lanes and assign gate security or
+                volunteers.
+              </p>
+            </div>
+            {canCreateGate && (
+              <button
+                type="button"
+                className="gate-create-btn"
+                disabled={creatingGate || busy || !!pending}
+                onClick={() => void handleCreateGate()}
+              >
+                <Plus aria-hidden="true" className="size-4" />
+                {creatingGate ? "Creating…" : "Create gate"}
+              </button>
+            )}
+          </div>
+          {sortedGates.length > 0 ? (
+            <ul className="gate-list team-gates-list">
+              {sortedGates.map((gate) => {
+                const title = gateLabel(gates, gate.gate_id);
+                const gateStaff =
+                  data?.assignments.filter(
+                    (row) => row.gateId === gate.gate_id,
+                  ) ?? [];
+                return (
+                  <li key={gate.gate_id} className="gate-card">
+                    <div className="gate-card-row">
+                      <div className="gate-card-main">
+                        <strong>
+                          {title} · {detail.public_location || "Entry lane"}
+                        </strong>
+                        <p className="gate-staff-summary">
+                          {gateStaff.length
+                            ? gateStaff
+                                .map(
+                                  (row) =>
+                                    `${row.email ?? "Verified account"} (${staffRoleLabels[row.role]})`,
+                                )
+                                .join(", ")
+                            : "Assign a Volunteer or Gate / Security member →"}
+                        </p>
+                      </div>
+                      <div className="gate-card-side">
+                        <span
+                          className={`gate-status-dot ${gateStaff.length ? "is-ready" : "is-idle"}`}
+                        >
+                          {gateStaff.length
+                            ? "Ready · Entry & Exit"
+                            : "No staff assigned yet"}
+                        </span>
+                        <div className="gate-row-links">
+                          <button
+                            type="button"
+                            className="text-button"
+                            onClick={() => void copyScannerUrl(title)}
+                          >
+                            Copy scanner link
+                          </button>
+                          <a className="gate-open-link" href="/scanner">
+                            Open scanner →
+                          </a>
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="gate-empty-note">
+              No entry gates configured yet. Add a gate before assigning Gate /
+              Security staff.
             </p>
           )}
-          {loading && <p role="status">Loading team assignments…</p>}
+          <p className="gate-info-note">
+            <span className="gate-info-dot" aria-hidden="true" />
+            Additional gates can be added while Draft or Published; each gate
+            gets a dedicated scanner URL.
+          </p>
+        </div>
+
+        <div className="team-main-col">
+          <div className="team-assign-card">
+            <div className="team-assign-card-header">
+              <h4>
+                {editing
+                  ? "Change team assignment"
+                  : "Assign role to team member"}
+              </h4>
+              <span className="team-kicker">TEAM &amp; STAFF</span>
+            </div>
+            {!editing && (
+              <form
+                className="team-form team-lookup-form"
+                onSubmit={(event) => void lookup(event)}
+              >
+                <label htmlFor="staff-email">Verified email</label>
+                <div className="team-lookup-row">
+                  <input
+                    id="staff-email"
+                    type="email"
+                    placeholder="colleague@college.edu"
+                    required
+                    maxLength={254}
+                    autoComplete="off"
+                    value={email}
+                    disabled={disabled}
+                    onChange={(event) => {
+                      setEmail(event.target.value);
+                      setAccount(null);
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="secondary-button"
+                    disabled={disabled || !email.trim()}
+                  >
+                    Find verified account
+                  </button>
+                </div>
+                {!account && (
+                  <p className="team-assign-hint">
+                    {data && !data.allowed_roles.includes("EVENT_ADMIN")
+                      ? "Event Admins can manage Gate / Security and Volunteers. Only the Organizer can manage Event Admin assignments."
+                      : "Enter a verified account email above and click Find verified account, then grant their role below."}
+                  </p>
+                )}
+              </form>
+            )}
+            {(data || account) && (
+              <form className="team-form" onSubmit={save}>
+                {editing && account ? (
+                  <>
+                    <div className="team-verified-chip">
+                      <strong>{account.email}</strong>
+                      <span>Verified account</span>
+                    </div>
+                    <p className="team-assign-hint">
+                      Changing the role or gate removes the previous assignment
+                      before adding its replacement. Existing volunteer tasks do
+                      not transfer to a new role assignment.
+                    </p>
+                  </>
+                ) : account ? (
+                  <p className="team-verified-status">
+                    ✓ Verified account ready for role assignment
+                  </p>
+                ) : null}
+                <div className="team-role-gate-row">
+                  <div className="team-field">
+                    <label htmlFor="staff-role">Role</label>
+                    <select
+                      id="staff-role"
+                      value={role}
+                      disabled={disabled}
+                      onChange={(event) =>
+                        setRole(event.target.value as StaffRole)
+                      }
+                    >
+                      {data?.allowed_roles.map((value) => (
+                        <option key={value} value={value}>
+                          {staffRoleLabels[value]}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {role === "GATE_SECURITY" ? (
+                    <div className="team-field">
+                      <label htmlFor="staff-gate">Gate</label>
+                      <select
+                        id="staff-gate"
+                        value={gateId}
+                        required
+                        disabled={disabled}
+                        onChange={(event) => setGateId(event.target.value)}
+                      >
+                        <option value="">Choose a gate</option>
+                        {sortedGates.map((gate) => (
+                          <option key={gate.gate_id} value={gate.gate_id}>
+                            {gateLabel(gates, gate.gate_id)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  ) : (
+                    <div className="team-field">
+                      <span className="team-field-label">Gate scope</span>
+                      <div className="team-static-scope">All gates</div>
+                    </div>
+                  )}
+                  <div className="team-assign-actions">
+                    <button
+                      type="submit"
+                      disabled={disabled || !valid || !!unchanged}
+                    >
+                      {editing ? "Save assignment change" : "Add team member"}
+                    </button>
+                    {(editing || account) && (
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        disabled={busy || !!pending}
+                        onClick={resetForm}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {role === "GATE_SECURITY" && !gates.length && (
+                  <p className="team-assign-hint">
+                    Create an event gate above before assigning Gate / Security
+                    staff.
+                  </p>
+                )}
+              </form>
+            )}
+          </div>
+
           <AutoFadeNotice
             message={feedback}
             tone="info"
             className="notice"
             onClear={() => setFeedback("")}
           />
-          {data &&
-            (data.assignments.length ? (
-              <ul className="team-list">
-                {data.assignments.map((row) => (
-                  <li key={row.id}>
-                    <div
-                      className="person-row"
-                      data-initial={(row.email ?? "V")
-                        .slice(0, 1)
-                        .toUpperCase()}
-                    >
-                      <strong>{row.email ?? "Verified account"}</strong>
-                      <p>Role: {staffRoleLabels[row.role]}</p>
-                      {row.gateId && (
-                        <p>Gate: {gateLabel(gates, row.gateId)}</p>
-                      )}
-                      <span className="status-badge">
-                        {pending
-                          ? "Last confirmed assignment"
-                          : "Active assignment"}
-                      </span>
-                    </div>
-                    {data.allowed_roles.includes(row.role) && (
-                      <div className="team-actions">
-                        <button
-                          aria-label={`Change assignment for ${row.email ?? "verified account"}`}
-                          type="button"
-                          className="secondary-button"
-                          disabled={disabled}
-                          onClick={() => {
-                            setEditing(row);
-                            setAccount({
-                              user_id: row.userId,
-                              email: row.email ?? "Verified account",
-                            });
-                            setRole(row.role);
-                            setGateId(row.gateId ?? "");
-                            setFeedback("");
-                          }}
-                        >
-                          Change assignment
-                        </button>
-                        <button
-                          aria-label={`Remove assignment for ${row.email ?? "verified account"}`}
-                          type="button"
-                          className="secondary-button"
-                          disabled={disabled}
-                          onClick={() => {
-                            setRemoving(row);
-                          }}
-                        >
-                          Remove assignment
-                        </button>
-                      </div>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>No team members assigned yet. Add a verified account below.</p>
-            ))}
+
           {removing && !pending && (
             <div
-              className="notice"
+              className="notice team-confirm-remove"
               role="group"
               aria-label="Confirm assignment removal"
             >
@@ -431,6 +640,7 @@ export function TeamPanel({
               </button>
             </div>
           )}
+
           {pending?.ready && (
             <button
               type="button"
@@ -440,110 +650,98 @@ export function TeamPanel({
               Continue assignment change
             </button>
           )}
-        </div>
-        <div className="team-assign-card">
-          <h4>{editing ? "Change team assignment" : "Add team member"}</h4>
-          {!editing && (
-            <form
-              className="team-form"
-              onSubmit={(event) => void lookup(event)}
-            >
-              <label htmlFor="staff-email">Verified email</label>
-              <div className="team-lookup-row">
-                <input
-                  id="staff-email"
-                  type="email"
-                  placeholder="colleague@college.edu"
-                  required
-                  maxLength={254}
-                  autoComplete="off"
-                  value={email}
-                  disabled={disabled}
-                  onChange={(event) => {
-                    setEmail(event.target.value);
-                    setAccount(null);
-                  }}
-                />
-                <button
-                  type="submit"
-                  className="secondary-button"
-                  disabled={disabled || !email.trim()}
-                >
-                  Find verified account
-                </button>
-              </div>
-            </form>
-          )}
-          {account && (
-            <form className="team-form" onSubmit={save}>
-              <p>
-                <strong>{account.email}</strong>
-              </p>
-              {editing && (
-                <p>
-                  Changing the role or gate removes the previous assignment
-                  before adding its replacement. Existing volunteer tasks do not
-                  transfer to a new role assignment.
-                </p>
-              )}
-              <label htmlFor="staff-role">Role</label>
-              <select
-                id="staff-role"
-                value={role}
-                disabled={disabled}
-                onChange={(event) => setRole(event.target.value as StaffRole)}
-              >
-                {data?.allowed_roles.map((value) => (
-                  <option key={value} value={value}>
-                    {staffRoleLabels[value]}
-                  </option>
-                ))}
-              </select>
-              {role === "GATE_SECURITY" && (
-                <>
-                  <label htmlFor="staff-gate">Gate</label>
-                  <select
-                    id="staff-gate"
-                    value={gateId}
-                    required
-                    disabled={disabled}
-                    onChange={(event) => setGateId(event.target.value)}
-                  >
-                    <option value="">Choose a configured gate</option>
-                    {[...gates]
-                      .sort((a, b) => a.gate_id.localeCompare(b.gate_id))
-                      .map((gate) => (
-                        <option key={gate.gate_id} value={gate.gate_id}>
-                          {gateLabel(gates, gate.gate_id)}
-                        </option>
-                      ))}
-                  </select>
-                  {!gates.length && (
-                    <p>
-                      Create an event gate above before assigning Gate /
-                      Security staff.
-                    </p>
-                  )}
-                </>
-              )}
-              <div className="team-assign-actions">
-                <button
-                  type="submit"
-                  disabled={disabled || !valid || !!unchanged}
-                >
-                  {editing ? "Save assignment change" : "Add team member"}
-                </button>
+
+          <div className="team-assignments-section">
+            <div className="team-assignments-header">
+              <span className="team-kicker">
+                ACTIVE ASSIGNMENTS ({data?.assignments.length ?? 0})
+              </span>
+              <div className="team-assignments-meta">
+                <span className="team-roles-legend">
+                  Event Admin · Gate / Security · Volunteer
+                </span>
                 <button
                   type="button"
-                  className="secondary-button"
-                  disabled={busy || !!pending}
-                  onClick={resetForm}
+                  className="text-button team-refresh-btn"
+                  disabled={busy}
+                  onClick={() => void refresh()}
                 >
-                  Cancel
+                  Refresh team list
                 </button>
               </div>
-            </form>
-          )}
+            </div>
+            {loading && <p role="status">Loading team assignments…</p>}
+            {data &&
+              (data.assignments.length ? (
+                <ul className="team-list">
+                  {data.assignments.map((row) => (
+                    <li key={row.id} className="team-assignment-row">
+                      <div className="team-member-identity">
+                        <strong>{row.email ?? "Verified account"}</strong>
+                      </div>
+                      <div className="team-member-role">
+                        <span
+                          className={`team-role-dot role-${row.role.toLowerCase()}`}
+                        >
+                          Role: {staffRoleLabels[row.role]}
+                        </span>
+                        {pending && (
+                          <span className="status-badge">
+                            Last confirmed assignment
+                          </span>
+                        )}
+                      </div>
+                      <div className="team-member-gate">
+                        <span>
+                          {row.gateId
+                            ? `Gate: ${gateLabel(gates, row.gateId)}`
+                            : "All gates"}
+                        </span>
+                      </div>
+                      {data.allowed_roles.includes(row.role) ? (
+                        <div className="team-actions">
+                          <button
+                            aria-label={`Change assignment for ${row.email ?? "verified account"}`}
+                            type="button"
+                            className="text-button"
+                            disabled={disabled}
+                            onClick={() => {
+                              setEditing(row);
+                              setAccount({
+                                user_id: row.userId,
+                                email: row.email ?? "Verified account",
+                              });
+                              setRole(row.role);
+                              setGateId(row.gateId ?? "");
+                              setFeedback("");
+                            }}
+                          >
+                            Change
+                          </button>
+                          <button
+                            aria-label={`Remove assignment for ${row.email ?? "verified account"}`}
+                            type="button"
+                            className="text-button team-revoke-btn"
+                            disabled={disabled}
+                            onClick={() => {
+                              setRemoving(row);
+                            }}
+                          >
+                            Remove
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="team-actions" />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="team-empty-note">
+                  No team members assigned yet. Add a verified account above.
+                </p>
+              ))}
+          </div>
         </div>
       </div>
     </section>

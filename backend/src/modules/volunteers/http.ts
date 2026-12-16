@@ -13,7 +13,10 @@ import {
 } from "../events/command-safety.js";
 import { invalid } from "../events/scoped-cursor.js";
 import { eventResults } from "../event-results/service.js";
-import { searchAudit } from "../audit-search/service.js";
+import {
+  getAuditEventDetails,
+  searchAudit,
+} from "../audit-search/service.js";
 import { VolunteerTasks } from "./service.js";
 export function volunteerRouter(deps: AuthDependencies) {
   const router = Router(),
@@ -156,6 +159,21 @@ export function volunteerRouter(deps: AuthDependencies) {
           req.query,
           res.locals.correlationId as string,
         )),
+        correlation_id: res.locals.correlationId,
+      });
+    }),
+  );
+  router.get(
+    "/events/:eventId/audit-events/:auditId/details",
+    run(async (req, res, actor, eventId) => {
+      if (Object.keys(req.query).length) invalid("query");
+      res.json({
+        detail: await getAuditEventDetails(
+          deps,
+          actor,
+          eventId,
+          String(req.params.auditId ?? ""),
+        ),
         correlation_id: res.locals.correlationId,
       });
     }),

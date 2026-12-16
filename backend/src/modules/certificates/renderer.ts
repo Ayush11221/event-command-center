@@ -25,13 +25,13 @@ export const renderPdf: Renderer = async (input) => {
           eval: true,
           workerData: { module, input },
           resourceLimits: {
-            maxOldGenerationSizeMb: 64,
-            maxYoungGenerationSizeMb: 16,
+            maxOldGenerationSizeMb: 96,
+            maxYoungGenerationSizeMb: 24,
             stackSizeMb: 4,
           },
         },
       );
-      const timer = setTimeout(() => reject(unavailable()), 2000);
+      const timer = setTimeout(() => reject(unavailable()), 4000);
       worker.once(
         "message",
         (message: {

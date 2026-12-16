@@ -119,7 +119,9 @@ afterEach(() => {
 describe("versioned operations reconciliation", () => {
   it("stores initial REST revision and confirms after subscription", async () => {
     await open();
-    expect(screen.getByText(/Version: 2/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Event occupancy" }),
+    ).toHaveAttribute("data-revision", "2");
     expect(sockets[0].emit).toHaveBeenCalledWith(
       "operations.subscribe",
       { event_id: "event" },
@@ -136,7 +138,11 @@ describe("versioned operations reconciliation", () => {
     act(() =>
       sockets[0].handlers["occupancy.updated"]({ ...update(3), occupied: 999 }),
     );
-    await screen.findByText(/Version: 3/);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Event occupancy" }),
+      ).toHaveAttribute("data-revision", "3"),
+    );
     expect(getOperations).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("999")).not.toBeInTheDocument();
   });
@@ -152,7 +158,11 @@ describe("versioned operations reconciliation", () => {
     expect(screen.getByText(/Updating latest information/)).toBeVisible();
     expect(screen.queryByText(/^Live —/)).not.toBeInTheDocument();
     await act(async () => resolve({ ...snapshot, revision: 5, occupied: 5 }));
-    await screen.findByText(/Version: 5/);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Event occupancy" }),
+      ).toHaveAttribute("data-revision", "5"),
+    );
   });
   it("ignores duplicate, stale, out-of-order and wrong-event messages", async () => {
     await open();
@@ -162,7 +172,9 @@ describe("versioned operations reconciliation", () => {
       sockets[0].handlers["occupancy.updated"](update(5, "other"));
     });
     expect(getOperations).not.toHaveBeenCalled();
-    expect(screen.getByText(/Version: 2/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Event occupancy" }),
+    ).toHaveAttribute("data-revision", "2");
   });
   it("never regresses after a late REST response and retries the required revision", async () => {
     await open();
@@ -171,9 +183,14 @@ describe("versioned operations reconciliation", () => {
       .mockResolvedValue({ ...snapshot, revision: 5 });
     act(() => sockets[0].handlers["occupancy.updated"](update(5)));
     await screen.findByText(/awaiting authoritative revision/);
-    expect(screen.getByText(/Version: 2/)).toBeInTheDocument();
+    expect(
+      screen.getByRole("region", { name: "Event occupancy" }),
+    ).toHaveAttribute("data-revision", "2");
     await waitFor(
-      () => expect(screen.getByText(/Version: 5/)).toBeInTheDocument(),
+      () =>
+        expect(
+          screen.getByRole("region", { name: "Event occupancy" }),
+        ).toHaveAttribute("data-revision", "5"),
       {
         timeout: 2500,
       },
@@ -188,7 +205,11 @@ describe("versioned operations reconciliation", () => {
     expect(screen.getByText(/Live connection unavailable/)).toBeVisible();
     vi.mocked(getOperations).mockResolvedValue({ ...snapshot, revision: 4 });
     act(() => sockets[0].connect());
-    await screen.findByText(/Version: 4/);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Event occupancy" }),
+      ).toHaveAttribute("data-revision", "4"),
+    );
     expect(getOperations).toHaveBeenCalledTimes(1);
   });
   it("removes old subscription and aborts old-event reads on context change", async () => {
@@ -267,7 +288,11 @@ describe("versioned operations reconciliation", () => {
     });
     expect(screen.getByText(/Updating latest information/)).toBeVisible();
     await act(async () => resolve({ ...snapshot, revision: 4 }));
-    await screen.findByText(/Version: 4/);
+    await waitFor(() =>
+      expect(
+        screen.getByRole("region", { name: "Event occupancy" }),
+      ).toHaveAttribute("data-revision", "4"),
+    );
     expect(getOperations).toHaveBeenCalledTimes(1);
   });
   it("does not poll hidden operations but still reconciles a foreground revision gap", async () => {

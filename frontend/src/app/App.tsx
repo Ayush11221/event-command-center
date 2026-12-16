@@ -119,10 +119,16 @@ function RouteFallback() {
   );
 }
 
+interface ManagementNavState {
+  signedIn: boolean;
+  canManage: boolean;
+  onboarding: boolean;
+}
+
 function ManagementEntry({
-  onSignedInChange,
+  onNavStateChange,
 }: {
-  onSignedInChange?: (signedIn: boolean) => void;
+  onNavStateChange?: (state: ManagementNavState) => void;
 }) {
   const [session, setSession] = useState<
     | { state: "checking" }
@@ -131,7 +137,16 @@ function ManagementEntry({
     | { state: "authenticated"; actor: ActorState; expired?: boolean }
   >({ state: "checking" });
   const signedIn = session.state === "authenticated" && !session.expired;
-  useEffect(() => onSignedInChange?.(signedIn), [signedIn, onSignedInChange]);
+  const onboarding =
+    signedIn && session.actor.display_name === null;
+  const canManage =
+    signedIn &&
+    !onboarding &&
+    (session.actor.organizer_capable || session.actor.assignments.length > 0);
+  useEffect(
+    () => onNavStateChange?.({ signedIn, canManage, onboarding }),
+    [signedIn, canManage, onboarding, onNavStateChange],
+  );
 
   const expire = useCallback(() => {
     setSession((current) =>
@@ -241,6 +256,7 @@ function ManagementEntry({
             ) : (
               <ParticipantHome
                 csrfToken={session.actor.csrf_token}
+                displayName={session.actor.display_name}
                 onUpgraded={(actor) =>
                   setSession({ state: "authenticated", actor })
                 }
@@ -306,6 +322,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
   const path = window.location.pathname;
   const scanner = /^\/scanner\/?$/.test(path);
   const operations = path.match(/^\/operations\/([^/]+)\/?$/)?.[1];
+  const certificatesIndex = /^\/certificates\/?$/i.test(path);
   const certificates = path.match(/^\/certificates\/([0-9a-f-]+)\/?$/i)?.[1];
   const taskEvent = path.match(/^\/tasks\/([0-9a-f-]+)\/?$/i)?.[1];
   const resultEvent = path.match(/^\/results\/([0-9a-f-]+)\/?$/i)?.[1];
@@ -316,6 +333,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
   const staffRoute = !!(
     operations ||
     certificates ||
+    certificatesIndex ||
     taskEvent ||
     resultEvent ||
     auditEvent
@@ -353,13 +371,18 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
       /* Malformed IDs receive the same public unavailable response. */
     }
   }
-  const [managementSignedIn, setManagementSignedIn] = useState(false);
+  const [managementNav, setManagementNav] = useState<ManagementNavState>({
+    signedIn: false,
+    canManage: false,
+    onboarding: false,
+  });
   const managementRoute = !(
     taskEvent ||
     resultEvent ||
     auditEvent ||
     volunteerRoute ||
     certificates ||
+    certificatesIndex ||
     operations ||
     scanner ||
     registration ||
@@ -367,10 +390,13 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
     catalog ||
     eventId
   );
-  // Signed-out visitors on the workspace see only the sign-in screen.
-  const showHeader = !managementRoute || managementSignedIn;
+  // Signed-out visitors and first-time onboarding screens render their own focused entry chrome.
+  const showHeader =
+    !managementRoute || (managementNav.signedIn && !managementNav.onboarding);
+  const isParticipantHome =
+    managementRoute && managementNav.signedIn && !managementNav.canManage;
   useEffect(() => {
-    document.title = `${taskEvent ? "Volunteer tasks" : resultEvent ? "Results" : auditEvent ? "Activity" : volunteerRoute ? "My tasks" : certificates ? "Certificates" : operations ? "Live Operations" : scanner ? "Gate scanner" : registration ? "Registration recovery" : privatePage ? "Private event detail" : catalog ? "Public events" : eventId ? "Public event detail" : "Event workspace"} · Event Command Center`;
+    document.title = `${taskEvent ? "Volunteer tasks" : resultEvent ? "Results" : auditEvent ? "Activity" : volunteerRoute ? "My tasks" : certificates || certificatesIndex ? "Certificates" : operations ? "Live Operations" : scanner ? "Gate scanner" : registration ? "Registration recovery" : privatePage ? "Private event detail" : catalog ? "Public events" : eventId ? "Public event detail" : "Event workspace"} · Event Command Center`;
   }, [
     catalog,
     eventId,
@@ -379,6 +405,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
     scanner,
     operations,
     certificates,
+    certificatesIndex,
     taskEvent,
     resultEvent,
     auditEvent,
@@ -410,17 +437,34 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
               <span>Event Command Center</span>
             </div>
             <nav className="entry-nav" aria-label="Primary navigation">
-              <a
-                href="/events"
-                aria-current={catalog || detail ? "page" : undefined}
-              >
-                Public events
-              </a>
-              {volunteerRoute ? (
-                <a href="/volunteer">My tasks</a>
+              {isParticipantHome ? (
+                <>
+                  <a href="/" aria-current="page">
+                    Home
+                  </a>
+                  <a href="/events">Public events</a>
+                </>
               ) : (
                 <>
-                  <a href="/">Event workspace</a>
+                  <a
+                    href="/events"
+                    aria-current={catalog || detail ? "page" : undefined}
+                  >
+                    Public events
+                  </a>
+                  <a
+                    href="/"
+                    aria-current={
+                      managementRoute || staffRoute ? "page" : undefined
+                    }
+                  >
+                    Event workspace
+                  </a>
+                  {volunteerRoute && (
+                    <a href="/volunteer" aria-current="page">
+                      My tasks
+                    </a>
+                  )}
                   {(scanner || (staffRoute && canScan)) && (
                     <a
                       href="/scanner"
@@ -457,8 +501,11 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
             ) : (
               <VolunteerEntry />
             )
-          ) : certificates ? (
-            <CertificatesPage key={certificates} eventId={certificates} />
+          ) : certificates || certificatesIndex ? (
+            <CertificatesPage
+              key={certificates ?? "studio"}
+              eventId={certificates}
+            />
           ) : operations ? (
             <OccupancyPage key={operations} eventId={operations} />
           ) : scanner ? (
@@ -475,7 +522,7 @@ export function App({ privateEntry }: { privateEntry?: PrivateEntry } = {}) {
           ) : eventId ? (
             <PublicEventDetail key={eventId} eventId={eventId} />
           ) : (
-            <ManagementEntry onSignedInChange={setManagementSignedIn} />
+            <ManagementEntry onNavStateChange={setManagementNav} />
           )}
         </Suspense>
       </div>

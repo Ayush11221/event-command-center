@@ -149,8 +149,9 @@ describe("authenticated Event workspace", () => {
       render(
         <Workspace initialActor={adminActor} onSessionExpired={vi.fn()} />,
       );
+      fireEvent.click(await screen.findByRole("button", { name: /Owned draft/ }));
       expect(
-        await screen.findByRole("link", { name: "Live Operations" }),
+        await screen.findByRole("link", { name: "Live Ops" }),
       ).toHaveAttribute("href", "/operations/one");
     },
   );
@@ -210,7 +211,7 @@ describe("authenticated Event workspace", () => {
     expect(
       await screen.findByRole("heading", { name: "My events" }),
     ).toBeVisible();
-    expect(screen.getByRole("button", { name: "Create event" })).toBeVisible();
+    expect(screen.getByRole("link", { name: "Create event" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Refresh workspace" }));
     expect(
       await screen.findByRole("heading", { name: "My events" }),
@@ -253,7 +254,7 @@ describe("authenticated Event workspace", () => {
     expect(
       screen.queryByRole("button", { name: "Create event" }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(screen.getByRole("button", { name: /Owned draft/ }));
     expect(
       await screen.findByRole("heading", { name: "Owned draft" }),
     ).toBeVisible();
@@ -263,8 +264,8 @@ describe("authenticated Event workspace", () => {
         name: /publish|cancel|live|capacity|certificate/i,
       }),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "Gates" }));
-    expect(screen.getByRole("button", { name: "Create gate" })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: "Team & Gates" }));
+    expect(screen.getByRole("button", { name: /Create gate/i })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Overview" }));
     fireEvent.click(screen.getByRole("button", { name: "Edit event" }));
     expect(screen.getByRole("form", { name: "Edit event" })).toBeVisible();
@@ -272,7 +273,7 @@ describe("authenticated Event workspace", () => {
     expect(
       screen.queryByLabelText("Close registration manually"),
     ).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: "My events" }));
+    fireEvent.click(screen.getByRole("button", { name: "All events" }));
     expect(
       await screen.findByRole("heading", { name: "Assigned events" }),
     ).toBeVisible();
@@ -326,7 +327,7 @@ describe("authenticated Event workspace", () => {
     expect(
       await screen.findByRole("heading", { name: "Assigned events" }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Overview" }));
+    fireEvent.click(screen.getByRole("button", { name: /Owned draft/ }));
     expect(
       await screen.findByRole("heading", { name: "No event context" }),
     ).toBeVisible();

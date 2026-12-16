@@ -1,11 +1,11 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowRight, BarChart3 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ReviewEntry } from "./ReviewEntry";
+import { EventContextShell } from "../components/layout/EventContextShell";
 import { gateLabel } from "./gate-label";
 import { humanLabel } from "./event-presentation";
 import { formatEventTime } from "../services/event-time";
 import { useEventInformation } from "./useEventInformation";
-import { EventInformation } from "./EventInformation";
 import {
   reviewRequest,
   reviewMessage,
@@ -28,9 +28,17 @@ const limitations: Record<string, string> = {
   DELIVERY_STATE_NOT_RECORDED:
     "Some certificates have no recorded delivery state.",
 };
+const deliveryHelp: Record<string, string> = {
+  SENT: "Accepted by outbound mail relay for delivery",
+  PENDING: "Awaiting batch worker confirmation",
+  SENDING: "Submission currently in flight",
+  UNKNOWN: "Held for reconciliation without duplicate send",
+  FAILED: "Submission rejected; review recipient status",
+  NOT_REQUIRED: "Attendee had not requested or finalized certificate",
+};
 export function ResultsPage({ eventId }: { eventId: string }) {
   return (
-    <ReviewEntry title="Results">
+    <ReviewEntry title="Event results summary" hideHero>
       {(_actor, fail) => <ResultsView eventId={eventId} fail={fail} />}
     </ReviewEntry>
   );
@@ -73,116 +81,214 @@ function ResultsView({
       window.removeEventListener("pagehide", clear);
     };
   }, [eventId, attempt]);
+  const notCompletedYet = /after the event is completed/i.test(message);
   return (
-    <>
-      <a href="/" className="back-link">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to event workspace
-      </a>
-      <EventInformation information={information} />
-      <button
-        className="secondary-button"
-        onClick={() => setAttempt((a) => a + 1)}
-      >
-        Refresh results
-      </button>
-      {message && <p role="alert">{message}</p>}
+    <div className="results-page-wrap">
+      <EventContextShell
+        eventId={eventId}
+        eventName={information.detail?.name ?? "Event"}
+        title="Event results summary"
+        subtitle="Verified attendance turnout, per-gate throughput, certificate totals, and provenance disclosures."
+        statusLabel={
+          data
+            ? "Completed"
+            : information.detail
+              ? humanLabel(information.detail.state)
+              : undefined
+        }
+        statusTone={
+          data
+            ? "completed"
+            : information.detail?.state === "LIVE"
+              ? "live"
+              : information.detail?.state === "PUBLISHED"
+                ? "published"
+                : "draft"
+        }
+        activeTab="results"
+        onRefresh={() => setAttempt((a) => a + 1)}
+        refreshLabel="Refresh results"
+      />
+      {message && notCompletedYet ? (
+        <section className="v3-state-card" aria-label="Results unavailable yet">
+          <div className="v3-state-icon" aria-hidden="true">
+            <BarChart3 size={20} />
+          </div>
+          <h2>Results unlock after completion</h2>
+          <p role="status">{message}</p>
+          <div className="v3-state-actions">
+            <a
+              href={`/?event=${encodeURIComponent(eventId)}&section=overview`}
+              className="v3-btn v3-btn-md v3-btn-primary"
+            >
+              <span>Go to Event Overview</span>
+              <ArrowRight aria-hidden="true" size={14} />
+            </a>
+          </div>
+        </section>
+      ) : message ? (
+        <p role="alert" className="notice critical">
+          {message}
+        </p>
+      ) : null}
       {!data && !message && <p role="status">Loading results…</p>}
       {data && (
         <>
-          <p>
+          <p className="results-asof-note">
             As of{" "}
             {formatEventTime(data.as_of, information.detail?.time_zone ?? null)}
             . Certificate and delivery states may continue to change.
           </p>
-          <dl className="review-metrics">
-            {Object.entries({
-              "Total registrations": data.total_registrations,
-              "Cancelled registrations": data.cancelled_registrations,
-              "Accepted check-ins": data.accepted_check_ins,
-              "Attendance percentage":
-                data.attendance_rate_percentage === null
-                  ? "Unavailable"
-                  : `${data.attendance_rate_percentage}%`,
-              "Eligible certificates": data.certificate_eligible_count,
-              "Issued certificates": data.certificate_issued_count,
-              "Revoked certificates": data.certificate_revoked_count,
-            }).map(([label, value]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
+          <dl className="review-metrics results-kpi-strip">
+            <div>
+              <dt>Total registrations</dt>
+              <dd>
+                <strong>{data.total_registrations}</strong>
+                <span className="results-kpi-sub">
+                  {data.cancelled_registrations} cancelled excluded
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Accepted check-ins</dt>
+              <dd>
+                <strong>{data.accepted_check_ins}</strong>
+                <span className="results-kpi-sub">Unique gate passes</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Attendance percentage</dt>
+              <dd>
+                <strong>
+                  {data.attendance_rate_percentage === null
+                    ? "Unavailable"
+                    : `${data.attendance_rate_percentage}%`}
+                </strong>
+                <span className="results-kpi-sub">
+                  {data.accepted_check_ins} / {data.total_registrations}{" "}
+                  registered
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Eligible certificates</dt>
+              <dd>
+                <strong>{data.certificate_eligible_count}</strong>
+                <span className="results-kpi-sub">Verified check-ins</span>
+              </dd>
+            </div>
+            <div>
+              <dt>Issued certificates</dt>
+              <dd>
+                <strong>{data.certificate_issued_count}</strong>
+                <span className="results-kpi-sub">
+                  {data.certificate_revoked_count} revoked
+                </span>
+              </dd>
+            </div>
           </dl>
-          <p>
-            Registration counts include retained rows; attendance percentage
-            uses the current registered population.
-          </p>
-          <h2>Gate check-ins</h2>
+
           <div className="results-panels-grid">
-            <section className="results-gate-card">
-              <p className="eyebrow">GATE CHECK-INS BY ENTRY LANE</p>
-              {data.gate_check_ins.length ? (
-                <ul className="tally-list results-gate-bars">
-                  {data.gate_check_ins.map((g) => {
-                    const max = Math.max(
-                      1,
-                      ...data.gate_check_ins.map((x) => x.accepted_check_ins),
-                    );
-                    const widthPct = Math.round(
-                      (g.accepted_check_ins / max) * 100,
-                    );
-                    return (
-                      <li key={g.gate_id} className="results-gate-row">
-                        <div className="results-gate-label">
-                          <span>
-                            {gateLabel(
-                              information.detail?.gates ?? data.gate_check_ins,
-                              g.gate_id,
-                            )}
-                            : {g.accepted_check_ins}
-                          </span>
-                        </div>
-                        <div className="results-bar-track" aria-hidden="true">
-                          <div
-                            className="results-bar-fill"
-                            style={{ width: `${widthPct}%` }}
-                          />
-                        </div>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <p>No configured gates.</p>
-              )}
-            </section>
-            <section className="results-delivery-card">
-              <h2>Certificate email submissions</h2>
-              <dl className="review-metrics">
-                {Object.entries(data.certificate_delivery_counts).map(
-                  ([state, count]) => (
-                    <div key={state}>
-                      <dt>{humanLabel(state)}</dt>
-                      <dd>{count}</dd>
-                    </div>
-                  ),
+            <div className="results-left-col">
+              <section className="results-gate-card">
+                <h2 className="eyebrow results-col-title">
+                  Gate check-ins by entry lane
+                </h2>
+                {data.gate_check_ins.length ? (
+                  <ul className="tally-list results-gate-bars">
+                    {data.gate_check_ins.map((g) => {
+                      const max = Math.max(
+                        1,
+                        ...data.gate_check_ins.map((x) => x.accepted_check_ins),
+                      );
+                      const widthPct = Math.round(
+                        (g.accepted_check_ins / max) * 100,
+                      );
+                      return (
+                        <li key={g.gate_id} className="results-gate-row">
+                          <div className="results-gate-label">
+                            <span>
+                              {gateLabel(
+                                information.detail?.gates ?? data.gate_check_ins,
+                                g.gate_id,
+                              )}
+                            </span>
+                            <strong>{g.accepted_check_ins} check-ins</strong>
+                          </div>
+                          <div className="results-bar-track" aria-hidden="true">
+                            <div
+                              className="results-bar-fill"
+                              style={{ width: `${widthPct}%` }}
+                            />
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <p className="field-help">No configured gates.</p>
                 )}
-              </dl>
-              <p>
-                SENT means accepted for submission, not confirmed recipient
-                receipt. UNKNOWN is held for reconciliation.
-              </p>
-            </section>
+              </section>
+
+              <section className="results-provenance-box">
+                <h2 className="eyebrow results-col-title">
+                  Data limitations &amp; provenance
+                </h2>
+                <ul className="results-limitations-list">
+                  <li>
+                    Registration counts include retained rows; attendance
+                    percentage uses the current registered population.
+                  </li>
+                  {data.data_limitations.map((code) => (
+                    <li key={code}>{limitations[code] ?? code}</li>
+                  ))}
+                </ul>
+              </section>
+            </div>
+
+            <div className="results-right-col">
+              <h2 className="eyebrow results-col-title">
+                Certificate email submissions
+              </h2>
+              <section
+                className="results-delivery-card"
+                aria-label="Certificate email submissions"
+              >
+                <dl className="results-delivery-rows">
+                  {Object.entries(data.certificate_delivery_counts).map(
+                    ([state, count]) => (
+                      <div key={state} className="results-delivery-row">
+                        <dt>
+                          <span className={`results-dot is-${state.toLowerCase()}`}>
+                            {humanLabel(state)}
+                          </span>
+                          <span className="results-delivery-sub">
+                            {deliveryHelp[state] ??
+                              "Delivery state recorded by outbound mail relay."}
+                          </span>
+                        </dt>
+                        <dd>{count}</dd>
+                      </div>
+                    ),
+                  )}
+                </dl>
+              </section>
+              <div className="results-delivery-footer">
+                <p>
+                  SENT means accepted for submission, not confirmed recipient
+                  receipt. Need full per-action accountability?
+                </p>
+                <a
+                  className="gate-open-link"
+                  href={`/audit/${encodeURIComponent(eventId)}`}
+                >
+                  Open Activity &amp; Audit log →
+                </a>
+              </div>
+            </div>
           </div>
-          <h2>Data limitations</h2>
-          <ul className="results-limitations-list">
-            {data.data_limitations.map((code) => (
-              <li key={code}>{limitations[code] ?? code}</li>
-            ))}
-          </ul>
         </>
       )}
-    </>
+    </div>
   );
 }

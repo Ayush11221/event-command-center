@@ -11,6 +11,8 @@ import { CornerDownLeft, Search } from "lucide-react";
 export interface Command {
   id: string;
   label: string;
+  description?: string;
+  hint?: string;
   group: string;
   Icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   run: () => void;
@@ -38,7 +40,9 @@ export function CommandPalette({
     const q = query.trim().toLowerCase();
     return q
       ? commands.filter((c) =>
-          `${c.label} ${c.group}`.toLowerCase().includes(q),
+          `${c.label} ${c.description ?? ""} ${c.group}`
+            .toLowerCase()
+            .includes(q),
         )
       : commands;
   }, [commands, query]);
@@ -125,13 +129,22 @@ export function CommandPalette({
                 onMouseMove={() => setActive(index)}
                 onClick={() => choose(command)}
               >
-                <command.Icon aria-hidden className="size-4" />
-                <span>{command.label}</span>
+                <command.Icon aria-hidden className="size-4 palette-item-icon" />
+                <div className="palette-item-copy">
+                  <span className="palette-item-label">{command.label}</span>
+                  {command.description && (
+                    <span className="palette-item-desc">
+                      {command.description}
+                    </span>
+                  )}
+                </div>
+                {command.hint && (
+                  <span className="palette-item-hint">{command.hint}</span>
+                )}
                 {index === active && (
-                  <CornerDownLeft
-                    aria-hidden
-                    className="palette-enter size-4"
-                  />
+                  <span className="palette-item-open" aria-hidden>
+                    <CornerDownLeft className="palette-enter size-4" />
+                  </span>
                 )}
               </div>
             </li>

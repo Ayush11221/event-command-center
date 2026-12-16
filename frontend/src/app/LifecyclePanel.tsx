@@ -256,10 +256,6 @@ export function LifecyclePanel({
         Available places are checked in Registrations. Registration closes when
         the event becomes live.
       </p>
-      <p className="freshness">
-        Registration information confirmed{" "}
-        {formatEventTime(detail.availability.as_of, detail.time_zone)}.
-      </p>
       {feedback && (
         <p
           id="lifecycle-feedback"
@@ -274,7 +270,7 @@ export function LifecyclePanel({
         !refreshRequired &&
         (selected ? (
           <form
-            className={`confirm-panel${selected.target === "CANCELLED" ? " is-danger" : ""}`}
+            className={`confirm-panel${selected.target === "CANCELLED" ? " is-danger" : selected.target === "LIVE" ? " is-warning" : ""}`}
             aria-labelledby="lifecycle-confirmation-heading"
             onSubmit={(event) => {
               event.preventDefault();
@@ -310,6 +306,20 @@ export function LifecyclePanel({
                 ? "Confirm cancellation. This event cannot be reopened."
                 : `Confirm: ${selected.label}.`}
             </h4>
+            {selected.target === "LIVE" && (
+              <p className="confirm-panel-warning-note" role="note">
+                <strong>
+                  Warning: Starting live event permanently closes new
+                  registrations.
+                </strong>{" "}
+                Participants cannot register once the event is live, and the
+                event cannot return to Published. Only confirm after attendees
+                have registered
+                {typeof registeredCount === "number"
+                  ? ` (currently ${registeredCount} confirmed ${registeredCount === 1 ? "registration" : "registrations"}).`
+                  : "."}
+              </p>
+            )}
             {selected.target === "CANCELLED" && (
               <label className="field">
                 Cancellation reason

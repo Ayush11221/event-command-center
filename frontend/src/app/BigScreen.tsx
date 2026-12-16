@@ -102,11 +102,18 @@ export function BigScreen({
           </p>
           <h2>{snapshot.event_name}</h2>
         </div>
-        <p className="bigscreen-clock">{clock(now, timeZone, true)}</p>
-        <button type="button" className="bigscreen-exit" onClick={onClose}>
-          <Minimize2 aria-hidden="true" className="size-4" />
-          Exit big screen
-        </button>
+        <div className="bigscreen-header-right">
+          <div className="bigscreen-clock-group">
+            <p className="bigscreen-clock">{clock(now, timeZone, true)}</p>
+            <p className="bigscreen-clock-sub">
+              Confirmed {clock(Date.parse(snapshot.as_of), timeZone, true)}
+            </p>
+          </div>
+          <button type="button" className="bigscreen-exit" onClick={onClose}>
+            <Minimize2 aria-hidden="true" className="size-4" />
+            Exit big screen
+          </button>
+        </div>
       </header>
       <div className="bigscreen-grid">
         <section
@@ -120,8 +127,8 @@ export function BigScreen({
             </p>
             <p className="bigscreen-sub">
               {snapshot.capacity !== null
-                ? `of ${snapshot.capacity} registration limit · ${pct}%`
-                : "Registration limit not configured"}
+                ? `people inside right now (of ${snapshot.capacity} capacity · ${pct}%)`
+                : "people inside right now (no registration limit)"}
             </p>
           </div>
           <CapacityMeter
@@ -153,11 +160,19 @@ export function BigScreen({
               <dt>ACTIVE GATES</dt>
               <dd>
                 {gates.length} {gates.length === 1 ? "gate" : "gates"}
+                <span className="bigscreen-fact-sub">Configured lanes</span>
               </dd>
             </div>
             <div>
               <dt>UTILIZATION</dt>
-              <dd>{pct}%</dd>
+              <dd>
+                {pct}%
+                <span className="bigscreen-fact-sub">
+                  {snapshot.capacity !== null
+                    ? `of ${snapshot.capacity} capacity`
+                    : "No limit set"}
+                </span>
+              </dd>
             </div>
             <div>
               <dt>LAST CHECK-IN</dt>
@@ -165,6 +180,7 @@ export function BigScreen({
                 {snapshot.last_attendance_at
                   ? clock(Date.parse(snapshot.last_attendance_at), timeZone)
                   : "None yet"}
+                <span className="bigscreen-fact-sub">{connectionLabel}</span>
               </dd>
             </div>
           </dl>
@@ -182,7 +198,7 @@ export function BigScreen({
                 <li key={gate.gate_id}>
                   <div>
                     <strong>{gateLabel(gates, gate.gate_id)}</strong>
-                    <span className="bigscreen-sub">
+                    <span className="bigscreen-row-meta">
                       Authoritative gate lane
                     </span>
                   </div>
@@ -207,9 +223,12 @@ export function BigScreen({
             className="bigscreen-card bigscreen-forecast"
             aria-label="Advisory forecast"
           >
-            <p className="bigscreen-label">
-              Crowd outlook {forecastStale && "· stale"}
-            </p>
+            <div className="bigscreen-card-head">
+              <p className="bigscreen-label">
+                Crowd outlook {forecastStale && "· stale"}
+              </p>
+              <span className="bigscreen-sub">Advisory only</span>
+            </div>
             <SyntheticForecastNotice />
             {points.length ? (
               points.map((point) => {
@@ -276,16 +295,19 @@ export function BigScreen({
           className="bigscreen-card bigscreen-ticker"
           aria-label="Observed changes"
         >
-          <p className="bigscreen-label">Observed on this screen</p>
+          <div className="bigscreen-card-head">
+            <p className="bigscreen-label">Observed on this screen</p>
+            <span className="bigscreen-sub">Auto-updating</span>
+          </div>
           {changes.length ? (
             <ul>
               {changes.map((change) => (
                 <li key={change.at}>
                   <time>{clock(change.at, timeZone, true)}</time>
+                  <span>{change.occupied} inside</span>
                   <strong className={change.delta > 0 ? "up" : "down"}>
                     {change.delta > 0 ? `+${change.delta}` : change.delta}
                   </strong>
-                  <span>{change.occupied} inside</span>
                 </li>
               ))}
             </ul>

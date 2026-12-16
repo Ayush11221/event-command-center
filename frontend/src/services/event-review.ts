@@ -57,6 +57,29 @@ export interface AuditList {
   items: AuditRecord[];
   next_cursor: string | null;
 }
+export interface AuditPersonSummary {
+  role_label?: string;
+  kind: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  organization: string | null;
+  affiliation_id: string | null;
+}
+export interface AuditEventDetail {
+  id: string;
+  event_id: string;
+  action: string;
+  outcome: string;
+  target_type: string;
+  occurred_at: string;
+  actor: AuditPersonSummary;
+  subject_person: AuditPersonSummary | null;
+  details: { label: string; value: string }[];
+}
+export interface AuditEventDetailResponse {
+  detail: AuditEventDetail;
+}
 export interface Command {
   method: "POST" | "PATCH";
   body: Record<string, unknown>;

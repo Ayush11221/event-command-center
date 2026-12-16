@@ -226,6 +226,13 @@ These resolve items previously marked TBD in sections 3, 7, 8 and 14.
 - **Destructive actions:** cancel event / cancel registration use an outline-danger trigger and an inline danger confirmation panel (no modal), preserving focus order and existing confirmation copy.
 - **Certificates:** batch progress shows two separate segmented bars, Issuance and Email delivery, so certificate issue state is never conflated with delivery state.
 
+## 17. Certificate Studio architecture & accessibility rules (Slice 13)
+
+- **Zero link/ID pasting & mobile-compact pickers:** Organizers pick Completed/Live events via a grouped dropdown, select checked-in attendees from a searchable/filterable roster table (`Ready`, `Issued`, `Delivery failed`, `All`), and switch layouts or Google Fonts through dedicated searchable modal pickers (`TemplateBrowserModal`, `FontBrowserModal`) so narrow mobile screens stay compact and every font specimen card renders at full unclipped height (`>= 84px`).
+- **Curated self-hosted typography:** Browser specimens lazy-load curated open-source `.woff2` fonts via `IntersectionObserver` and `new FontFace()` (`document.fonts.add()`), avoiding inline `<style>` tags and preserving `'self'` CSP. Interactive keyboard navigation (`Escape`, backdrop dismiss, focus return) and reduced-motion rules apply inside the pickers.
+- **Custom institutional templates & blank signature pad:** Organizers can draw a smoothed transparent-background PNG signature on a pointer-event `<canvas>` (`touch-action: none`, Undo/Clear, auto-trim) or upload PNG/JPEG signatures, and upload custom PNG/JPEG/1-page-PDF backgrounds rendered inside `'self'` CSP (lazy-loaded `pdfjs-dist` `?url` worker). Dynamic overlays support presets, visual dragging with 50% snap guides, and keyboard Arrow-key micro-nudging (`0.5%` / `Shift+Arrow 2%`) plus a longest-roster-name fit toggle.
+- **Honest live dispatch animation:** Email-sending animations reflect committed server counts (`pending`, `sending`, `sent`, `failed`, `unknown`) via `certificate.batch.progress` + polling fallback, respect `prefers-reduced-motion`, and never fabricate delivery progress or hide `FAILED` / `UNKNOWN` outcomes.
+
 ## 16. Studio look and operational extras (P1-D)
 
 - **Studio look:** the default `data-look="studio"` on `<html>` (set by `public/theme-init.js`, overridable with `?look=classic|studio`) adds the editorial/isometric layer: dot-grid canvas, floating chrome, mono pill labels, italic serif accent words (`Accent`), floating stat cards and isometric illustrations (`components/common/Iso.tsx`). All studio rules are scoped under `:root[data-look="studio"]`; classic remains intact underneath.

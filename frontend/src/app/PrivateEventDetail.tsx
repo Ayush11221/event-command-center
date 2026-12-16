@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { AlertCircle, Lock } from "lucide-react";
 import {
   DiscoveryApiError,
   getPrivateDetail,
@@ -114,10 +115,15 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
         </>
       ) : (
         <section
-          className={
-            state.phase === "error" ? "notice critical" : "empty-state"
-          }
+          className={`v3-state-card${state.phase === "error" ? " is-error" : ""}`}
         >
+          <div className="v3-state-icon" aria-hidden="true">
+            {state.phase === "error" ? (
+              <AlertCircle size={20} />
+            ) : (
+              <Lock size={20} />
+            )}
+          </div>
           <h1 ref={heading} tabIndex={-1}>
             {state.phase === "error"
               ? "Private detail could not be loaded"
@@ -129,15 +135,12 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
               : "This controlled link is unavailable. Contact the event organizer for access."}
           </p>
           {state.phase === "unavailable" && (
-            <form
-              className="invite-inline-form private-invite-form"
-              onSubmit={submitInvite}
-            >
+            <form className="v3-state-form" onSubmit={submitInvite}>
               <input
                 ref={inviteInputRef}
                 type="text"
                 aria-label="Invitation link or access code"
-                placeholder="Paste /private#access=… or 43-character code"
+                placeholder="Paste invitation link or access code"
                 value={inviteValue}
                 aria-invalid={inviteError ? "true" : undefined}
                 onChange={(e) => {
@@ -145,7 +148,9 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
                   if (inviteError) setInviteError("");
                 }}
               />
-              <button type="submit">Open invitation</button>
+              <button type="submit" className="v3-btn v3-btn-lg v3-btn-primary">
+                Open invitation
+              </button>
               {inviteError && (
                 <p className="field-error" role="alert">
                   {inviteError}
@@ -153,9 +158,17 @@ export function PrivateEventDetail({ entry }: { entry?: PrivateEntry }) {
               )}
             </form>
           )}
-          <button type="button" onClick={() => setRetry((value) => value + 1)}>
-            Retry private detail
-          </button>
+          {state.phase === "error" && (
+            <div className="v3-state-actions">
+              <button
+                type="button"
+                className="v3-btn v3-btn-md v3-btn-primary"
+                onClick={() => setRetry((value) => value + 1)}
+              >
+                Retry private detail
+              </button>
+            </div>
+          )}
         </section>
       )}
     </main>

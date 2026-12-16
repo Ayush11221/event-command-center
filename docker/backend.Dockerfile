@@ -23,6 +23,7 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 COPY --from=production-dependencies /app/node_modules ./node_modules
 COPY --from=build /app/backend/package.json ./backend/package.json
 COPY --from=build /app/backend/dist ./backend/dist
+COPY --from=build /app/backend/assets ./backend/assets
 USER node
 EXPOSE 3000
 CMD ["node", "--import", "./backend/dist/observability/startup.js", "backend/dist/server.js"]

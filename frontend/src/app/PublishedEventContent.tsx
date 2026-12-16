@@ -1,4 +1,5 @@
 import { useState, type ReactNode, type RefObject } from "react";
+import { RefreshCw } from "lucide-react";
 import type { PublicDetail } from "../services/discovery";
 import { publicEventTime, PublicPolicy, PublicTags } from "./PublicEventInfo";
 import { RegistrationPanel } from "./RegistrationPanel";
@@ -70,11 +71,14 @@ export function PublishedEventContent({
           {shortStatusLabel}
         </span>
         <div className="event-summary-actions">
-          <p className="freshness">
-            Event confirmed {new Date(detail.as_of).toLocaleString()}.
-          </p>
-          <button type="button" className="secondary-button" onClick={onRefresh}>
-            {refreshLabel}
+          <button
+            type="button"
+            className="v3-btn v3-btn-sm v3-btn-outline v3-btn-icon"
+            aria-label={refreshLabel}
+            title={refreshLabel}
+            onClick={onRefresh}
+          >
+            <RefreshCw aria-hidden="true" size={14} />
           </button>
         </div>
       </div>
@@ -85,15 +89,10 @@ export function PublishedEventContent({
       >
         <div className="event-summary-meta-row">
           <div className="event-summary-badges">
-            <p className="eyebrow">
-              {accessLabel ??
-                (detail.event_state === "LIVE"
-                  ? "LIVE EVENT"
-                  : "PUBLISHED EVENT")}
-            </p>
+            {accessLabel && <p className="eyebrow">{accessLabel}</p>}
             <span className={`reg-chip ${statusPillClass}`}>
               {detail.event_state === "LIVE"
-                ? "Live event"
+                ? "LIVE EVENT"
                 : detail.availability.policy_status === "OPEN"
                   ? "Open for registration"
                   : "Registration closed"}
@@ -123,9 +122,9 @@ export function PublishedEventContent({
               {publicEventTime(detail.end_at, detail.time_zone)}
               {detail.time_zone ? ` · ${detail.time_zone}` : ""}
             </p>
-            <p className="public-description">
-              {detail.description ?? "No description provided."}
-            </p>
+            {detail.description && (
+              <p className="public-description">{detail.description}</p>
+            )}
           </div>
         </div>
         <button

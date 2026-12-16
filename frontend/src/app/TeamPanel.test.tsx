@@ -54,7 +54,7 @@ async function find() {
   fireEvent.click(
     screen.getByRole("button", { name: "Find verified account" }),
   );
-  await screen.findByLabelText("Role");
+  await screen.findByText(/Verified account ready/);
 }
 describe("event Team & Staff", () => {
   it("loads authorized staff, with useful empty state and no normal UUID entry", async () => {
@@ -191,7 +191,9 @@ describe("event Team & Staff", () => {
             ? /cannot assign yourself/
             : /do not have permission/,
       );
-      expect(screen.queryByLabelText("Role")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Add team member" }),
+      ).toBeDisabled();
       expect(grantStaff).not.toHaveBeenCalled();
     },
   );

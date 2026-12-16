@@ -1,4 +1,4 @@
-﻿import {
+import {
   useEffect,
   useLayoutEffect,
   useRef,
@@ -80,17 +80,8 @@ const groups = [
     fields: [["checkout_enabled", "Enable check-out", "checkbox"]],
   },
 ] as const;
-const advancedFields = new Set<string>([
-  "description",
-  "image_url",
-  "category",
-  "tags",
-  "registration_opens_at",
-  "registration_closes_at",
-  "registration_cancellation_cutoff_at",
-  "registration_manually_closed",
-  "checkout_enabled",
-]);
+  const leftGroups = new Set<string>(["Basic details", "Schedule"]);
+  const rightGroups = new Set<string>(["Registration", "Access", "Operations"]);
 const labels = Object.fromEntries(
   groups.flatMap((group) =>
     group.fields.map(([field, label]) => [field, label]),
@@ -121,10 +112,6 @@ export function EditEventForm({
   const [reconcile, setReconcile] = useState(false);
   const [message, setMessage] = useState("");
   const [fieldError, setFieldError] = useState("");
-  const [optionsOpen, setOptionsOpen] = useState(false);
-  useEffect(() => {
-    if (advancedFields.has(fieldError)) setOptionsOpen(true);
-  }, [fieldError]);
   const controller = useRef<AbortController | null>(null);
   const pending = useRef<EventEdit>({});
   const changed = changedEventFields(values, baseline, owner);
@@ -277,21 +264,13 @@ export function EditEventForm({
     setFieldError("");
     setMessage("");
   }
-  function renderGroups(advanced: boolean) {
+  function renderGroups(groupNames: Set<string>) {
     return groups
-      .map((group) => ({
-        ...group,
-        fields: group.fields.filter(
-          ([field]) => advancedFields.has(field) === advanced,
-        ),
-      }))
-      .filter((group) => group.fields.length > 0)
+      .filter((group) => groupNames.has(group.label))
       .filter((group) => owner || !group.owner)
       .map((group) => (
         <fieldset key={group.label} disabled={disabled}>
-          <legend>
-            {advanced ? `Optional ${group.label.toLowerCase()}` : group.label}
-          </legend>
+          <legend>{group.label}</legend>
           {group.label === "Schedule" && (
             <p className="form-group-help">
               Start and end times are required before publishing. New events use
@@ -300,25 +279,16 @@ export function EditEventForm({
               in the new zone and changes their saved timestamps.
             </p>
           )}
-          {group.label === "Registration" && advanced && (
-            <p className="form-group-help">
-              Set the maximum number of registrations. The opening, closing and
-              cancellation times are optional. If no opening time is set,
-              registration opens on publication. If no closing time is set, it
-              closes when the event starts. Registration also closes when the
-              event becomes live.
-            </p>
-          )}
-          {group.label === "Registration" && !advanced && (
+          {group.label === "Registration" && (
             <p className="form-group-help">
               Set the maximum number of registrations. By default, registration
               opens when you publish and closes at the event start or when you
-              Start live event. Change these times in More options.
+              Start live event.
             </p>
           )}
           {group.label === "Operations" && (
             <p className="form-group-help">
-              Configure gates in the Gates section.
+              Configure entry gates and staff in Team &amp; Gates.
             </p>
           )}
           {group.label === "Access" && (
@@ -344,7 +314,10 @@ export function EditEventForm({
                 />
               );
             return (
-              <div key={field} className="event-form-field">
+              <div
+                key={field}
+                className={`event-form-field${type === "checkbox" ? " is-checkbox-row" : ""}`}
+              >
                 <label htmlFor={id}>{label}</label>
                 {type === "textarea" ? (
                   <textarea
@@ -461,20 +434,26 @@ export function EditEventForm({
           )}
         </div>
       )}
-      {renderGroups(false)}
-      <details
-        className="advanced-details"
-        open={optionsOpen}
-        onToggle={(event) => setOptionsOpen(event.currentTarget.open)}
-      >
-        <summary>
-          More options — description, registration timing and check-out
-        </summary>
-        {renderGroups(true)}
-      </details>
-      <button type="submit" disabled={disabled || changedElsewhere}>
-        {busy ? "Saving…" : "Save changes"}
-      </button>
+      <div className="setup-figma-columns v3-setup-grid">
+        <div className="setup-details-col v3-setup-card">
+          {renderGroups(leftGroups)}
+        </div>
+        <div className="setup-rules-col v3-setup-card">
+          {renderGroups(rightGroups)}
+          <div className="form-actions-row setup-save-bar">
+            <span className="field-help">
+              Applies to public listings &amp; new passes on save.
+            </span>
+            <button
+              type="submit"
+              className="v3-btn v3-btn-md v3-btn-primary"
+              disabled={disabled || changedElsewhere}
+            >
+              {busy ? "Saving…" : "Save changes"}
+            </button>
+          </div>
+        </div>
+      </div>
       {message && (
         <p
           id="edit-feedback"

@@ -37,7 +37,7 @@ afterEach(() => {
   workers.created.length = 0;
   workers.options.length = 0;
 });
-it("terminates generation at two seconds and releases renderer capacity", async () => {
+it("terminates generation at four seconds and releases renderer capacity", async () => {
   vi.useFakeTimers();
   const promise = renderPdf(input);
   const failure = expect(promise).rejects.toMatchObject({
@@ -46,15 +46,15 @@ it("terminates generation at two seconds and releases renderer capacity", async 
   });
   expect(rendererAvailable()).toBe(false);
   expect(workers.options[0].resourceLimits).toEqual({
-    maxOldGenerationSizeMb: 64,
-    maxYoungGenerationSizeMb: 16,
+    maxOldGenerationSizeMb: 96,
+    maxYoungGenerationSizeMb: 24,
     stackSizeMb: 4,
   });
   const terminated = vi.spyOn(
     workers.created[0] as EventEmitter & { terminate(): Promise<number> },
     "terminate",
   );
-  await vi.advanceTimersByTimeAsync(2000);
+  await vi.advanceTimersByTimeAsync(4000);
   await failure;
   expect(terminated).toHaveBeenCalledOnce();
   expect(rendererAvailable()).toBe(true);
@@ -69,7 +69,9 @@ it("rejects oversized worker output and terminates its worker", async () => {
     workers.created[0] as EventEmitter & { terminate(): Promise<number> },
     "terminate",
   );
-  workers.created[0].emit("message", { bytes: new Uint8Array(1048577) });
+  workers.created[0].emit("message", {
+    bytes: new Uint8Array(2 * 1024 * 1024 + 1),
+  });
   await failure;
   expect(terminated).toHaveBeenCalledOnce();
   expect(rendererAvailable()).toBe(true);

@@ -21,16 +21,15 @@ import {
   storedSoundPreference,
 } from "./scan-feedback";
 import {
-  ArrowLeft,
+  ArrowRight,
   CircleCheck,
   Maximize,
   Minimize,
+  Shield,
   Volume2,
   VolumeX,
   CircleX,
-  Keyboard,
   Repeat2,
-  ScanLine,
   TriangleAlert,
 } from "lucide-react";
 import type { ScannerScope } from "../services/scanning";
@@ -118,23 +117,15 @@ export function GateScanner() {
     [];
   return (
     <main className="page-shell scanner-page">
-      <a href="/">
-        <ArrowLeft aria-hidden="true" className="size-4" />
-        Back to event workspace
-      </a>
-      <p className="eyebrow scanner-eyebrow">
-        <ScanLine aria-hidden="true" className="size-4" />
-        Entry and exit station
-      </p>
-      <div className="studio-heading">
+      <div className="scanner-page-header">
         <h1>
           Gate <Accent>scanner</Accent>
         </h1>
+        <p className="scanner-lede">
+          Live check-in and exit station for your assigned gate. Each change
+          requires an accepted server decision.
+        </p>
       </div>
-      <p className="scanner-lede">
-        Entry and exit for your assigned gate. Each change requires an accepted
-        server decision.
-      </p>
       {checking ? (
         <p role="status">Checking scanner access...</p>
       ) : error ? (
@@ -153,10 +144,22 @@ export function GateScanner() {
           </button>
         </>
       ) : !gates.length ? (
-        <p role="alert">
-          Scanner access requires a current Gate/Security assignment. Organizer,
-          Event Admin and Volunteer roles alone cannot scan.
-        </p>
+        <section className="v3-state-card" aria-label="Scanner role required">
+          <div className="v3-state-icon" aria-hidden="true">
+            <Shield size={20} />
+          </div>
+          <h2>Gate/Security role required</h2>
+          <p role="alert">
+            Scanner access requires a current Gate/Security assignment.
+            Organizer, Event Admin and Volunteer roles alone cannot scan.
+          </p>
+          <div className="v3-state-actions">
+            <a href="/" className="v3-btn v3-btn-md v3-btn-primary">
+              <span>Assign staff in Event workspace</span>
+              <ArrowRight aria-hidden="true" size={14} />
+            </a>
+          </div>
+        </section>
       ) : (
         <ScannerPanel actor={actor!} gates={gates} onScopeLost={scopeLost} />
       )}
@@ -404,71 +407,103 @@ function ScannerPanel({
           </select>
         </label>
       )}
-      <div className="scanner-toolbar">
-        <p className="scanner-tally">
-          This device: <strong>{tally.accepted}</strong> accepted ·{" "}
-          <strong>{tally.duplicate}</strong> duplicate ·{" "}
-          <strong>{tally.rejected}</strong> rejected
-        </p>
-        <div className="scanner-toggles">
-          <button
-            type="button"
-            className="secondary-button"
-            aria-pressed={sound}
-            onClick={() => {
-              rememberSoundPreference(!sound);
-              setSound(!sound);
-            }}
-          >
-            {sound ? (
-              <Volume2 aria-hidden="true" className="size-4" />
-            ) : (
-              <VolumeX aria-hidden="true" className="size-4" />
-            )}
-            Sound
-          </button>
-          {fullscreenSupported && (
+      <div className="scanner-context-bar">
+        <div className="scanner-context-left">
+          <div className="scanner-context-summary">
+            <span className="scanner-context-event">
+              {labels[gate.id]?.event_name ?? "Checking event…"}
+            </span>
+            <span aria-hidden="true"> · </span>
+            <span>{labels[gate.id]?.gate_label ?? "Checking gate…"}</span>
+            <span aria-hidden="true"> · </span>
+            <span>Gate / Security</span>
+          </div>
+          <div className="scanner-toggles">
             <button
               type="button"
-              className="secondary-button"
-              aria-pressed={fullscreen}
+              className="secondary-button scanner-utility-btn"
+              aria-pressed={sound}
               onClick={() => {
-                if (document.fullscreenElement)
-                  void document.exitFullscreen().catch(() => {});
-                else
-                  void document.documentElement
-                    .requestFullscreen()
-                    .catch(() => {});
+                rememberSoundPreference(!sound);
+                setSound(!sound);
               }}
             >
-              {fullscreen ? (
-                <Minimize aria-hidden="true" className="size-4" />
+              {sound ? (
+                <Volume2 aria-hidden="true" className="size-4" />
               ) : (
-                <Maximize aria-hidden="true" className="size-4" />
+                <VolumeX aria-hidden="true" className="size-4" />
               )}
-              Full screen
+              Sound: {sound ? "On" : "Off"}
             </button>
-          )}
+            {fullscreenSupported && (
+              <button
+                type="button"
+                className="secondary-button scanner-utility-btn"
+                aria-pressed={fullscreen}
+                onClick={() => {
+                  if (document.fullscreenElement)
+                    void document.exitFullscreen().catch(() => {});
+                  else
+                    void document.documentElement
+                      .requestFullscreen()
+                      .catch(() => {});
+                }}
+              >
+                {fullscreen ? (
+                  <Minimize aria-hidden="true" className="size-4" />
+                ) : (
+                  <Maximize aria-hidden="true" className="size-4" />
+                )}
+                Full screen
+              </button>
+            )}
+          </div>
         </div>
-      </div>
-      <div className="scanner-context-bar">
-        <dl className="scanner-identifiers">
-          <div>
-            <dt>Event</dt>
-            <dd>{labels[gate.id]?.event_name ?? "Checking event name…"}</dd>
-          </div>
-          <div>
-            <dt>Role</dt>
-            <dd>Gate / Security</dd>
-          </div>
-          <div>
-            <dt>Gate</dt>
-            <dd>{labels[gate.id]?.gate_label ?? "Checking gate name…"}</dd>
-          </div>
-        </dl>
         {scope === "ready" && (
           <div className="scanner-mode-col">
-            <label className="scanner-context">
+            <div
+              className="scanner-mode-tabs"
+              role="tablist"
+              aria-label="Entry or exit scan mode"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={direction === "CHECK_IN"}
+                disabled={busy || !!pending.current}
+                onClick={() => {
+                  if (direction !== "CHECK_IN") {
+                    setDirection("CHECK_IN");
+                    setResult(null);
+                    setError("");
+                    setToken("");
+                    setRetryable(false);
+                  }
+                }}
+              >
+                Check in (Entry)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={direction === "CHECK_OUT"}
+                disabled={
+                  busy || !!pending.current || !labels[gate.id]?.checkout_enabled
+                }
+                onClick={() => {
+                  if (direction !== "CHECK_OUT") {
+                    setDirection("CHECK_OUT");
+                    setResult(null);
+                    setError("");
+                    setToken("");
+                    setRetryable(false);
+                  }
+                }}
+              >
+                Check out (Exit)
+              </button>
+            </div>
+            <label className="sr-only">
               <span>Scan mode</span>
               <select
                 value={direction}
@@ -536,15 +571,14 @@ function ScannerPanel({
               </div>
               <details ref={manual} open className="scanner-manual">
                 <summary>
-                  <Keyboard aria-hidden="true" className="size-4" />
-                  Enter QR code manually
+                  <span>Enter QR code manually</span>
                 </summary>
                 <form
                   onSubmit={submit}
                   className="scanner-form"
                   aria-busy={busy}
                 >
-                  <label htmlFor="scan-token" className="scanner-token-label">
+                  <label htmlFor="scan-token" className="sr-only">
                     Entry QR code
                   </label>
                   <div className="scanner-manual-row">
@@ -570,10 +604,8 @@ function ScannerPanel({
                     </button>
                   </div>
                   <p id="scan-help" className="scanner-help-note">
-                    Ask the participant to choose Show entry code beside their
-                    QR, then paste that code here. A registration link or ID
-                    cannot be used for check-in. Do not enter attendee contact
-                    information.
+                    Ask the participant for their entry code beside the QR —
+                    idempotent check-in prevents duplicate counting.
                   </p>
                 </form>
               </details>
@@ -582,7 +614,12 @@ function ScannerPanel({
         </div>
 
         <div className="scanner-right-col">
-          <p className="eyebrow">LATEST SCAN OUTCOME</p>
+          <div className="scanner-outcome-head">
+            <p className="eyebrow">LATEST SCAN OUTCOME</p>
+            <span className="scanner-outcome-meta">
+              {direction === "CHECK_OUT" ? "Exit mode" : "Entry mode"}
+            </span>
+          </div>
           {busy && (
             <p role="status">
               {direction === "CHECK_OUT"
@@ -704,7 +741,10 @@ function ScannerPanel({
             className="scanner-recent-section"
             aria-label="Recent gate scans"
           >
-            <p className="eyebrow">RECENT GATE SCANS</p>
+            <div className="scanner-recent-head">
+              <p className="eyebrow">RECENT GATE SCANS</p>
+              <span className="scanner-outcome-meta">Device session</span>
+            </div>
             {recentScans.length === 0 ? (
               <p className="field-help">
                 No scans recorded on this device yet.

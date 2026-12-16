@@ -34,9 +34,17 @@ export interface Batch {
     unknown: number;
     failed: number;
   };
+  failure_alert_status?: "NOT_REQUIRED" | "PENDING" | "SENT" | "FAILED" | null;
   created_at: string;
   started_at: string | null;
   completed_at: string | null;
+}
+export function chunkRegistrationIds(ids: string[], size = 100): string[][] {
+  const chunks: string[][] = [];
+  for (let i = 0; i < ids.length; i += size) {
+    chunks.push(ids.slice(i, i + size));
+  }
+  return chunks;
 }
 export interface BatchItem {
   registration_id: string;

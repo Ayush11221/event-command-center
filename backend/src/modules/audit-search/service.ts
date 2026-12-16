@@ -1,5 +1,7 @@
 import { Prisma } from "@prisma/client";
 import type { AuthContext, AuthDependencies } from "../auth/http.js";
+import { ApiError } from "../auth/errors.js";
+import { decryptContact } from "../auth/contact.js";
 import { lockManagementEvent } from "../events/management-command.js";
 import { recordAudit } from "../auth/audit.js";
 import {
@@ -57,7 +59,7 @@ const mapping: [string, string, string[]][] = [
     ],
   ],
   ["CREDENTIAL", "credential_id", ["CREDENTIAL_VIEWED"]],
-  ["SCAN_DECISION", "scan_decision_id", ["SCAN_CHECK_IN"]],
+  ["SCAN_DECISION", "scan_decision_id", ["SCAN_CHECK_IN", "SCAN_CHECK_OUT"]],
   [
     "CERTIFICATE",
     "certificate_id",
@@ -253,6 +255,456 @@ export async function searchAudit(
               last_id: last.id,
             })
           : null,
+    };
+  });
+}
+
+export interface AuditPersonSummary {
+  role_label?: string;
+  kind: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  organization: string | null;
+  affiliation_id: string | null;
+}
+
+export interface AuditEventDetail {
+  id: string;
+  event_id: string;
+  action: string;
+  outcome: string;
+  target_type: string;
+  occurred_at: string;
+  actor: AuditPersonSummary;
+  subject_person: AuditPersonSummary | null;
+  details: { label: string; value: string }[];
+}
+
+function readMetaUuid(
+  metadata: Prisma.JsonValue | null,
+  key: string,
+): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return null;
+  const val = (metadata as Record<string, unknown>)[key];
+  return typeof val === "string" && uuid.test(val) ? val : null;
+}
+
+function readMetaString(
+  metadata: Prisma.JsonValue | null,
+  key: string,
+): string | null {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata))
+    return null;
+  const val = (metadata as Record<string, unknown>)[key];
+  return typeof val === "string" && val.trim().length > 0 ? val.trim() : null;
+}
+
+function formatEnumLabel(value: string): string {
+  return value
+    .toLowerCase()
+    .split("_")
+    .map((part) => (part ? part[0].toUpperCase() + part.slice(1) : ""))
+    .join(" ");
+}
+
+async function loadPersonSummary(
+  tx: Prisma.TransactionClient,
+  userId: string | null,
+  kind: string,
+  contactKey: Buffer,
+  roleLabel?: string,
+  fallbackName?: string | null,
+): Promise<AuditPersonSummary> {
+  if (!userId) {
+    return {
+      ...(roleLabel ? { role_label: roleLabel } : {}),
+      kind,
+      name: fallbackName ?? null,
+      email: null,
+      phone: null,
+      organization: null,
+      affiliation_id: null,
+    };
+  }
+  const user = await tx.user.findUnique({
+    where: { id: userId },
+    select: {
+      displayName: true,
+      profilePhone: true,
+      organization: true,
+      affiliationId: true,
+      contacts: {
+        select: { type: true, encrypted: true },
+        orderBy: { verifiedAt: "desc" },
+      },
+    },
+  });
+  if (!user) {
+    return {
+      ...(roleLabel ? { role_label: roleLabel } : {}),
+      kind,
+      name: fallbackName ?? null,
+      email: null,
+      phone: null,
+      organization: null,
+      affiliation_id: null,
+    };
+  }
+  let email: string | null = null;
+  let verifiedPhone: string | null = null;
+  for (const c of user.contacts) {
+    try {
+      const plain = decryptContact(c.encrypted, contactKey);
+      if (c.type === "EMAIL" && !email) email = plain;
+      if (c.type === "PHONE" && !verifiedPhone) verifiedPhone = plain;
+    } catch {
+      /* Skip unreadable encrypted contact without failing detail view */
+    }
+  }
+  return {
+    ...(roleLabel ? { role_label: roleLabel } : {}),
+    kind,
+    name: user.displayName ?? fallbackName ?? null,
+    email,
+    phone: user.profilePhone ?? verifiedPhone ?? null,
+    organization: user.organization ?? null,
+    affiliation_id: user.affiliationId ?? null,
+  };
+}
+
+export async function getAuditEventDetails(
+  deps: AuthDependencies,
+  actor: AuthContext,
+  eventId: string,
+  auditId: string,
+): Promise<AuditEventDetail> {
+  if (!uuid.test(auditId)) invalid("auditId");
+  return deps.db.$transaction(async (tx) => {
+    const { event } = await lockManagementEvent(tx, actor, eventId);
+    const gateLabel = (id: string | null) => {
+      if (!id) return null;
+      const idx = event.gates.findIndex((g) => g.id === id);
+      return idx >= 0 ? `Gate ${idx + 1}` : "Entry gate";
+    };
+    const row = await tx.auditEvent.findFirst({
+      where: { id: auditId, eventId },
+      select: {
+        id: true,
+        eventId: true,
+        actorKind: true,
+        actorUserId: true,
+        targetUserId: true,
+        action: true,
+        outcome: true,
+        createdAt: true,
+        metadata: true,
+      },
+    });
+    if (!row) {
+      throw new ApiError(
+        404,
+        "AUDIT_EVENT_NOT_FOUND",
+        "Activity record not found for this event",
+      );
+    }
+
+    const mapped = mapping.find(([, , actions]) =>
+      actions.includes(row.action),
+    );
+    const targetType = mapped ? mapped[0] : "UNKNOWN";
+
+    const actorPerson = await loadPersonSummary(
+      tx,
+      row.actorUserId,
+      row.actorKind,
+      deps.config.contactKey,
+      "Performed by",
+    );
+
+    let subjectPerson: AuditPersonSummary | null = null;
+    const details: { label: string; value: string }[] = [];
+
+    if (row.action === "SCAN_CHECK_IN" || row.action === "SCAN_CHECK_OUT") {
+      const scanDecisionId = readMetaUuid(row.metadata, "scan_decision_id");
+      const gateId = readMetaUuid(row.metadata, "gate_id");
+      const scan = scanDecisionId
+        ? await tx.scanDecision.findFirst({
+            where: { id: scanDecisionId, eventId },
+            select: {
+              id: true,
+              gateId: true,
+              decision: true,
+              direction: true,
+              reason: true,
+              registration: {
+                select: {
+                  id: true,
+                  userId: true,
+                  guestIdentityId: true,
+                  state: true,
+                },
+              },
+            },
+          })
+        : null;
+      const resolvedGateName = gateLabel(scan?.gateId ?? gateId);
+      const isExit =
+        row.action === "SCAN_CHECK_OUT" || scan?.direction === "CHECK_OUT";
+      details.push({
+        label: "Movement",
+        value: isExit ? "Gate exit (Check-out)" : "Gate entry (Check-in)",
+      });
+      if (resolvedGateName) {
+        details.push({ label: "Gate", value: resolvedGateName });
+      }
+      details.push({
+        label: "Decision",
+        value: formatEnumLabel(scan?.decision ?? row.outcome),
+      });
+      const reason = scan?.reason ?? readMetaString(row.metadata, "reason");
+      if (reason) {
+        details.push({ label: "Reason", value: formatEnumLabel(reason) });
+      }
+      if (scan?.registration) {
+        const certName = await tx.certificateRecipientName.findUnique({
+          where: { registrationId: scan.registration.id },
+          select: { name: true },
+        });
+        details.push({
+          label: "Registration status",
+          value: formatEnumLabel(scan.registration.state),
+        });
+        subjectPerson = await loadPersonSummary(
+          tx,
+          scan.registration.userId,
+          scan.registration.userId ? "ACCOUNT" : "GUEST",
+          deps.config.contactKey,
+          "Attendee",
+          certName?.name ?? null,
+        );
+      }
+    } else if (row.action === "GATE_CREATED") {
+      const gateId = readMetaUuid(row.metadata, "gate_id");
+      details.push({
+        label: "Gate",
+        value: gateLabel(gateId) ?? "Entry gate",
+      });
+      details.push({ label: "Event", value: event.name });
+    } else if (row.action.startsWith("VOLUNTEER_TASK_")) {
+      const taskId = readMetaUuid(row.metadata, "task_id");
+      const task = taskId
+        ? await tx.volunteerTask.findFirst({
+            where: { id: taskId, eventId },
+            select: {
+              title: true,
+              status: true,
+              location: true,
+              assignedVolunteerId: true,
+              startsAt: true,
+              endsAt: true,
+              cancellationReason: true,
+            },
+          })
+        : null;
+      if (task) {
+        details.push({ label: "Task", value: task.title });
+        details.push({
+          label: "Current status",
+          value: formatEnumLabel(task.status),
+        });
+        if (task.location) {
+          details.push({ label: "Location", value: task.location });
+        }
+        if (task.cancellationReason) {
+          details.push({
+            label: "Cancellation reason",
+            value: task.cancellationReason,
+          });
+        }
+        subjectPerson = await loadPersonSummary(
+          tx,
+          task.assignedVolunteerId,
+          "ACCOUNT",
+          deps.config.contactKey,
+          "Assigned volunteer",
+        );
+      }
+    } else if (
+      row.action === "REGISTRATION_CREATED" ||
+      row.action === "REGISTRATION_CANCELLED" ||
+      row.action === "CERTIFICATE_NAME_SET" ||
+      row.action === "CERTIFICATE_NAME_CHANGED"
+    ) {
+      const regId = readMetaUuid(row.metadata, "registration_id");
+      const reg = regId
+        ? await tx.registration.findFirst({
+            where: { id: regId, eventId },
+            select: {
+              id: true,
+              userId: true,
+              state: true,
+              firstAcceptedCheckInAt: true,
+            },
+          })
+        : null;
+      if (reg) {
+        const certName = await tx.certificateRecipientName.findUnique({
+          where: { registrationId: reg.id },
+          select: { name: true },
+        });
+        details.push({
+          label: "Registration status",
+          value: formatEnumLabel(reg.state),
+        });
+        details.push({
+          label: "Gate check-in",
+          value: reg.firstAcceptedCheckInAt ? "Checked in" : "Not checked in yet",
+        });
+        subjectPerson = await loadPersonSummary(
+          tx,
+          reg.userId,
+          reg.userId ? "ACCOUNT" : "GUEST",
+          deps.config.contactKey,
+          "Attendee",
+          certName?.name ?? null,
+        );
+      }
+    } else if (
+      row.action === "STAFF_GRANTED" ||
+      row.action === "STAFF_REVOKED"
+    ) {
+      const targetUserId =
+        row.targetUserId ?? readMetaUuid(row.metadata, "target_user_id");
+      const role = readMetaString(row.metadata, "role");
+      const gateId = readMetaUuid(row.metadata, "gate_id");
+      const resolvedGateName = gateLabel(gateId);
+      if (role) details.push({ label: "Role", value: formatEnumLabel(role) });
+      if (resolvedGateName) {
+        details.push({ label: "Assigned gate", value: resolvedGateName });
+      }
+      if (targetUserId) {
+        subjectPerson = await loadPersonSummary(
+          tx,
+          targetUserId,
+          "ACCOUNT",
+          deps.config.contactKey,
+          "Team member",
+        );
+      }
+    } else if (row.action.startsWith("CERTIFICATE_")) {
+      const certId = readMetaUuid(row.metadata, "certificate_id");
+      const workId = readMetaUuid(row.metadata, "issue_work_id");
+      const batchId = readMetaUuid(row.metadata, "batch_id");
+      const cert = certId
+        ? await tx.certificate.findFirst({
+            where: { id: certId, eventId },
+            select: {
+              certificateNumber: true,
+              recipientName: true,
+              status: true,
+              templateId: true,
+              registrationId: true,
+            },
+          })
+        : null;
+      if (cert) {
+        details.push({
+          label: "Certificate ID",
+          value: cert.certificateNumber,
+        });
+        details.push({
+          label: "Certificate status",
+          value: formatEnumLabel(cert.status),
+        });
+        details.push({ label: "Template", value: formatEnumLabel(cert.templateId) });
+        const reg = await tx.registration.findFirst({
+          where: { id: cert.registrationId, eventId },
+          select: { userId: true },
+        });
+        subjectPerson = await loadPersonSummary(
+          tx,
+          reg?.userId ?? null,
+          reg?.userId ? "ACCOUNT" : "GUEST",
+          deps.config.contactKey,
+          "Recipient",
+          cert.recipientName,
+        );
+      } else if (workId) {
+        const work = await tx.certificateIssueWork.findFirst({
+          where: { id: workId, eventId },
+          select: {
+            recipientName: true,
+            status: true,
+            templateId: true,
+            registrationId: true,
+          },
+        });
+        if (work) {
+          details.push({
+            label: "Issue status",
+            value: formatEnumLabel(work.status),
+          });
+          details.push({
+            label: "Template",
+            value: formatEnumLabel(work.templateId),
+          });
+          const reg = await tx.registration.findFirst({
+            where: { id: work.registrationId, eventId },
+            select: { userId: true },
+          });
+          subjectPerson = await loadPersonSummary(
+            tx,
+            reg?.userId ?? null,
+            reg?.userId ? "ACCOUNT" : "GUEST",
+            deps.config.contactKey,
+            "Recipient",
+            work.recipientName,
+          );
+        }
+      } else if (batchId) {
+        const batch = await tx.certificateBatch.findFirst({
+          where: { id: batchId, eventId },
+          select: { templateId: true, fontId: true },
+        });
+        if (batch) {
+          details.push({
+            label: "Template",
+            value: formatEnumLabel(batch.templateId),
+          });
+          details.push({ label: "Font", value: formatEnumLabel(batch.fontId) });
+        }
+      }
+    } else if (row.action.startsWith("EVENT_")) {
+      details.push({ label: "Event", value: event.name });
+      const toState = readMetaString(row.metadata, "to_state");
+      const fromState = readMetaString(row.metadata, "from_state");
+      if (fromState && toState) {
+        details.push({
+          label: "Status change",
+          value: `${formatEnumLabel(fromState)} → ${formatEnumLabel(toState)}`,
+        });
+      } else {
+        details.push({
+          label: "Current status",
+          value: formatEnumLabel(event.state),
+        });
+      }
+    } else {
+      details.push({ label: "Event", value: event.name });
+    }
+
+    return {
+      id: row.id,
+      event_id: eventId,
+      action: row.action,
+      outcome: row.outcome,
+      target_type: targetType,
+      occurred_at: row.createdAt.toISOString(),
+      actor: actorPerson,
+      subject_person: subjectPerson,
+      details,
     };
   });
 }

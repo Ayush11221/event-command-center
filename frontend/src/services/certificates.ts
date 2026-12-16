@@ -61,9 +61,247 @@ export interface OwnerCertificateStatus extends CertificateStatus {
 export interface StaffCertificateStatus extends CertificateStatus {
   issue_work: IssueWork | null;
 }
+export interface StudioTemplate {
+  template_id: string;
+  template_version: number;
+  name?: string;
+  category?:
+    "academic" | "modern" | "editorial" | "executive" | "minimal" | "custom";
+  description?: string;
+  default_title?: string;
+  default_subtitle?: string;
+  default_body?: string;
+  accent_color?: string;
+  default_font_id?: string;
+}
+
+export type StudioAssetKind = "CUSTOM_TEMPLATE" | "SIGNATURE";
+export type StudioAssetMime = "image/png" | "image/jpeg" | "application/pdf";
+
+export interface StudioAssetDescriptor {
+  asset_id: string;
+  kind: StudioAssetKind;
+  mime_type: StudioAssetMime;
+  byte_length: number;
+  width: number;
+  height: number;
+  created_at: string;
+}
+
+export const CUSTOM_OVERLAY_KEYS = [
+  "recipient_name",
+  "title",
+  "subtitle",
+  "body",
+  "issuer",
+  "signatory",
+  "issued_at",
+  "certificate_number",
+  "qr_seal",
+] as const;
+
+export type CustomOverlayFieldKey = (typeof CUSTOM_OVERLAY_KEYS)[number];
+
+export type CustomOverlayAlign = "left" | "center" | "right";
+export type CustomOverlayFontWeight = "normal" | "bold";
+export type CustomLayoutOrientation = "auto" | "landscape" | "portrait";
+
+export interface CustomOverlayField {
+  enabled: boolean;
+  x_pct: number;
+  y_pct: number;
+  font_size_pt?: number;
+  max_width_pct?: number;
+  align?: CustomOverlayAlign;
+  color?: string;
+  font_id?: string;
+  font_weight?: CustomOverlayFontWeight;
+}
+
+export interface CustomOverlayLayout {
+  orientation?: CustomLayoutOrientation;
+  fields?: Partial<Record<CustomOverlayFieldKey, CustomOverlayField>>;
+}
+
+export const DEFAULT_CUSTOM_OVERLAY_FIELDS: Record<
+  CustomOverlayFieldKey,
+  Required<CustomOverlayField>
+> = {
+  recipient_name: {
+    enabled: true,
+    x_pct: 50,
+    y_pct: 48,
+    font_size_pt: 30,
+    max_width_pct: 76,
+    align: "center",
+    color: "#14161C",
+    font_id: "",
+    font_weight: "bold",
+  },
+  title: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 22,
+    font_size_pt: 22,
+    max_width_pct: 78,
+    align: "center",
+    color: "#14161C",
+    font_id: "",
+    font_weight: "bold",
+  },
+  subtitle: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 36,
+    font_size_pt: 11,
+    max_width_pct: 70,
+    align: "center",
+    color: "#5C5D68",
+    font_id: "",
+    font_weight: "normal",
+  },
+  body: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 60,
+    font_size_pt: 13,
+    max_width_pct: 76,
+    align: "center",
+    color: "#363842",
+    font_id: "",
+    font_weight: "normal",
+  },
+  issuer: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 14,
+    font_size_pt: 11,
+    max_width_pct: 60,
+    align: "center",
+    color: "#5C5D68",
+    font_id: "",
+    font_weight: "bold",
+  },
+  signatory: {
+    enabled: false,
+    x_pct: 24,
+    y_pct: 80,
+    font_size_pt: 11,
+    max_width_pct: 28,
+    align: "center",
+    color: "#14161C",
+    font_id: "",
+    font_weight: "bold",
+  },
+  issued_at: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 78,
+    font_size_pt: 10,
+    max_width_pct: 36,
+    align: "center",
+    color: "#5C5D68",
+    font_id: "",
+    font_weight: "normal",
+  },
+  certificate_number: {
+    enabled: false,
+    x_pct: 50,
+    y_pct: 83,
+    font_size_pt: 9.5,
+    max_width_pct: 48,
+    align: "center",
+    color: "#5C5D68",
+    font_id: "",
+    font_weight: "normal",
+  },
+  qr_seal: {
+    enabled: true,
+    x_pct: 88,
+    y_pct: 82,
+    font_size_pt: 10,
+    max_width_pct: 15,
+    align: "center",
+    color: "#14161C",
+    font_id: "",
+    font_weight: "normal",
+  },
+};
+
+export interface CertificateCustomization {
+  title?: string | null;
+  subtitle?: string | null;
+  body?: string | null;
+  issuer?: string | null;
+  signatory_name?: string | null;
+  signatory_role?: string | null;
+  accent_color?: string | null;
+  show_qr_seal?: boolean;
+  signature_asset_id?: string | null;
+  custom_template_asset_id?: string | null;
+  custom_layout?: CustomOverlayLayout | null;
+}
+
+export interface StudioFont {
+  font_id: string;
+  family?: string;
+  category?: "serif" | "sans-serif" | "display" | "handwriting" | "monospace";
+  weights?: number[];
+  woff2_path?: string;
+  sample_text?: string;
+}
+
 export interface Catalogue {
-  templates: { template_id: string; template_version: number }[];
-  fonts: { font_id: string }[];
+  templates: StudioTemplate[];
+  fonts: StudioFont[];
+}
+
+export interface CertificateEventSummary {
+  event_id: string;
+  name: string;
+  state: "LIVE" | "COMPLETED";
+  relationship: "owned" | "assigned";
+  start_at: string | null;
+  end_at: string | null;
+  time_zone: string | null;
+  checked_in_count: number;
+  ready_count: number;
+  issued_count: number;
+  failed_delivery_count: number;
+}
+
+export interface CandidateRow {
+  registration_id: string;
+  checked_in_at: string;
+  resolved_recipient_name: string | null;
+  name_source: "owner_set" | "account_profile" | "missing";
+  email_deliverable: boolean;
+  masked_email: string | null;
+  certificate_state: "ELIGIBLE" | "ISSUED" | "REVOKED";
+  certificate_id: string | null;
+  certificate_number: string | null;
+  delivery_status:
+    | "NOT_REQUIRED"
+    | "PENDING"
+    | "SENDING"
+    | "SENT"
+    | "FAILED"
+    | "UNKNOWN"
+    | null;
+  delivery_reason_code: string | null;
+}
+
+export interface CandidatesResponse {
+  event: CertificateEventSummary;
+  summary: {
+    checked_in: number;
+    ready: number;
+    issued: number;
+    failed_delivery: number;
+    missing_name: number;
+  };
+  items: CandidateRow[];
+  next_cursor: string | null;
 }
 export interface CertificateCommand {
   csrf: string;
@@ -112,7 +350,7 @@ async function response(
     const type = result.headers.get("Content-Type") ?? "";
     if (type.includes("application/pdf")) {
       const blob = await result.blob();
-      if (blob.size < 1 || blob.size > 1048576)
+      if (blob.size < 1 || blob.size > 2097152)
         throw new ProofError("INVALID_RESPONSE", 0);
       return blob;
     }
@@ -159,6 +397,18 @@ export function certificateMessage(error: unknown) {
       "This registration is unavailable in your current scope.",
     EVENT_NOT_FOUND: "This event is unavailable in your current scope.",
     VALIDATION: "Check the input and supported certificate text.",
+    PAYLOAD_TOO_LARGE: "The uploaded file exceeds the size limit.",
+    CERTIFICATE_ASSET_NOT_FOUND:
+      "The selected signature or custom template asset is unavailable for this event.",
+    ASSET_NOT_FOUND: "That saved asset could not be found.",
+    ASSET_IN_USE:
+      "This asset is referenced by an issued or queued certificate and cannot be removed.",
+    PROVIDER_RATE_LIMITED:
+      "Email provider rate limit persisted after retries. Retry later.",
+    DELIVERY_NOT_RETRYABLE:
+      "Only failed deliveries for active issued certificates can be retried.",
+    ATTEMPT_LIMIT_REACHED:
+      "Maximum email delivery retry attempts reached for this pass.",
     DEPENDENCY_UNAVAILABLE:
       "The service is unavailable. Refresh status before retrying.",
     IDEMPOTENCY_CONFLICT:
@@ -170,4 +420,159 @@ export function certificateMessage(error: unknown) {
     messages[code] ??
     "The certificate action could not be completed. Refresh status."
   );
+}
+
+export const CUSTOM_TEMPLATE_ID = "custom-uploaded";
+
+export function certificateAssetUrl(eventId: string, assetId: string): string {
+  const path = `/api/v1/events/${encodeURIComponent(eventId)}/certificate-assets/${encodeURIComponent(assetId)}`;
+  const origin = import.meta.env.VITE_API_ORIGIN;
+  if (!origin) return path;
+  return new URL(path, origin).toString();
+}
+
+export async function fetchEventAssets(
+  eventId: string,
+  kind: StudioAssetKind | undefined,
+  signal: AbortSignal,
+): Promise<StudioAssetDescriptor[]> {
+  const query = kind ? `?kind=${encodeURIComponent(kind)}` : "";
+  const payload = await certificateRequest<{ items: StudioAssetDescriptor[] }>(
+    `/events/${encodeURIComponent(eventId)}/certificate-assets${query}`,
+    signal,
+  );
+  return payload.items ?? [];
+}
+
+export async function uploadCertificateAsset(
+  eventId: string,
+  csrf: string,
+  payload: {
+    kind: StudioAssetKind;
+    mime_type: StudioAssetMime;
+    data_base64: string;
+  },
+  signal: AbortSignal,
+): Promise<StudioAssetDescriptor> {
+  const res = await certificateRequest<{ asset: StudioAssetDescriptor }>(
+    `/events/${encodeURIComponent(eventId)}/certificate-assets`,
+    signal,
+    {
+      csrf,
+      body: payload,
+    },
+  );
+  return res.asset;
+}
+
+export async function deleteCertificateAsset(
+  eventId: string,
+  csrf: string,
+  assetId: string,
+  signal: AbortSignal,
+): Promise<{ deleted: boolean; asset_id: string }> {
+  const origin = import.meta.env.VITE_API_ORIGIN;
+  if (!origin) throw new ProofError("NETWORK", 0);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 15000);
+  try {
+    const result = await accountFetch(
+      new URL(
+        `/api/v1/events/${encodeURIComponent(eventId)}/certificate-assets/${encodeURIComponent(assetId)}`,
+        origin,
+      ),
+      {
+        method: "DELETE",
+        credentials: "include",
+        cache: "no-store",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+        headers: {
+          "X-CSRF-Token": csrf,
+        },
+      },
+    );
+    if (!result.ok) {
+      let code = "UNKNOWN";
+      try {
+        const body = (await result.json()) as { code?: string };
+        code = body.code ?? code;
+      } catch {
+        // non-JSON error
+      }
+      throw new CertificateError(code, result.status);
+    }
+    return (await result.json()) as { deleted: boolean; asset_id: string };
+  } catch (error) {
+    if (error instanceof ProofError) throw error;
+    throw new ProofError("NETWORK", 0);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+export async function fetchCertificateAssetBytes(
+  eventId: string,
+  assetId: string,
+  signal: AbortSignal,
+): Promise<{ bytes: Uint8Array; mimeType: string }> {
+  const origin = import.meta.env.VITE_API_ORIGIN;
+  if (!origin) throw new ProofError("NETWORK", 0);
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal.aborted) abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 15000);
+  try {
+    const result = await accountFetch(
+      new URL(
+        `/api/v1/events/${encodeURIComponent(eventId)}/certificate-assets/${encodeURIComponent(assetId)}`,
+        origin,
+      ),
+      {
+        method: "GET",
+        credentials: "include",
+        cache: "force-cache",
+        referrerPolicy: "no-referrer",
+        signal: controller.signal,
+      },
+    );
+    if (!result.ok) {
+      let code = "UNKNOWN";
+      try {
+        const body = (await result.json()) as { code?: string };
+        code = body.code ?? code;
+      } catch {
+        // non-JSON error
+      }
+      throw new CertificateError(code, result.status);
+    }
+    const buf = await result.arrayBuffer();
+    const mimeType =
+      result.headers.get("Content-Type")?.split(";")[0]?.trim() || "image/png";
+    return { bytes: new Uint8Array(buf), mimeType };
+  } catch (error) {
+    if (error instanceof ProofError) throw error;
+    throw new ProofError("NETWORK", 0);
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+export function bytesToBase64(bytes: Uint8Array): string {
+  const chunk = 0x8000;
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+export function bytesToDataUrl(bytes: Uint8Array, mimeType: string): string {
+  return `data:${mimeType};base64,${bytesToBase64(bytes)}`;
 }

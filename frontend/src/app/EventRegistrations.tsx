@@ -1,4 +1,5 @@
-import { CapacityMeter } from "../components/common/CapacityMeter";
+import { ExternalLink, RefreshCw, Search } from "lucide-react";
+import { AutoFadeNotice } from "../components/common/ToastRegion";
 import { useEffect, useRef, useState } from "react";
 import { EventApiError, type ManagementDetail } from "../services/events";
 import { getOperations, type OperationsSnapshot } from "../services/occupancy";
@@ -95,13 +96,29 @@ export function EventRegistrations({
       if (!signal.aborted) setBusy(false);
     }
   }
+  const remaining =
+    current && detail.registration_capacity !== null
+      ? Math.max(0, detail.registration_capacity - current.registered)
+      : null;
+  const focusLookup = () => {
+    document.getElementById("managed-registration-reference")?.focus();
+  };
   return (
     <section aria-label="Event registrations" className="registrations-panel">
       <div className="registrations-header">
-        <div>
-          <h3>Registrations</h3>
-          <p role="status" className="registrations-status">
-            {registrationStatus(detail, current?.registered)}
+        <div className="reg-summary-head">
+          <div className="reg-title-line">
+            <h3>Registrations</h3>
+            <p role="status" className="registrations-status">
+              {registrationStatus(detail, current?.registered)}
+            </p>
+          </div>
+          <p className="reg-roster-subtitle">
+            {current
+              ? `${current.registered} confirmed registration${current.registered === 1 ? "" : "s"} · ${remaining !== null ? `${remaining} seats remaining of ${detail.registration_capacity} capacity` : "Unlimited capacity"} · ${detail.checkout_enabled ? "Entry & Exit" : "Entry only"}`
+              : countError
+                ? "Available places unavailable"
+                : "Checking confirmed registrations…"}
           </p>
         </div>
         <div className="registrations-header-actions">
@@ -110,6 +127,7 @@ export function EventRegistrations({
               className="secondary-button-link"
               href={`/events/${encodeURIComponent(eventId)}`}
             >
+              <ExternalLink aria-hidden="true" className="size-4" />
               Open participant event page
             </a>
           )}
@@ -118,90 +136,139 @@ export function EventRegistrations({
             className="secondary-button"
             onClick={() => setAttempt((value) => value + 1)}
           >
+            <RefreshCw aria-hidden="true" className="size-4" />
             Refresh registrations
           </button>
         </div>
       </div>
-      <div className="stat-strip">
-        <p>
-          Registration limit: {detail.registration_capacity ?? "Not configured"}
+
+      {countError && (
+        <p role="alert" className="notice critical">
+          {countError}
         </p>
-        {current && <p>Registered: {current.registered}</p>}
-      </div>
-      {current && detail.registration_capacity !== null && (
-        <CapacityMeter
-          occupied={current.registered}
-          capacity={detail.registration_capacity}
-        />
       )}
-      {current ? (
-        <p className="freshness">
-          Confirmed {formatEventTime(current.as_of, detail.time_zone)}
-        </p>
-      ) : countError ? (
-        <p role="alert">{countError}</p>
-      ) : (
-        <p role="status">Checking available places…</p>
-      )}
-      <p className="field-help">
-        Participants register through the event page. The current service
-        supports looking up a registration by reference; it does not provide a
-        participant directory.
-      </p>
-      <details className="advanced-details">
-        <summary>Advanced details — registration lookup</summary>
+
+      <div className="reg-roster-toolbar">
         <form
-          className="certificate-form"
+          className="reg-lookup-form reg-toolbar-search"
           onSubmit={(event) => {
             event.preventDefault();
             void read();
           }}
         >
-          <label htmlFor="managed-registration-reference">
+          <span className="sr-only" onClick={focusLookup}>
+            Registration lookup by ID
+          </span>
+          <label
+            htmlFor="managed-registration-reference"
+            className="sr-only"
+          >
             Registration reference
           </label>
-          <input
-            id="managed-registration-reference"
-            value={reference}
-            required
-            disabled={busy}
-            onChange={(event) => {
-              setReference(event.target.value);
-              setRegistration(null);
-            }}
-          />
-          <button disabled={busy}>
-            {busy ? "Loading registration…" : "Find registration"}
+          <div className="reg-search-input-wrap">
+            <Search aria-hidden="true" className="reg-search-icon size-4" />
+            <input
+              id="managed-registration-reference"
+              value={reference}
+              required
+              disabled={busy}
+              placeholder="Look up by registration ID (UUID)…"
+              onChange={(event) => {
+                setReference(event.target.value);
+                setRegistration(null);
+              }}
+            />
+          </div>
+          <button disabled={busy} type="submit" className="secondary-button">
+            {busy ? "Loading…" : "Find registration"}
           </button>
         </form>
-        {message && <p role="alert">{message}</p>}
-        {registration && (
-          <dl className="event-detail-fields">
-            <div>
-              <dt>Status</dt>
-              <dd>{humanLabel(registration.state)}</dd>
-            </div>
-            <div>
-              <dt>Registered on</dt>
-              <dd>
-                {formatEventTime(registration.created_at, detail.time_zone)}
-              </dd>
-            </div>
-            <div>
-              <dt>Registration reference</dt>
-              <dd>{registration.registration_id}</dd>
-            </div>
-            {registration.cancelled_at && (
-              <div>
-                <dt>Cancelled on</dt>
-                <dd>
-                  {formatEventTime(registration.cancelled_at, detail.time_zone)}
-                </dd>
-              </div>
+
+        <div
+          className="reg-segmented-stats"
+          aria-label="Registration totals summary"
+        >
+          <span className="reg-seg-item is-active">
+            Confirmed ({current ? current.registered : "—"})
+          </span>
+          <span className="reg-seg-item">
+            Remaining ({remaining !== null ? remaining : "—"})
+          </span>
+          <span className="reg-seg-item">
+            Limit ({detail.registration_capacity ?? "∞"})
+          </span>
+          <span className="reg-seg-item">
+            {detail.checkout_enabled ? "Entry & Exit" : "Entry only"}
+          </span>
+        </div>
+      </div>
+
+      <AutoFadeNotice
+        message={message}
+        tone="critical"
+        role="alert"
+        className="notice critical"
+        onClear={() => setMessage("")}
+      />
+
+      <div
+        className="review-table reg-result-table reg-roster-table-wrap"
+        role="region"
+        aria-label="Registration lookup result"
+      >
+        <table>
+          <thead>
+            <tr>
+              <th>Pass reference</th>
+              <th>Status</th>
+              <th>Registered at</th>
+              <th>Cancellation</th>
+            </tr>
+          </thead>
+          <tbody>
+            {registration ? (
+              <tr>
+                <td data-label="Pass reference" className="audit-time-cell">
+                  <strong>{registration.registration_id}</strong>
+                </td>
+                <td data-label="Status">
+                  <span
+                    className={`audit-outcome ${
+                      registration.state === "CANCELLED"
+                        ? "is-denied"
+                        : "is-accepted"
+                    }`}
+                  >
+                    {humanLabel(registration.state)}
+                  </span>
+                </td>
+                <td data-label="Registered at">
+                  {formatEventTime(
+                    registration.created_at,
+                    detail.time_zone,
+                  )}
+                </td>
+                <td data-label="Cancellation">
+                  {registration.cancelled_at
+                    ? formatEventTime(
+                        registration.cancelled_at,
+                        detail.time_zone,
+                      )
+                    : "Active pass"}
+                </td>
+              </tr>
+            ) : (
+              <tr className="reg-empty-row">
+                <td colSpan={4}>
+                  Enter a participant registration ID above to inspect pass
+                  status, registration time, and cancellation state. No
+                  attendee directory is stored or listed for organizer lookup.
+                </td>
+              </tr>
             )}
-          </dl>
-        )}
-      </details>
+          </tbody>
+        </table>
+      </div>
     </section>
   );
 }

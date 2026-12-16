@@ -3,7 +3,9 @@ import { EventApiError } from "../services/events";
 import {
   getCurrentForecast,
   type ForecastCurrent,
+  type ForecastRun,
 } from "../services/forecasting";
+import type { OperationsState } from "./useOperations";
 
 interface State {
   eventId: string;
@@ -136,4 +138,41 @@ export function useForecasts(
     elapsed: Math.max(0, clock - state.receivedAt),
     refresh: () => context.current?.refresh(),
   };
+}
+
+export function useForecastModel(
+  eventId: string,
+  operations: OperationsState,
+  connection: string,
+) {
+  const ready = operations.phase === "ready";
+  const lost =
+    operations.phase === "error" && [401, 403, 404].includes(operations.status);
+  const { state, elapsed, refresh } = useForecasts(eventId, ready, lost);
+  const response = state.response;
+  const run: ForecastRun | undefined = response?.forecast;
+  const [notifiedRun, setNotifiedRun] = useState<string | null>(null);
+  const notified =
+    connection.includes("attendance changed") ||
+    connection.includes("revision gap");
+  useEffect(() => {
+    if (notified && run) setNotifiedRun(run.run_id);
+  }, [notified, run]);
+  const changed =
+    !!run &&
+    ((ready &&
+      (operations.snapshot.revision !== run.input.revision ||
+        operations.snapshot.capacity !== run.input.capacity)) ||
+      notified ||
+      notifiedRun === run.run_id);
+  const expired =
+    !!run &&
+    !!response &&
+    Date.parse(response.as_of) + elapsed >=
+      Date.parse(run.freshness.expires_at);
+  const stale =
+    !!run &&
+    run.status === "AVAILABLE" &&
+    (run.freshness.state === "STALE" || changed || expired || state.failed);
+  return { ready, lost, state, run, changed, stale, refresh };
 }

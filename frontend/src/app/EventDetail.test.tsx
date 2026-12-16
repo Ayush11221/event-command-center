@@ -52,9 +52,10 @@ describe("read-only management detail", () => {
         screen.getByRole("heading", { name: "Current name" }),
       ).toHaveFocus(),
     );
-    expect(screen.getByText("Version")).not.toBeVisible();
-    fireEvent.click(screen.getByText("Advanced details"));
-    expect(screen.getByText("Version")).toBeVisible();
+    expect(screen.queryByText("Advanced details")).not.toBeInTheDocument();
+    expect(screen.queryByText("Event reference")).not.toBeInTheDocument();
+    expect(screen.queryByText("Version")).not.toBeInTheDocument();
+    expect(screen.queryByText("Support reference")).not.toBeInTheDocument();
     expect(screen.getByText("Authorized configuration")).toBeVisible();
     expect(screen.getByText("Registration limit")).toBeVisible();
     expect(

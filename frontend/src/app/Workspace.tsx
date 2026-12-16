@@ -22,17 +22,18 @@ import type { WorkspaceSection } from "./EventDetail";
 import { formatEventTime, timeZoneLabel } from "../services/event-time";
 import { humanLabel } from "./event-presentation";
 import { AssignedGateContext } from "./AssignedGateContext";
-import { NavIndicator } from "../components/common/motion";
 import { CommandPalette, type Command } from "./CommandPalette";
+import { EventContextShell } from "../components/layout/EventContextShell";
 import {
+  ArrowLeft,
+  ArrowRight,
   Award,
   CalendarRange,
-  Compass,
   ChartColumn,
+  Compass,
+  History,
   LayoutGrid,
   Search,
-  ChevronDown,
-  History,
   ListChecks,
   Plus,
   Radio,
@@ -67,23 +68,37 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
   const [workspace, setWorkspace] = useState<WorkspaceState>({
     phase: "loading",
   });
-  const [detailOpen, setDetailOpen] = useState(false);
-  const [detailVisited, setDetailVisited] = useState(false);
-  const [section, setSection] = useState<WorkspaceSection>("overview");
+  const initialParams =
+    typeof window !== "undefined"
+      ? new URLSearchParams(window.location.search)
+      : null;
+  const initialDeepEventId = initialParams?.get("event") ?? null;
+  const initialDeepSection = initialParams?.get("section") ?? null;
+  const validInitialSection: WorkspaceSection =
+    initialDeepSection === "setup" ||
+    initialDeepSection === "registrations" ||
+    initialDeepSection === "team" ||
+    initialDeepSection === "overview"
+      ? initialDeepSection
+      : "overview";
+
+  const [detailOpen, setDetailOpen] = useState(Boolean(initialDeepEventId));
+  const [detailVisited, setDetailVisited] = useState(
+    Boolean(initialDeepEventId),
+  );
+  const [createOpen, setCreateOpen] = useState(false);
+  const [section, setSection] =
+    useState<WorkspaceSection>(validInitialSection);
   const [refreshing, setRefreshing] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
   const [accessError, setAccessError] = useState("");
   const generation = useRef(0);
   const refreshingRead = useRef(false);
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const [eventsView, setEventsView] = useState<"active" | "completed">(
     "active",
   );
-  const navigationButton = useRef<HTMLButtonElement>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [touring, setTouring] = useState(false);
-  // The create form only renders once the event detail is closed, so the
-  // jump has to happen after that render (a plain #anchor would miss it).
   const [createRequest, setCreateRequest] = useState(0);
   useEffect(() => {
     if (!createRequest) return;
@@ -95,6 +110,7 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
   }, [createRequest]);
   const openCreate = () => {
     setDetailOpen(false);
+    setCreateOpen(true);
     setCreateRequest((value) => value + 1);
     window.history.replaceState(null, "", "#create-draft");
   };
@@ -196,11 +212,14 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
   );
 
   useEffect(() => {
-    void reload(rememberedContext());
+    const preferred = initialDeepEventId
+      ? { eventId: initialDeepEventId, relationship: "owned" as const }
+      : rememberedContext();
+    void reload(preferred);
     return () => {
       generation.current += 1;
     };
-  }, [reload]);
+  }, [reload, initialDeepEventId]);
 
   useEffect(() => {
     function onVisible() {
@@ -250,6 +269,8 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
       commands.push({
         id: "my-events",
         label: "My events",
+        description: "Browse owned and completed events in this workspace",
+        hint: "Home",
         group: "Sections",
         Icon: LayoutGrid,
         run: () => setDetailOpen(false),
@@ -257,16 +278,37 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
     if (selected) {
       (
         [
-          ["overview", "Overview"],
-          ["setup", "Setup"],
-          ["registrations", "Registrations"],
-          ["team", "Team & Staff"],
-          ["gates", "Gates"],
+          [
+            "overview",
+            "Overview",
+            "Lifecycle controls, summary metrics, and publishing status",
+            "Overview tab",
+          ],
+          [
+            "setup",
+            "Setup",
+            "Public listing details, registration cutoffs, and entry-gate rules",
+            "Setup tab",
+          ],
+          [
+            "registrations",
+            "Registrations",
+            "Search attendee registrations by confirmation reference",
+            "Registrations tab",
+          ],
+          [
+            "team",
+            "Team & Gates",
+            "Configure entry gates and assign Event Admins, Gate/Security, and Volunteers",
+            "Team & Gates tab",
+          ],
         ] as const
-      ).forEach(([value, label]) =>
+      ).forEach(([value, label, description, hint]) =>
         commands.push({
           id: `section-${value}`,
           label,
+          description,
+          hint: section === value && detailOpen ? "Current" : hint,
           group: "Sections",
           Icon: LayoutGrid,
           run: open(value),
@@ -275,16 +317,48 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
       const id = encodeURIComponent(selected.eventId);
       (
         [
-          ["operations", "Live Operations", Radio],
-          ["certificates", "Certificates", Award],
-          ["tasks", "Volunteer tasks", ListChecks],
-          ["results", "Results", ChartColumn],
-          ["audit", "Activity", History],
+          [
+            "operations",
+            "Live Operations",
+            "Real-time venue count, occupancy chart, and forecast outlook",
+            "/operations",
+            Radio,
+          ],
+          [
+            "certificates",
+            "Certificates",
+            "Design verified PDF credentials with 12 templates, Google Fonts & email delivery",
+            "/certificates",
+            Award,
+          ],
+          [
+            "tasks",
+            "Volunteer tasks",
+            "Assign on-floor volunteer tasks and track acknowledgements",
+            "/tasks",
+            ListChecks,
+          ],
+          [
+            "results",
+            "Results",
+            "Final attendance turnout, gate totals, and verified exports",
+            "/results",
+            ChartColumn,
+          ],
+          [
+            "audit",
+            "Activity",
+            "Immutable audit trail across lifecycle and staff actions",
+            "/audit",
+            History,
+          ],
         ] as const
-      ).forEach(([path, label, Icon]) =>
+      ).forEach(([path, label, description, hint, Icon]) =>
         commands.push({
           id: `page-${path}`,
           label,
+          description,
+          hint,
           group: "Pages",
           Icon,
           run: () => window.location.assign(`/${path}/${id}`),
@@ -295,6 +369,8 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
       commands.push({
         id: "scanner",
         label: "Gate scanner",
+        description: "Switch directly to QR check-in and exit scanning station",
+        hint: "/scanner",
         group: "Pages",
         Icon: ScanLine,
         run: () => window.location.assign("/scanner"),
@@ -303,6 +379,8 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
       commands.push({
         id: "create",
         label: "Create event",
+        description: "Start a new private draft event in this workspace",
+        hint: "New draft",
         group: "Actions",
         Icon: Plus,
         run: openCreate,
@@ -321,125 +399,164 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
         }),
       );
   }
+  const showWorkspaceHomeHeader = !(detailOpen && selected);
+  const selectedStatusTone:
+    | "live"
+    | "published"
+    | "draft"
+    | "completed"
+    | "cancelled" =
+    selected?.state === "LIVE"
+      ? "live"
+      : selected?.state === "PUBLISHED"
+        ? "published"
+        : selected?.state === "COMPLETED"
+          ? "completed"
+          : selected?.state === "CANCELLED"
+            ? "cancelled"
+            : "draft";
+
   return (
     <>
-      {showWorkspaceBar && (
-        <div
-          className="workspace-bar"
-          role="region"
-          aria-label="Current event and role"
-        >
-          <div className="workspace-bar-inner">
-            <span className="workspace-label">WORKSPACE</span>
-            {workspace.phase === "ready" && workspace.contexts.length > 1 ? (
-              <label className="context-switcher">
-                <span>Event and role</span>
-                <select
-                  value={selected ? contextKey(selected) : ""}
-                  onChange={(event) => {
-                    const chosen = workspace.contexts.find(
-                      (context) => contextKey(context) === event.target.value,
-                    );
-                    if (chosen) void reload(chosen);
-                  }}
-                >
-                  {workspace.contexts.map((context) => (
-                    <option
-                      key={contextKey(context)}
-                      value={contextKey(context)}
-                    >
-                      {context.name} —{" "}
-                      {context.relationship === "owned"
-                        ? "Organizer"
-                        : "Event Admin"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ) : null}
-            {workspace.phase === "ready" && selected ? (
-              <p className="active-context">
-                Event: {selected.name}{" "}
-                <span>
-                  · Role:{" "}
-                  {selected.relationship === "owned"
-                    ? "Organizer"
-                    : "Event Admin"}
-                </span>
-              </p>
-            ) : hasGateAssignment ? (
-              <AssignedGateContext assignments={actor.assignments} />
-            ) : (
-              <span className="active-context">No active event</span>
-            )}
+      {showWorkspaceBar &&
+        showWorkspaceHomeHeader &&
+        ((hasGateAssignment && !selected) ||
+          (workspace.phase === "ready" && workspace.contexts.length > 1)) && (
+          <div
+            className="workspace-bar"
+            role="region"
+            aria-label="Current event and role"
+          >
+            <div className="workspace-bar-inner">
+              <span className="workspace-label">WORKSPACE</span>
+              {workspace.phase === "ready" && workspace.contexts.length > 1 ? (
+                <label className="context-switcher">
+                  <span>Event and role</span>
+                  <select
+                    value={selected ? contextKey(selected) : ""}
+                    onChange={(event) => {
+                      const chosen = workspace.contexts.find(
+                        (context) => contextKey(context) === event.target.value,
+                      );
+                      if (chosen) void reload(chosen);
+                    }}
+                  >
+                    {workspace.contexts.map((context) => (
+                      <option
+                        key={contextKey(context)}
+                        value={contextKey(context)}
+                      >
+                        {context.name} —{" "}
+                        {context.relationship === "owned"
+                          ? "Organizer"
+                          : "Event Admin"}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <AssignedGateContext assignments={actor.assignments} />
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
       <main
         className={`page-shell workspace-main${detailOpen && selected ? " has-open-event" : ""}`}
       >
-        <div className="page-heading workspace-hero-bar">
-          <div>
-            <p className="eyebrow">EVENT MANAGEMENT</p>
-            <h1>
-              Event <Accent>workspace</Accent>
-            </h1>
-            <p className="workspace-lead-note">
-              {hasGateAssignment && !selected
-                ? "Your assigned event and gate are shown above. Open the scanner to check entries."
-                : "Manage your active events, venue gates, certificates, and live operations."}
-            </p>
+        {detailOpen && selected ? (
+          <EventContextShell
+            eventId={selected.eventId}
+            eventName={selected.name}
+            subtitle={`${selected.relationship === "owned" ? "Organizer" : "Event Admin"}`}
+            statusLabel={humanLabel(selected.state)}
+            statusTone={selectedStatusTone}
+            activeTab={
+              section === "gates" ? "team" : section
+            }
+            onSelectWorkspaceTab={(tab) => {
+              setSection(tab);
+              setDetailVisited(true);
+              setDetailOpen(true);
+            }}
+            onBackToAllEvents={() => {
+              setDetailOpen(false);
+              setCreateOpen(false);
+              window.history.replaceState(null, "", "/");
+            }}
+            onRefresh={() => void reload(selected, true)}
+            refreshLabel="Refresh event"
+            refreshBusy={refreshing}
+          />
+        ) : (
+          <div className="page-heading workspace-hero-bar">
+            <div>
+              <p className="eyebrow">EVENT MANAGEMENT</p>
+              <h1>
+                Event <Accent>workspace</Accent>
+              </h1>
+              <p className="workspace-lead-note">
+                {hasGateAssignment && !selected
+                  ? "Your assigned event and gate are shown above. Open the scanner to check entries."
+                  : "Manage your active events, venue gates, certificates, and live operations."}
+              </p>
+            </div>
+            <div className="page-heading-actions workspace-header-actions">
+              {showOwned && !createOpen && (
+                <a
+                  className="v3-btn v3-btn-md v3-btn-primary nav-link-create"
+                  href="#create-draft"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    openCreate();
+                  }}
+                >
+                  <Plus aria-hidden="true" size={15} />
+                  <span>Create event</span>
+                </a>
+              )}
+              <div className="workspace-header-util-row" style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                {workspace.phase === "ready" && commands.length > 0 && (
+                  <button
+                    className="v3-btn v3-btn-md v3-btn-outline palette-trigger"
+                    type="button"
+                    aria-keyshortcuts="Control+K Meta+K"
+                    onClick={() => setPaletteOpen(true)}
+                  >
+                    <Search aria-hidden="true" size={15} />
+                    <span>Quick actions</span>
+                    <kbd aria-hidden="true">{isMac ? "⌘K" : "Ctrl K"}</kbd>
+                  </button>
+                )}
+                {workspace.phase === "ready" && (
+                  <button
+                    className="v3-btn v3-btn-md v3-btn-outline"
+                    type="button"
+                    onClick={() => setTouring(true)}
+                  >
+                    <Compass aria-hidden="true" size={15} />
+                    <span>Tour</span>
+                  </button>
+                )}
+                <button
+                  className="v3-btn v3-btn-sm v3-btn-outline v3-btn-icon"
+                  type="button"
+                  aria-label="Refresh workspace"
+                  title="Refresh workspace"
+                  disabled={workspace.phase === "loading" || refreshing}
+                  onClick={() =>
+                    void reload(selected ?? rememberedContext(), true)
+                  }
+                >
+                  <RefreshCw
+                    aria-hidden="true"
+                    size={14}
+                    className={refreshing ? "v3-spin" : undefined}
+                  />
+                </button>
+              </div>
+            </div>
           </div>
-          <div className="page-heading-actions">
-            {workspace.phase === "ready" && (
-              <button
-                className="text-button"
-                type="button"
-                onClick={() => setTouring(true)}
-              >
-                <Compass aria-hidden="true" className="size-4" />
-                Take the tour
-              </button>
-            )}
-            <button
-              className="secondary-button"
-              type="button"
-              disabled={workspace.phase === "loading" || refreshing}
-              onClick={() => void reload(selected ?? rememberedContext(), true)}
-            >
-              <RefreshCw
-                aria-hidden="true"
-                className={refreshing ? "size-4 animate-spin" : "size-4"}
-              />
-              Refresh workspace
-            </button>
-            {workspace.phase === "ready" && commands.length > 0 && (
-              <button
-                className="secondary-button palette-trigger"
-                type="button"
-                aria-keyshortcuts="Control+K Meta+K"
-                onClick={() => setPaletteOpen(true)}
-              >
-                <Search aria-hidden="true" className="size-4" />
-                Quick actions
-                <kbd aria-hidden="true">{isMac ? "⌘K" : "Ctrl K"}</kbd>
-              </button>
-            )}
-            {showOwned && (
-              <a
-                className="primary-cta-link nav-link-create"
-                href="#create-draft"
-                onClick={(event) => {
-                  event.preventDefault();
-                  openCreate();
-                }}
-              >
-                <Plus aria-hidden="true" className="size-4" />
-                Create event
-              </a>
-            )}
-          </div>
-        </div>
+        )}
         {accessError && (
           <div role="alert" className="notice critical is-dismissible">
             <p>{accessError}</p>
@@ -478,131 +595,13 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
                 Scan entry QR at your assigned gate
               </a>
             )}
-            {actor.assignments.some((a) => a.role === "VOLUNTEER") && (
-              <a href="/volunteer">
-                <ListChecks aria-hidden="true" className="size-4" />
-                My volunteer tasks
-              </a>
-            )}
-            {selected && (
-              <>
-                <button
-                  ref={navigationButton}
-                  className="workspace-navigation-toggle secondary-button"
-                  type="button"
-                  aria-expanded={navigationOpen}
-                  aria-controls="workspace-sections"
-                  onClick={() => setNavigationOpen((value) => !value)}
-                >
-                  Sections ·{" "}
-                  {detailOpen
-                    ? {
-                        overview: "Overview",
-                        setup: "Setup",
-                        registrations: "Registrations",
-                        team: "Team & Staff",
-                        gates: "Gates",
-                      }[section]
-                    : "My events"}
-                  <ChevronDown
-                    aria-hidden="true"
-                    className={`size-4 transition-transform duration-200 ${navigationOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-                <nav
-                  id="workspace-sections"
-                  className={`workspace-nav${navigationOpen ? " is-open" : ""}`}
-                  aria-label="Workspace navigation"
-                  onClick={() => {
-                    setNavigationOpen(false);
-                    if (window.matchMedia?.("(max-width: 1023px)").matches)
-                      navigationButton.current?.focus();
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Escape") {
-                      setNavigationOpen(false);
-                      navigationButton.current?.focus();
-                    }
-                  }}
-                >
-                  <div className="nav-tabs">
-                    <button
-                      type="button"
-                      className="text-button"
-                      aria-current={!detailOpen ? "page" : undefined}
-                      onClick={() => setDetailOpen(false)}
-                    >
-                      {!detailOpen && <NavIndicator id="workspace-section" />}
-                      <span className="nav-label">My events</span>
-                    </button>
-                    {selected &&
-                      (
-                        [
-                          ["overview", "Overview"],
-                          ["setup", "Setup"],
-                          ["registrations", "Registrations"],
-                          ["team", "Team & Staff"],
-                          ["gates", "Gates"],
-                        ] as const
-                      ).map(([value, label]) => (
-                        <button
-                          key={value}
-                          type="button"
-                          className="text-button"
-                          aria-current={
-                            detailOpen && section === value ? "page" : undefined
-                          }
-                          onClick={() => {
-                            setSection(value);
-                            setDetailVisited(true);
-                            setDetailOpen(true);
-                          }}
-                        >
-                          {detailOpen && section === value && (
-                            <NavIndicator id="workspace-section" />
-                          )}
-                          <span className="nav-label">{label}</span>
-                        </button>
-                      ))}
-                  </div>
-                  {selected && (
-                    <div className="nav-links">
-                      <a
-                        className="nav-link-live"
-                        href={`/operations/${encodeURIComponent(selected.eventId)}`}
-                      >
-                        <Radio aria-hidden="true" className="size-4" />
-                        Live Operations
-                      </a>
-                      <a
-                        href={`/certificates/${encodeURIComponent(selected.eventId)}`}
-                      >
-                        <Award aria-hidden="true" className="size-4" />
-                        Certificates
-                      </a>
-                      <a
-                        href={`/tasks/${encodeURIComponent(selected.eventId)}`}
-                      >
-                        <ListChecks aria-hidden="true" className="size-4" />
-                        Volunteer tasks
-                      </a>
-                      <a
-                        href={`/results/${encodeURIComponent(selected.eventId)}`}
-                      >
-                        <ChartColumn aria-hidden="true" className="size-4" />
-                        Results
-                      </a>
-                      <a
-                        href={`/audit/${encodeURIComponent(selected.eventId)}`}
-                      >
-                        <History aria-hidden="true" className="size-4" />
-                        Activity
-                      </a>
-                    </div>
-                  )}
-                </nav>
-              </>
-            )}
+            {actor.assignments.some((a) => a.role === "VOLUNTEER") &&
+              !detailOpen && (
+                <a href="/volunteer">
+                  <ListChecks aria-hidden="true" className="size-4" />
+                  My volunteer tasks
+                </a>
+              )}
             {workspace.contexts.length === 0 &&
               !actor.organizer_capable &&
               !hasGateAssignment && (
@@ -685,6 +684,7 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
                   csrf={actor.csrf_token}
                   section={section}
                   refreshToken={refreshToken}
+                  inShell
                   onSectionChange={setSection}
                   onUpdated={(detail) =>
                     setWorkspace((current) =>
@@ -743,130 +743,205 @@ export function Workspace({ initialActor, onSessionExpired }: Props) {
             )}
             {showOwned && !detailOpen && (
               <>
-                <section
-                  id="owned-events"
-                  className="event-section"
-                  aria-labelledby="owned-heading"
-                >
-                  <div className="my-events-header">
-                    <div className="section-heading">
-                      <p className="eyebrow">YOUR EVENTS</p>
-                      <h2 id="owned-heading">My events</h2>
-                      <p>
-                        Drafts remain private to management until you configure
-                        and publish them.
-                      </p>
-                    </div>
-                    <div
-                      className="view-switch my-events-toggle"
-                      role="tablist"
-                      aria-label="Filter my events by status"
-                    >
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={eventsView === "active"}
-                        aria-pressed={eventsView === "active"}
-                        onClick={() => setEventsView("active")}
-                      >
-                        Active ({activeOwned.length})
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        aria-selected={eventsView === "completed"}
-                        aria-pressed={eventsView === "completed"}
-                        onClick={() => setEventsView("completed")}
-                      >
-                        Completed ({completedOwned.length})
-                      </button>
-                    </div>
-                  </div>
-                  {eventsView === "active" ? (
-                    <>
-                      {activeOwned.length === 0 ? (
-                        <div className="empty-state">
-                          <h3>
-                            {workspace.owned.length === 0
-                              ? "No events yet"
-                              : "No active events"}
-                          </h3>
-                          <p>
-                            Create a Draft to start an event. Only you can
-                            manage events you own.
-                          </p>
-                        </div>
-                      ) : (
-                        <ul className="event-list">
-                          {activeOwned.map((event) => (
-                            <li key={event.event_id}>
-                              <button
-                                type="button"
-                                className="event-row"
-                                aria-current={
-                                  selected?.eventId === event.event_id &&
-                                  selected.relationship === "owned"
-                                    ? "true"
-                                    : undefined
-                                }
-                                onClick={() =>
-                                  void reload({
-                                    eventId: event.event_id,
-                                    relationship: "owned",
-                                  })
-                                }
-                              >
-                                <span className="event-row-title">
-                                  <IsoBuilding
-                                    tone={`state-${event.state.toLowerCase()}`}
-                                  />
-                                  {event.name}
-                                </span>
-                                <span className="event-row-date">
-                                  {schedule(event)}
-                                </span>
-                                <span
-                                  className={`state-pill state-${event.state.toLowerCase()}`}
-                                >
-                                  {humanLabel(event.state)}
-                                </span>
-                              </button>
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                      <p className="freshness">
-                        Access checked{" "}
-                        {new Date(workspace.asOf).toLocaleString()}.
-                      </p>
-                    </>
-                  ) : (
-                    <CompletedEvents
-                      key={actor.user_id}
-                      userId={actor.user_id}
-                      events={workspace.owned}
-                      schedule={schedule}
-                      onOpen={(eventId) => {
+                {createOpen ? (
+                  <div className="v3-create-view">
+                    {workspace.owned.length > 0 && (
+                      <div style={{ marginBottom: "18px" }}>
+                        <button
+                          type="button"
+                          className="v3-btn v3-btn-sm v3-btn-outline"
+                          onClick={() => {
+                            setCreateOpen(false);
+                            window.history.replaceState(null, "", "/");
+                          }}
+                        >
+                          <ArrowLeft aria-hidden="true" size={14} />
+                          <span>Back to My events</span>
+                        </button>
+                      </div>
+                    )}
+                    <CreateDraftForm
+                      key={`create:${actor.user_id}`}
+                      csrf={actor.csrf_token}
+                      onCreated={(eventId) => {
+                        setCreateOpen(false);
                         setDetailVisited(true);
                         setDetailOpen(true);
                         setSection("overview");
                         void reload({ eventId, relationship: "owned" });
                       }}
+                      onSessionExpired={onSessionExpired}
+                      onForbidden={() => void reload(rememberedContext())}
                     />
-                  )}
-                </section>
-                <CreateDraftForm
-                  key={`create:${actor.user_id}`}
-                  csrf={actor.csrf_token}
-                  onCreated={(eventId) => {
-                    setDetailVisited(true);
-                    setDetailOpen(true);
-                    setSection("overview");
-                    void reload({ eventId, relationship: "owned" });
-                  }}
-                  onSessionExpired={onSessionExpired}
-                  onForbidden={() => void reload(rememberedContext())}
-                />
+                  </div>
+                ) : (
+                  <>
+                    <section
+                      id="owned-events"
+                      className="event-section"
+                      aria-labelledby="owned-heading"
+                    >
+                      <div className="my-events-header">
+                        <div className="section-heading">
+                          <p className="eyebrow">YOUR EVENTS</p>
+                          <h2 id="owned-heading">My events</h2>
+                          <p>
+                            Drafts remain private to management until you
+                            configure and publish them.
+                          </p>
+                        </div>
+                        <div
+                          className="view-switch my-events-toggle"
+                          role="tablist"
+                          aria-label="Filter my events by status"
+                        >
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={eventsView === "active"}
+                            onClick={() => setEventsView("active")}
+                          >
+                            Active ({activeOwned.length})
+                          </button>
+                          <button
+                            type="button"
+                            role="tab"
+                            aria-selected={eventsView === "completed"}
+                            onClick={() => setEventsView("completed")}
+                          >
+                            Completed ({completedOwned.length})
+                          </button>
+                        </div>
+                      </div>
+                      {eventsView === "active" ? (
+                        activeOwned.length === 0 ? (
+                          <div className="empty-state">
+                            <h3>
+                              {workspace.owned.length === 0
+                                ? "No events yet"
+                                : "No active events"}
+                            </h3>
+                            <p>
+                              Create a Draft to start an event. Only you can
+                              manage events you own.
+                            </p>
+                          </div>
+                        ) : (
+                          <ul className="event-list">
+                            {activeOwned.map((event) => {
+                              const isCurrent =
+                                selected?.eventId === event.event_id &&
+                                selected.relationship === "owned";
+                              const canOperate =
+                                event.state === "PUBLISHED" ||
+                                event.state === "LIVE";
+                              const badgeText =
+                                event.state === "LIVE"
+                                  ? "LIVE NOW"
+                                  : event.state === "DRAFT"
+                                    ? "DRAFT · PRIVATE"
+                                    : humanLabel(event.state).toUpperCase();
+                              const openEventWorkspace = () => {
+                                setSection(
+                                  event.state === "DRAFT"
+                                    ? "setup"
+                                    : "overview",
+                                );
+                                setDetailVisited(true);
+                                setDetailOpen(true);
+                                void reload({
+                                  eventId: event.event_id,
+                                  relationship: "owned",
+                                });
+                              };
+                              return (
+                                <li
+                                  key={event.event_id}
+                                  className={`event-row${isCurrent ? " is-selected" : ""}`}
+                                >
+                                  <div className="event-row-main">
+                                    <div className="event-row-heading">
+                                      <button
+                                        type="button"
+                                        className="event-row-title-button"
+                                        aria-current={
+                                          isCurrent ? "true" : undefined
+                                        }
+                                        onClick={openEventWorkspace}
+                                      >
+                                        {event.name}
+                                      </button>
+                                      <span
+                                        className={`state-pill state-${event.state.toLowerCase()}`}
+                                      >
+                                        {badgeText}
+                                      </span>
+                                      <span className="event-row-role">
+                                        Organizer
+                                      </span>
+                                    </div>
+                                    <span className="event-row-date">
+                                      {schedule(event)}
+                                    </span>
+                                  </div>
+                                  <div className="event-row-actions">
+                                    {canOperate && (
+                                      <a
+                                        className="v3-btn v3-btn-md v3-btn-outline"
+                                        href={`/operations/${encodeURIComponent(event.event_id)}`}
+                                      >
+                                        Live operations
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      className={`v3-btn v3-btn-md ${event.state === "LIVE" ? "v3-btn-primary" : "v3-btn-outline"}`}
+                                      onClick={openEventWorkspace}
+                                    >
+                                      <span>
+                                        {event.state === "DRAFT"
+                                          ? "Continue setup"
+                                          : "Open event"}
+                                      </span>
+                                      <ArrowRight aria-hidden="true" size={14} />
+                                    </button>
+                                  </div>
+                                </li>
+                              );
+                            })}
+                          </ul>
+                        )
+                      ) : (
+                        <CompletedEvents
+                          key={actor.user_id}
+                          userId={actor.user_id}
+                          events={workspace.owned}
+                          schedule={schedule}
+                          onOpen={(eventId) => {
+                            setDetailVisited(true);
+                            setDetailOpen(true);
+                            setSection("overview");
+                            void reload({ eventId, relationship: "owned" });
+                          }}
+                        />
+                      )}
+                    </section>
+                    {workspace.owned.length === 0 && (
+                      <CreateDraftForm
+                        key={`create:${actor.user_id}`}
+                        csrf={actor.csrf_token}
+                        onCreated={(eventId) => {
+                          setDetailVisited(true);
+                          setDetailOpen(true);
+                          setSection("overview");
+                          void reload({ eventId, relationship: "owned" });
+                        }}
+                        onSessionExpired={onSessionExpired}
+                        onForbidden={() => void reload(rememberedContext())}
+                      />
+                    )}
+                  </>
+                )}
               </>
             )}
           </>

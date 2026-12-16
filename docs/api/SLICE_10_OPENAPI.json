@@ -1186,16 +1186,14 @@
             ]
           },
           "template_id": {
-            "type": "string",
-            "enum": ["classic", "modern", "minimal"]
+            "type": "string"
           },
           "template_version": {
             "type": "integer",
             "const": 1
           },
           "font_id": {
-            "type": "string",
-            "enum": ["sans", "serif"]
+            "type": "string"
           },
           "selected_count": {
             "type": "integer",
@@ -1263,6 +1261,10 @@
                 "minimum": 0
               }
             }
+          },
+          "failure_alert_status": {
+            "type": ["string", "null"],
+            "enum": ["NOT_REQUIRED", "PENDING", "SENT", "FAILED", null]
           },
           "created_at": {
             "type": "string",
@@ -1396,16 +1398,29 @@
             "uniqueItems": true
           },
           "template_id": {
-            "type": "string",
-            "enum": ["classic", "modern", "minimal"]
+            "type": "string"
           },
           "template_version": {
             "type": "integer",
             "const": 1
           },
           "font_id": {
-            "type": "string",
-            "enum": ["sans", "serif"]
+            "type": "string"
+          },
+          "customization": {
+            "type": "object"
+          },
+          "email_subject": {
+            "type": ["string", "null"]
+          },
+          "email_body": {
+            "type": ["string", "null"]
+          },
+          "reply_to_organizer": {
+            "type": "boolean"
+          },
+          "recipient_overrides": {
+            "type": "object"
           }
         }
       },

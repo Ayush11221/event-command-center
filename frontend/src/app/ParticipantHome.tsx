@@ -1,30 +1,45 @@
 import { useEffect, useRef, useState } from "react";
+import { ArrowRight } from "lucide-react";
 import { Accent } from "../components/common/Iso";
 import {
   currentActor,
   enableOrganizerAccess,
   type ActorState,
 } from "../services/proof";
+import { accountProfile, type AccountProfile } from "../services/profile";
 import { accessMessage } from "./auth-feedback";
 import { buildPrivateAccessPath } from "./private-entry";
 
 // Sign out lives in the header Settings menu.
 export function ParticipantHome({
   csrfToken,
+  displayName,
   onUpgraded,
 }: {
   csrfToken?: string;
+  displayName?: string | null;
   onUpgraded?: (actor: ActorState) => void;
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [inviteValue, setInviteValue] = useState("");
   const [inviteError, setInviteError] = useState("");
+  const [profile, setProfile] = useState<AccountProfile | null>(null);
   const controller = useRef<AbortController | null>(null);
   const inviteInputRef = useRef<HTMLInputElement>(null);
   const submitting = useRef(false);
 
   useEffect(() => () => controller.current?.abort(), []);
+  useEffect(() => {
+    const abort = new AbortController();
+    Promise.resolve()
+      .then(() => accountProfile(abort.signal))
+      .then((data) => {
+        if (!abort.signal.aborted && data) setProfile(data);
+      })
+      .catch(() => {});
+    return () => abort.abort();
+  }, []);
 
   function openPrivateInvite(event: React.FormEvent) {
     event.preventDefault();
@@ -63,25 +78,21 @@ export function ParticipantHome({
     <main className="page-shell participant-home">
       <div className="participant-home-grid">
         <div className="participant-main-col">
-          <p className="eyebrow">YOU'RE SIGNED IN</p>
+          <p className="eyebrow">
+            {displayName ? `SIGNED IN · ${displayName.toUpperCase()}` : "SIGNED IN"}
+          </p>
           <h1>
             Find your next <Accent>event</Accent>
           </h1>
           <p className="participant-lead">
-            Your account is ready. Browse events, register, and show your entry
-            QR when you arrive.
+            Your account is ready. Browse campus events, or join an
+            invitation-only session with a private link.
           </p>
           <div className="participant-action-row">
-            <a className="participant-link primary-cta-link" href="/events">
-              Browse events<span aria-hidden="true"> →</span>
+            <a className="v3-btn v3-btn-lg v3-btn-primary" href="/events">
+              <span>Browse events</span>
+              <ArrowRight aria-hidden="true" size={15} />
             </a>
-            <button
-              type="button"
-              className="secondary-button-link"
-              onClick={() => inviteInputRef.current?.focus()}
-            >
-              Open invite link
-            </button>
           </div>
 
           <section
@@ -89,14 +100,14 @@ export function ParticipantHome({
             aria-labelledby="private-invite-heading"
           >
             <h2 id="private-invite-heading" className="eyebrow">
-              HAVE A PRIVATE INVITATION LINK?
+              HAVE A PRIVATE INVITATION?
             </h2>
             <form className="invite-inline-form" onSubmit={openPrivateInvite}>
               <input
                 ref={inviteInputRef}
                 type="text"
                 aria-label="Private invitation link or token"
-                placeholder="Paste invite URL or code (e.g. /private#access=…)"
+                placeholder="Paste invitation link or code"
                 value={inviteValue}
                 aria-invalid={inviteError ? "true" : undefined}
                 onChange={(e) => {
@@ -104,7 +115,7 @@ export function ParticipantHome({
                   if (inviteError) setInviteError("");
                 }}
               />
-              <button type="submit" className="accent-button">
+              <button type="submit" className="v3-btn v3-btn-md v3-btn-outline">
                 Open invite
               </button>
             </form>
@@ -115,12 +126,25 @@ export function ParticipantHome({
             )}
           </section>
 
-          <section className="participant-help-section">
-            <h2>Already registered?</h2>
-            <p>
-              Open your event and choose View my registration to find your entry
-              QR. You can also use a saved registration link.
-            </p>
+          <section
+            className="participant-help-section"
+            aria-labelledby="saved-passes-heading"
+          >
+            <h2 id="saved-passes-heading" className="eyebrow">
+              ALREADY REGISTERED?
+            </h2>
+            <div className="participant-help-card">
+              <div className="participant-help-copy">
+                <strong>View my registration &amp; entry QR</strong>
+                <p>
+                  Open your event page and choose View my registration to display
+                  your signed QR pass, or open a saved registration link.
+                </p>
+              </div>
+              <a className="secondary-button-link" href="/events">
+                Find event<span aria-hidden="true"> →</span>
+              </a>
+            </div>
           </section>
         </div>
 
@@ -131,10 +155,10 @@ export function ParticipantHome({
               aria-labelledby="organizer-upgrade-heading"
             >
               <p className="eyebrow">ORGANIZER WORKSPACE</p>
-              <h2 id="organizer-upgrade-heading">Host an event</h2>
+              <h2 id="organizer-upgrade-heading">Host your own event</h2>
               <p>
-                Enable organizer access on your account to create events,
-                publish registration pages, and manage gate staff.
+                Enable organizer studio on this account to draft events, issue
+                digital QR passes, configure entry gates, and manage staff roles.
               </p>
               <button
                 type="button"
@@ -159,17 +183,33 @@ export function ParticipantHome({
           )}
           <section
             className="participant-appearance-card"
-            aria-label="Profile and appearance"
+            aria-label="Your profile"
           >
-            <p className="eyebrow">APPEARANCE &amp; PASSES</p>
-            <div className="participant-kv-row">
-              <span>Theme switcher</span>
-              <span>Theme toggle in top bar</span>
-            </div>
-            <div className="participant-kv-row">
-              <span>Entry QR format</span>
-              <span>Signed offline-safe QR &amp; PNG</span>
-            </div>
+            <p className="eyebrow">YOUR PROFILE</p>
+            {(displayName || profile?.display_name) && (
+              <div className="participant-kv-row">
+                <span>Display &amp; certificate name</span>
+                <span>{displayName ?? profile?.display_name}</span>
+              </div>
+            )}
+            {profile?.verified_email && (
+              <div className="participant-kv-row">
+                <span>Verified email</span>
+                <span>{profile.verified_email}</span>
+              </div>
+            )}
+            {profile?.organization && (
+              <div className="participant-kv-row">
+                <span>Organization</span>
+                <span>{profile.organization}</span>
+              </div>
+            )}
+            {profile?.phone_number && (
+              <div className="participant-kv-row">
+                <span>Contact number</span>
+                <span>{profile.phone_number}</span>
+              </div>
+            )}
           </section>
         </aside>
       </div>

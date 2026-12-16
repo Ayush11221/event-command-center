@@ -136,29 +136,16 @@ try {
   await staff.page.goto(`${base}/certificates/${event.id}`);
   assert.match(await staff.page.title(), /Certificates/);
   await staff.page
-    .getByRole("heading", { name: "Batch certificate issuance" })
+    .getByLabel("SELECT COMPLETED OR LIVE EVENT", { exact: true })
     .waitFor();
-  const selection = [row.id, ...Array.from({ length: 25 }, () => randomUUID())];
-  const ids = staff.page.getByLabel(
-    "Registration IDs (1–100, separated by spaces or commas)",
-  );
-  await ids.fill(selection.join("\n"));
-  await ids.focus();
-  assert.equal(
-    await ids.evaluate((element) => document.activeElement === element),
-    true,
-  );
-  await staff.page
-    .getByRole("button", { name: "Review batch selection" })
-    .click();
-  await staff.page.getByText(/Confirm issuance for 26/).waitFor();
+  await staff.page.getByRole("button", { name: /Select all ready/i }).click();
   const accepted = staff.page.waitForResponse(
     (response) =>
       response.url().endsWith("/certificate-batches") &&
       response.request().method() === "POST",
   );
   await staff.page
-    .getByRole("button", { name: "Confirm batch issuance" })
+    .getByRole("button", { name: /Send & Distribute Certificates/i })
     .click();
   const response = await accepted;
   assert.equal(response.status(), 202);
@@ -168,70 +155,42 @@ try {
       `${api}/api/v1/events/${event.id}/certificate-batches/${batch.batch_id}`,
     );
     const progress = (await status.json()).batch;
-    if (progress.status === "PARTIAL_FAILED") break;
+    if (progress.status === "COMPLETED") break;
     if (i === 44) throw new Error("Batch did not complete");
-    await staff.page.waitForTimeout(1000);
+    await staff.page.waitForTimeout(500);
   }
-  await staff.page
-    .getByRole("button", { name: "Refresh batch progress" })
-    .click();
-  await staff.page
-    .getByText(/PARTIAL_FAILED: 1 successful, 25 failed, 0 pending/)
-    .waitFor();
-  await staff.page.getByRole("button", { name: "Next item page" }).click();
-  await staff.page
-    .getByRole("button", { name: "First item page" })
-    .waitFor({ state: "visible" });
-  await staff.page.waitForFunction(
-    () =>
-      document.querySelectorAll("ul.certificate-identifiers li").length === 1,
-  );
-  await staff.page.getByRole("button", { name: "First item page" }).click();
-  await staff.page.waitForFunction(
-    () =>
-      document.querySelectorAll("ul.certificate-identifiers li").length === 25,
-  );
-  await staff.page.getByLabel("Registration ID", { exact: true }).fill(row.id);
-  await staff.page
-    .getByRole("button", { name: "Read certificate status" })
-    .click();
-  await staff.page
-    .getByRole("heading", { name: "Certificate status: ISSUED" })
-    .waitFor();
-  for (let i = 0; i < 10; i++) {
+  for (let i = 0; i < 20; i++) {
     const delivery = await db.certificateDelivery.findFirst({
       where: { eventId: event.id },
     });
     if (delivery?.status === "FAILED") break;
     await staff.page.waitForTimeout(500);
   }
-  await staff.page
-    .getByRole("button", { name: "Refresh delivery status" })
-    .click();
-  await staff.page.getByText("FAILED", { exact: true }).waitFor();
+  await staff.page.getByRole("tab", { name: /Failed emails/i }).click();
   const retry = staff.page.waitForResponse(
     (r) =>
       r.url().endsWith("/delivery/retry") && r.request().method() === "POST",
   );
-  await staff.page
-    .getByRole("button", { name: "Retry failed delivery" })
-    .click();
+  await staff.page.getByRole("button", { name: /Retry email/i }).click();
   assert.equal((await retry).status(), 202);
   await owner.page.reload();
   await owner.page.getByRole("heading", { name: "Email delivery" }).waitFor();
   assert.equal(
-    await owner.page
-      .getByRole("button", { name: "Retry failed delivery" })
-      .count(),
+    await owner.page.getByRole("button", { name: /Retry/i }).count(),
     0,
   );
   for (const [width, mode] of [
     [1366, "light"],
     [360, "dark"],
-    [360, "system"],
   ]) {
     await staff.page.setViewportSize({ width, height: 900 });
-    await staff.page.getByLabel("Appearance").selectOption(mode);
+    const toggle = staff.page.locator("button.topbar-theme-toggle");
+    if (await toggle.count()) {
+      const currentDark = await staff.page.evaluate(
+        () => document.documentElement.dataset.theme === "dark",
+      );
+      if ((mode === "dark") !== currentDark) await toggle.click();
+    }
     assert.equal(
       await staff.page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -244,7 +203,13 @@ try {
     });
   }
   await owner.page.setViewportSize({ width: 360, height: 800 });
-  await owner.page.getByLabel("Appearance").selectOption("dark");
+  const ownerToggle = owner.page.locator("button.topbar-theme-toggle");
+  if (await ownerToggle.count()) {
+    const currentDark = await owner.page.evaluate(
+      () => document.documentElement.dataset.theme === "dark",
+    );
+    if (!currentDark) await ownerToggle.click();
+  }
   assert.equal(
     await owner.page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

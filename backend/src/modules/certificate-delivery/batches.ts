@@ -7,11 +7,13 @@ import {
   durableStaffScope,
   evidence,
 } from "../certificates/access.js";
+import { resolveStudioRenderAssets } from "../certificates/assets.js";
 import { lockEventForCommand } from "../events/private-links.js";
 import { durableCommand } from "./command.js";
 import { batchIssueWork } from "./batch-work.js";
 import { ensureDelivery } from "./intent.js";
 import type { batchRequest } from "./contract.js";
+import type { CertificateFailureAlerts } from "./failure-alert.js";
 
 const missing = () => new ApiError(404, "BATCH_NOT_FOUND", "Batch not found");
 export async function batchView(tx: Prisma.TransactionClient, id: string) {
@@ -56,13 +58,17 @@ export async function batchView(tx: Prisma.TransactionClient, id: string) {
       unknown: deliveries.filter((d) => d.status === "UNKNOWN").length,
       failed: deliveries.filter((d) => d.status === "FAILED").length,
     },
+    failure_alert_status: row.failureAlertStatus,
     created_at: row.createdAt.toISOString(),
     started_at: row.startedAt?.toISOString() ?? null,
     completed_at: row.completedAt?.toISOString() ?? null,
   };
 }
 export class CertificateBatches {
-  constructor(readonly deps: AuthDependencies) {}
+  constructor(
+    readonly deps: AuthDependencies,
+    private failureAlerts?: CertificateFailureAlerts,
+  ) {}
   create(
     actor: AuthContext,
     eventId: string,
@@ -78,6 +84,7 @@ export class CertificateBatches {
       key,
       input,
       async (tx, replayId) => {
+        await resolveStudioRenderAssets(tx, eventId, input.customization);
         const batch = await tx.certificateBatch.create({
           data: {
             eventId,
@@ -88,6 +95,15 @@ export class CertificateBatches {
             templateId: input.template_id,
             templateVersion: input.template_version,
             fontId: input.font_id,
+            customization: input.customization
+              ? (input.customization as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
+            emailSubject: input.email_subject ?? null,
+            emailBody: input.email_body ?? null,
+            replyToOrganizer: input.reply_to_organizer ?? false,
+            recipientOverrides: input.recipient_overrides
+              ? (input.recipient_overrides as Prisma.InputJsonValue)
+              : Prisma.JsonNull,
           },
         });
         for (const registrationId of input.registration_ids) {
@@ -179,7 +195,8 @@ export class CertificateBatches {
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
       take: 25,
     });
-    for (const batch of batches)
+    for (const batch of batches) {
+      let settled = false;
       await this.deps.db.$transaction(
         async (tx) => {
           await lockEventForCommand(tx, batch.eventId);
@@ -335,9 +352,14 @@ export class CertificateBatches {
                 failed_count: view.failed_count,
               },
             });
+            settled = true;
           }
         },
         { maxWait: 2000, timeout: 5000 },
       );
+      if (settled && this.failureAlerts) {
+        await this.failureAlerts.maybeNotifyBatch(batch.id).catch(() => {});
+      }
+    }
   }
 }

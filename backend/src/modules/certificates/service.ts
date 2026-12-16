@@ -22,12 +22,14 @@ import {
   certificateView,
   evidence,
   ownerScope,
+  resolveRecipientName,
   staffScope,
   statusView,
   workView,
   workScope,
 } from "./access.js";
 import { ensureDelivery } from "../certificate-delivery/intent.js";
+import { resolveStudioRenderAssets } from "./assets.js";
 import { RULE, issueDate, type Selection } from "./contract.js";
 import { renderPdf, rendererAvailable, type Renderer } from "./renderer.js";
 import type { RenderInput } from "./pdf.js";
@@ -58,6 +60,9 @@ const inputFor = (work: CertificateIssueWork): RenderInput => ({
   template_id: work.templateId as Selection["template_id"],
   template_version: 1,
   font_id: work.fontId as Selection["font_id"],
+  ...(work.customization && typeof work.customization === "object"
+    ? { customization: work.customization as Selection["customization"] }
+    : {}),
   recipientName: work.recipientName,
   eventName: work.eventName,
   eventStartAt: work.eventStartAt.toISOString(),
@@ -73,6 +78,9 @@ export class CertificateService {
     readonly deps: AuthDependencies,
     private render: Renderer = renderPdf,
   ) {}
+  renderWith(input: RenderInput) {
+    return this.render(input);
+  }
   private tx<T>(action: (tx: Tx) => Promise<T>) {
     return this.deps.db.$transaction(action, {
       isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted,
@@ -199,9 +207,7 @@ export class CertificateService {
     const snapshot = await this.tx(async (tx) => {
       const { event } = await staffScope(tx, actor, eventId, id);
       activeEvent(event.state);
-      const name = await tx.certificateRecipientName.findUnique({
-        where: { registrationId: id },
-      });
+      const name = await resolveRecipientName(tx, id);
       if (!name)
         throw new ApiError(
           422,
@@ -212,8 +218,14 @@ export class CertificateService {
         throw new ApiError(422, "VALIDATION", "Event schedule is unavailable");
       return { name, event, now: await clock(tx) };
     });
+    const previewAssets = await resolveStudioRenderAssets(
+      this.deps.db,
+      eventId,
+      selected.customization,
+    );
     const bytes = await this.render({
       ...selected,
+      ...previewAssets,
       recipientName: snapshot.name.name,
       eventName: snapshot.event.name,
       eventStartAt: snapshot.event.startAt!.toISOString(),
@@ -225,12 +237,11 @@ export class CertificateService {
     await this.tx(async (tx) => {
       const { event } = await staffScope(tx, actor, eventId, id);
       activeEvent(event.state);
-      const current = await tx.certificateRecipientName.findUnique({
-        where: { registrationId: id },
-      });
+      const current = await resolveRecipientName(tx, id);
       if (
         !current ||
         current.revision !== snapshot.name.revision ||
+        current.name !== snapshot.name.name ||
         event.name !== snapshot.event.name ||
         event.startAt?.getTime() !== snapshot.event.startAt?.getTime() ||
         event.timeZone !== snapshot.event.timeZone
@@ -389,9 +400,8 @@ export class CertificateService {
       activeEvent(event.state);
       const source = await evidence(tx, row!);
       if (!source) throw conflict("NOT_ELIGIBLE");
-      const name = await tx.certificateRecipientName.findUnique({
-        where: { registrationId: id },
-      });
+      await resolveStudioRenderAssets(tx, eventId, selected.customization);
+      const name = await resolveRecipientName(tx, id);
       if (!name)
         throw new ApiError(
           422,
@@ -419,6 +429,10 @@ export class CertificateService {
         templateId: selected.template_id,
         templateVersion: selected.template_version,
         fontId: selected.font_id,
+        customization: selected.customization
+          ? (selected.customization as Prisma.InputJsonValue)
+          : Prisma.JsonNull,
+        recipientNameSource: name.source,
         eligibilityRuleVersion: RULE,
         attendanceTransitionId: source.id,
         firstAcceptedCheckInAt: source.acceptedAt,
@@ -608,9 +622,19 @@ export class CertificateService {
           activeEvent(event.state);
           if (!(await evidence(tx, row!))) throw conflict("NOT_ELIGIBLE");
           if (work.attemptCount >= 3) throw unavailable();
-          const name = await tx.certificateRecipientName.findUniqueOrThrow({
-            where: { registrationId: work.registrationId },
-          });
+          const name = await resolveRecipientName(
+            tx,
+            work.registrationId,
+            work.recipientNameSource === "BATCH_OVERRIDE"
+              ? work.recipientName
+              : undefined,
+          );
+          if (!name)
+            throw new ApiError(
+              422,
+              "NAME_MISSING",
+              "The owner must set a certificate recipient name",
+            );
           const updated = await tx.certificateIssueWork.update({
             where: { id },
             data: {
@@ -623,6 +647,7 @@ export class CertificateService {
               updatedAt: now,
               recipientName: name.name,
               recipientNameRevision: name.revision,
+              recipientNameSource: name.source,
               eventName: event.name,
               eventStartAt: event.startAt!,
               eventTimeZone: event.timeZone!,
@@ -643,7 +668,16 @@ export class CertificateService {
       });
       if (!claimed) return;
       try {
-        const bytes = await this.render(inputFor(claimed));
+        const renderInput = inputFor(claimed);
+        const renderAssets = await resolveStudioRenderAssets(
+          this.deps.db,
+          claimed.eventId,
+          renderInput.customization,
+        );
+        const bytes = await this.render({
+          ...renderInput,
+          ...renderAssets,
+        });
         await this.tx(async (tx) => {
           await lockEventForCommand(tx, claimed.eventId);
           const current = await lockWork(tx, id);
@@ -653,11 +687,16 @@ export class CertificateService {
           const source = await evidence(tx, row!);
           if (!source || source.id !== claimed.attendanceTransitionId)
             throw conflict("NOT_ELIGIBLE");
-          const name = await tx.certificateRecipientName.findUniqueOrThrow({
-            where: { registrationId: claimed.registrationId },
-          });
+          const name = await resolveRecipientName(
+            tx,
+            claimed.registrationId,
+            claimed.recipientNameSource === "BATCH_OVERRIDE"
+              ? claimed.recipientName
+              : undefined,
+          );
           const now = await clock(tx);
           if (
+            !name ||
             name.revision !== claimed.recipientNameRevision ||
             name.name !== claimed.recipientName ||
             event.name !== claimed.eventName ||
@@ -678,6 +717,11 @@ export class CertificateService {
               templateId: claimed.templateId,
               templateVersion: claimed.templateVersion,
               fontId: claimed.fontId,
+              customization:
+                claimed.customization !== null &&
+                claimed.customization !== undefined
+                  ? (claimed.customization as Prisma.InputJsonValue)
+                  : Prisma.JsonNull,
               eligibilityRuleVersion: RULE,
               attendanceTransitionId: claimed.attendanceTransitionId,
               firstAcceptedCheckInAt: claimed.firstAcceptedCheckInAt,

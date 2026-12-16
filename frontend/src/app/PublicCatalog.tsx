@@ -1,6 +1,6 @@
 import { Accent } from "../components/common/Iso";
 import { AutoFadeNotice } from "../components/common/ToastRegion";
-import { Search } from "lucide-react";
+import { ArrowRight, RefreshCw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   DiscoveryApiError,
@@ -131,11 +131,13 @@ export function PublicCatalog() {
         {state.phase === "ready" && (
           <button
             type="button"
-            className="secondary-button"
+            className="v3-btn v3-btn-sm v3-btn-outline v3-btn-icon"
+            aria-label="Refresh catalog"
+            title="Refresh catalog"
             disabled={busy}
             onClick={() => setRetry((value) => value + 1)}
           >
-            Refresh catalog
+            <RefreshCw aria-hidden="true" size={14} />
           </button>
         )}
       </div>
@@ -255,11 +257,12 @@ export function PublicCatalog() {
                                   <a href={detailHref}>{event.name}</a>
                                 </h2>
                                 <p className="event-meta-line">
-                                  <span>
-                                    {event.public_location ??
-                                      "Location not provided"}
-                                  </span>
-                                  <span>·</span>
+                                  {event.public_location && (
+                                    <>
+                                      <span>{event.public_location}</span>
+                                      <span>·</span>
+                                    </>
+                                  )}
                                   <span>
                                     {publicEventTime(
                                       event.start_at,
@@ -277,13 +280,20 @@ export function PublicCatalog() {
                               <div className="public-event-access">
                                 <PublicPolicy event={event} compact />
                                 <a
-                                  className={`catalog-row-cta${event.event_state === "LIVE" ? " is-live" : ""}`}
+                                  className={`catalog-row-cta${
+                                    event.event_state === "LIVE"
+                                      ? " is-live"
+                                      : event.availability.policy_status ===
+                                          "OPEN"
+                                        ? " is-open"
+                                        : ""
+                                  }`}
                                   href={detailHref}
                                 >
                                   {event.event_state === "LIVE"
                                     ? "View my registration"
                                     : "View details"}
-                                  <span aria-hidden="true"> →</span>
+                                  <ArrowRight aria-hidden="true" size={14} />
                                 </a>
                               </div>
                             </article>
@@ -309,21 +319,17 @@ export function PublicCatalog() {
                   </p>
                 </div>
                 <div className="catalog-invite-actions">
-                  <a className="secondary-button-link" href="/private">
+                  <a className="v3-btn v3-btn-md v3-btn-outline" href="/private">
                     Open invite link
                   </a>
-                  <a className="accent-button-link" href="/">
-                    Workspace<span aria-hidden="true"> →</span>
+                  <a className="v3-btn v3-btn-md v3-btn-primary" href="/">
+                    <span>Workspace</span>
+                    <ArrowRight aria-hidden="true" size={14} />
                   </a>
                 </div>
               </aside>
             </>
           )}
-          <p className="freshness">
-            Latest page confirmed {new Date(state.page.as_of).toLocaleString()}.
-            Visibility and availability can change; refresh to check current
-            events.
-          </p>
           <AutoFadeNotice
             message={moreError}
             tone="critical"

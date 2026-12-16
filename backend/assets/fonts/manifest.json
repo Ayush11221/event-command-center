@@ -1,0 +1,1010 @@
+{
+  "version": 1,
+  "fonts": [
+    {
+      "font_id": "playfair-display",
+      "family": "Playfair Display",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "playfair-display-400.ttf",
+          "ttfSha256": "1609a54fa3ad1abc8d0037132f73700333241ea0b65672079998e352f151dea7",
+          "woff2": "/fonts/playfair-display-400.woff2"
+        },
+        "700": {
+          "ttf": "playfair-display-700.ttf",
+          "ttfSha256": "adefc53e7b3d483f1fa5e85edd82b7689ca79db25a1f6786bd7949cdcfeec601",
+          "woff2": "/fonts/playfair-display-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/playfair-display-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cormorant-garamond",
+      "family": "Cormorant Garamond",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "cormorant-garamond-400.ttf",
+          "ttfSha256": "6d37a86241a25d63f8fe6018b4c083449886b7165c1acb15edd0f574f690ecf7",
+          "woff2": "/fonts/cormorant-garamond-400.woff2"
+        },
+        "700": {
+          "ttf": "cormorant-garamond-700.ttf",
+          "ttfSha256": "440daf036a35abd6d2bdfa92b14ab0f150cce690fe6d767ee5cab15a1a10a87f",
+          "woff2": "/fonts/cormorant-garamond-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/cormorant-garamond-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "merriweather",
+      "family": "Merriweather",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "merriweather-400.ttf",
+          "ttfSha256": "e029d3b71e5bae3877c73f4f2b15af28db16593d49b0aed2a328d37ff7075846",
+          "woff2": "/fonts/merriweather-400.woff2"
+        },
+        "700": {
+          "ttf": "merriweather-700.ttf",
+          "ttfSha256": "90b7db4460fcd1a5ca49575c2668a793f3cd6447664d312a068d690e1c01e6bc",
+          "woff2": "/fonts/merriweather-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/merriweather-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "lora",
+      "family": "Lora",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "lora-400.ttf",
+          "ttfSha256": "1d37d1e34c77be80f0119754ad78df9aad30d5b1c78132a4cbdac0fe567f5d4f",
+          "woff2": "/fonts/lora-400.woff2"
+        },
+        "700": {
+          "ttf": "lora-700.ttf",
+          "ttfSha256": "ac3145cd8846b6ab3522ac0579a4f5378271f6a93896cb800d27f301fa9f7758",
+          "woff2": "/fonts/lora-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/lora-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "eb-garamond",
+      "family": "EB Garamond",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "eb-garamond-400.ttf",
+          "ttfSha256": "934aa932b4bc1a75d883f7c3d4d5bbc8278e5e7fcc96d5440bbffd61050cf958",
+          "woff2": "/fonts/eb-garamond-400.woff2"
+        },
+        "700": {
+          "ttf": "eb-garamond-700.ttf",
+          "ttfSha256": "40b4eb8a3c92f651728bc285ac3acacec1005ef5436cf33a337ab5ffe86daf29",
+          "woff2": "/fonts/eb-garamond-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/eb-garamond-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cinzel",
+      "family": "Cinzel",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "cinzel-400.ttf",
+          "ttfSha256": "a0242f6698ae0d3220a29986a09274f9d1eddb4a24da4e50faf387fd1804eb7b",
+          "woff2": "/fonts/cinzel-400.woff2"
+        },
+        "700": {
+          "ttf": "cinzel-700.ttf",
+          "ttfSha256": "2c6b1ff0d368efb73636700b69dbef707fa5602a06d085a4e91e5125082651f0",
+          "woff2": "/fonts/cinzel-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/cinzel-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "libre-baskerville",
+      "family": "Libre Baskerville",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "libre-baskerville-400.ttf",
+          "ttfSha256": "f5bc4341f15de5e877d8d95b6b14b33e9a3da1f8fef4ed0700ed407f096cffb6",
+          "woff2": "/fonts/libre-baskerville-400.woff2"
+        },
+        "700": {
+          "ttf": "libre-baskerville-700.ttf",
+          "ttfSha256": "8b008ffdae31b314657cb8e28d822da09893035d06bad9b1ab53ea762549cbd1",
+          "woff2": "/fonts/libre-baskerville-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/libre-baskerville-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "crimson-pro",
+      "family": "Crimson Pro",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "crimson-pro-400.ttf",
+          "ttfSha256": "d43dfaf98f1cb4ef4052e266538317af16ebe6ea8eed50c03c086f2752682e47",
+          "woff2": "/fonts/crimson-pro-400.woff2"
+        },
+        "700": {
+          "ttf": "crimson-pro-700.ttf",
+          "ttfSha256": "8f6cd9595b9882689dbb8b619719e82d6a7a8a1dea5b50ef8ae29d8ae542f175",
+          "woff2": "/fonts/crimson-pro-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/crimson-pro-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dm-serif-display",
+      "family": "DM Serif Display",
+      "category": "serif",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "dm-serif-display-400.ttf",
+          "ttfSha256": "c03775f8cc3db88cfea259b231abe13f94e6a3d3cb01c09477a2e42a1f5919e1",
+          "woff2": "/fonts/dm-serif-display-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/dm-serif-display-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "instrument-serif",
+      "family": "Instrument Serif",
+      "category": "serif",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "instrument-serif-400.ttf",
+          "ttfSha256": "a99e3db50076202713812ed541feeb23ffeebb61db1fa6b1cf48fe590d37ef18",
+          "woff2": "/fonts/instrument-serif-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/instrument-serif-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bodoni-moda",
+      "family": "Bodoni Moda",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "bodoni-moda-400.ttf",
+          "ttfSha256": "7bf8604bdeb63fe00278935c1a7e8595de56dfc053ab43581ca848ffd5ad11ba",
+          "woff2": "/fonts/bodoni-moda-400.woff2"
+        },
+        "700": {
+          "ttf": "bodoni-moda-700.ttf",
+          "ttfSha256": "b8d14dc4cf4c0d27a502f531403f5a5638bd5ee349ec11de4bf38a25435ecfc6",
+          "woff2": "/fonts/bodoni-moda-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/bodoni-moda-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "spectral",
+      "family": "Spectral",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "spectral-400.ttf",
+          "ttfSha256": "a25b5c20bf44dacb3e1ed67a461b390ef5057cabc4b300d65fa9fa33e8bd590c",
+          "woff2": "/fonts/spectral-400.woff2"
+        },
+        "700": {
+          "ttf": "spectral-700.ttf",
+          "ttfSha256": "d14a1cd0f6bda798a6ca32a2c771a78bc1a9a2419be82d844c82516bf38171d1",
+          "woff2": "/fonts/spectral-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/spectral-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "source-serif-4",
+      "family": "Source Serif 4",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "source-serif-4-400.ttf",
+          "ttfSha256": "f01900495012279f1e95d721c59363395eeffb79ef806eaa4dfa8bd923ccec0b",
+          "woff2": "/fonts/source-serif-4-400.woff2"
+        },
+        "700": {
+          "ttf": "source-serif-4-700.ttf",
+          "ttfSha256": "0efc0b44578e439999fc8654670925d7abc22d17b557588487acd673ff07c068",
+          "woff2": "/fonts/source-serif-4-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/source-serif-4-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cardo",
+      "family": "Cardo",
+      "category": "serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "cardo-400.ttf",
+          "ttfSha256": "2b86847db9b2737b09281cb404487b2d2c0c003d8db41b94abdac07d683d42ca",
+          "woff2": "/fonts/cardo-400.woff2"
+        },
+        "700": {
+          "ttf": "cardo-700.ttf",
+          "ttfSha256": "58ea42a4bd3edc123fb1e876c07eacd2a3bfbd829d3473b0c53cec2ba1279bec",
+          "woff2": "/fonts/cardo-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/cardo-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "plus-jakarta-sans",
+      "family": "Plus Jakarta Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "plus-jakarta-sans-400.ttf",
+          "ttfSha256": "076831b98043f50f829b6c91db3be4a844641f1c95bccff5c886ed87c661a852",
+          "woff2": "/fonts/plus-jakarta-sans-400.woff2"
+        },
+        "700": {
+          "ttf": "plus-jakarta-sans-700.ttf",
+          "ttfSha256": "32971ad7976930539a11c79ce91ce84092df7f25c5be716b594601842f10a7ae",
+          "woff2": "/fonts/plus-jakarta-sans-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/plus-jakarta-sans-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "inter",
+      "family": "Inter",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "inter-400.ttf",
+          "ttfSha256": "1b08e7fc267a5c7e1d614100f604b83e7e8a0be241f0f288faa2b3ac93a683ba",
+          "woff2": "/fonts/inter-400.woff2"
+        },
+        "700": {
+          "ttf": "inter-700.ttf",
+          "ttfSha256": "b37284b5701b6b168dfc770aa1a4ac492106422fd3ba76bc7641e37434e8019c",
+          "woff2": "/fonts/inter-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/inter-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "poppins",
+      "family": "Poppins",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "poppins-400.ttf",
+          "ttfSha256": "cdedb1729acac414ed01744a11da7badb86adf13108e7bd3fa161b9323f7fe54",
+          "woff2": "/fonts/poppins-400.woff2"
+        },
+        "700": {
+          "ttf": "poppins-700.ttf",
+          "ttfSha256": "1984efdda0fbe207d7ac20feac2ba7c2768c92a90094b02a206c9d58cc30ff2e",
+          "woff2": "/fonts/poppins-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/poppins-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "montserrat",
+      "family": "Montserrat",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "montserrat-400.ttf",
+          "ttfSha256": "84f3d3275dfb159dd311c61828fd754a82ec31c377120518e2cd3e7d34394e96",
+          "woff2": "/fonts/montserrat-400.woff2"
+        },
+        "700": {
+          "ttf": "montserrat-700.ttf",
+          "ttfSha256": "247f052d2f5b84a5bbe7831c3b08a71ca391ff54f1dfb9be88a3d3da569e3a38",
+          "woff2": "/fonts/montserrat-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/montserrat-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "outfit",
+      "family": "Outfit",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "outfit-400.ttf",
+          "ttfSha256": "6a8c9be856a6b9e09c66615634904616152c9de5e44db343a3ced240479c586a",
+          "woff2": "/fonts/outfit-400.woff2"
+        },
+        "700": {
+          "ttf": "outfit-700.ttf",
+          "ttfSha256": "49dcdf653a004a2575b3de649f5e4c549d774fecddf317812330edd0ad70685a",
+          "woff2": "/fonts/outfit-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/outfit-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "raleway",
+      "family": "Raleway",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "raleway-400.ttf",
+          "ttfSha256": "943300b002516feaf028c27aceaa2f473f2e1c0229ed913652a406d43277d9ba",
+          "woff2": "/fonts/raleway-400.woff2"
+        },
+        "700": {
+          "ttf": "raleway-700.ttf",
+          "ttfSha256": "6cd34aa42be80b5ae85cc8c816f241d46a6d77a3a3277a6a20962b134b567cea",
+          "woff2": "/fonts/raleway-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/raleway-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dm-sans",
+      "family": "DM Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "dm-sans-400.ttf",
+          "ttfSha256": "b0ae3e89a7d3ef2b1838bb4b1ceb0b17cc3435af061eee809d76aa623ff116e9",
+          "woff2": "/fonts/dm-sans-400.woff2"
+        },
+        "700": {
+          "ttf": "dm-sans-700.ttf",
+          "ttfSha256": "2a8e7f713ee79fbccdef3cef5c787aff47580299f7da60144961e7db2ec08211",
+          "woff2": "/fonts/dm-sans-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/dm-sans-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "work-sans",
+      "family": "Work Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "work-sans-400.ttf",
+          "ttfSha256": "a131e7022b34ef1950a9d6bdda16f5d4509cc1fe1af5991a4552febd2a4027e5",
+          "woff2": "/fonts/work-sans-400.woff2"
+        },
+        "700": {
+          "ttf": "work-sans-700.ttf",
+          "ttfSha256": "e8398b22225a1f971df9bb12fa8fb9dd4c76e80aa4d67d45bde60ebbc6c5ad81",
+          "woff2": "/fonts/work-sans-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/work-sans-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "manrope",
+      "family": "Manrope",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "manrope-400.ttf",
+          "ttfSha256": "ed335894f8d954263675f7e457bf657374d8b7be629be4dc43aef97c309ad3ae",
+          "woff2": "/fonts/manrope-400.woff2"
+        },
+        "700": {
+          "ttf": "manrope-700.ttf",
+          "ttfSha256": "ea1f264039fed13fd36e6d6f49fcae4fe7007def02cf2972b5c7f6d6f1349d06",
+          "woff2": "/fonts/manrope-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/manrope-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "nunito",
+      "family": "Nunito",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "nunito-400.ttf",
+          "ttfSha256": "9ecbdba35fa74f10a1a916c31649b802a12deb9e66c7b1fe4650afcfd4d16971",
+          "woff2": "/fonts/nunito-400.woff2"
+        },
+        "700": {
+          "ttf": "nunito-700.ttf",
+          "ttfSha256": "1a025dfce6e6e03bbe31ba82277ec5ed96df8b8dd58b3df6267269490b90b1dc",
+          "woff2": "/fonts/nunito-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/nunito-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "rubik",
+      "family": "Rubik",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "rubik-400.ttf",
+          "ttfSha256": "cc6a4222027f8e57ff86a50c5ba88f12326d7223bde9bf6531538633ebad3343",
+          "woff2": "/fonts/rubik-400.woff2"
+        },
+        "700": {
+          "ttf": "rubik-700.ttf",
+          "ttfSha256": "2d6393d64232ea3e0eeff79165d80df61c0859213abdd638b0ec1e81d21098dc",
+          "woff2": "/fonts/rubik-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/rubik-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "lato",
+      "family": "Lato",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "lato-400.ttf",
+          "ttfSha256": "f43f1c7780d69792278f04b136c934a0298fc66f2e974bac13dd2e53adc52bde",
+          "woff2": "/fonts/lato-400.woff2"
+        },
+        "700": {
+          "ttf": "lato-700.ttf",
+          "ttfSha256": "02e8f4be57ddc47cb7882c41b60216b6085b1ceaf717514be2b88fa15396238d",
+          "woff2": "/fonts/lato-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/lato-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "open-sans",
+      "family": "Open Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "open-sans-400.ttf",
+          "ttfSha256": "47ed1cfaa7ffca04a04ab850b2938fd52c09d1b44cfa3e2980878e166b0cbd87",
+          "woff2": "/fonts/open-sans-400.woff2"
+        },
+        "700": {
+          "ttf": "open-sans-700.ttf",
+          "ttfSha256": "75367e6da7d914eaed87883ba51b2a2b5816b5cdbb39f96ec5c81a5b032bfd5a",
+          "woff2": "/fonts/open-sans-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/open-sans-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "urbanist",
+      "family": "Urbanist",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "urbanist-400.ttf",
+          "ttfSha256": "599ec73b0a0388ba35a861b6f40bb77f9874b77c13f6499b15ad734f5715505c",
+          "woff2": "/fonts/urbanist-400.woff2"
+        },
+        "700": {
+          "ttf": "urbanist-700.ttf",
+          "ttfSha256": "e166b470f65b6c2a7bc8ac8718273ac63882e215caa76e1de7dc25c8875d243d",
+          "woff2": "/fonts/urbanist-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/urbanist-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "abril-fatface",
+      "family": "Abril Fatface",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "abril-fatface-400.ttf",
+          "ttfSha256": "c426e1328c73a1d1c1c36809ead3353b487ae71d3b387ac8daca2d4b6d9124c0",
+          "woff2": "/fonts/abril-fatface-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/abril-fatface-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "fraunces",
+      "family": "Fraunces",
+      "category": "display",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "fraunces-400.ttf",
+          "ttfSha256": "3eb6cf0a14feb1876cc464fa093af4e0c5b05dc46dec65619c1d95f2a1ab5aa7",
+          "woff2": "/fonts/fraunces-400.woff2"
+        },
+        "700": {
+          "ttf": "fraunces-700.ttf",
+          "ttfSha256": "5201aefd4560d0da31f472edf2b0b5a90f91e55ca3262bedcac4f1346de39a77",
+          "woff2": "/fonts/fraunces-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/fraunces-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "oswald",
+      "family": "Oswald",
+      "category": "display",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "oswald-400.ttf",
+          "ttfSha256": "bd6ff5a83bcdc92d7aac6dbb16e4dd2b0b0320bec6402bb81f5dd9735b500e46",
+          "woff2": "/fonts/oswald-400.woff2"
+        },
+        "700": {
+          "ttf": "oswald-700.ttf",
+          "ttfSha256": "a6ee8b91ec269a6f48631ba4ba1a3ab7e5039e5482dda8dc9672ee4620d7bd68",
+          "woff2": "/fonts/oswald-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/oswald-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bebas-neue",
+      "family": "Bebas Neue",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "bebas-neue-400.ttf",
+          "ttfSha256": "939fea723dad24504f40faadc34eeffadfbbee558754f70c3c736e13786b0ab6",
+          "woff2": "/fonts/bebas-neue-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/bebas-neue-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "syne",
+      "family": "Syne",
+      "category": "display",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "syne-400.ttf",
+          "ttfSha256": "7c7b6e2b6c0b34237faf3e69e1630bdd6cc38d70b0ba5a91e7ecd7df3ed523f2",
+          "woff2": "/fonts/syne-400.woff2"
+        },
+        "700": {
+          "ttf": "syne-700.ttf",
+          "ttfSha256": "668763da807c01fb3ec0f21e053d58cb4ec37a5cc37ab07617317c907df92a99",
+          "woff2": "/fonts/syne-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/syne-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bricolage-grotesque",
+      "family": "Bricolage Grotesque",
+      "category": "display",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "bricolage-grotesque-400.ttf",
+          "ttfSha256": "b56db40c26850f83ba2ebffa1f7faa01e5ee4e55ac63decee1433de520a38483",
+          "woff2": "/fonts/bricolage-grotesque-400.woff2"
+        },
+        "700": {
+          "ttf": "bricolage-grotesque-700.ttf",
+          "ttfSha256": "913ee3631949ee1b4fb2601269412fca5775eb994d4f87be2c366c94ac123dc5",
+          "woff2": "/fonts/bricolage-grotesque-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/bricolage-grotesque-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "righteous",
+      "family": "Righteous",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "righteous-400.ttf",
+          "ttfSha256": "82e2ac84900128219615a1e3a986a1821409e727e2bdb67714b2dcfe4447b946",
+          "woff2": "/fonts/righteous-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/righteous-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "archivo-black",
+      "family": "Archivo Black",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "archivo-black-400.ttf",
+          "ttfSha256": "355b89d43e95edd50a58dad2029689c56027ef19cf9f2f03c9d3605e87ee182e",
+          "woff2": "/fonts/archivo-black-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/archivo-black-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "unica-one",
+      "family": "Unica One",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "unica-one-400.ttf",
+          "ttfSha256": "6ef1b40e88ae6c82230f4ec05c40741d4c020f1fb155100032b31c96bcf747c0",
+          "woff2": "/fonts/unica-one-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/unica-one-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "yeseva-one",
+      "family": "Yeseva One",
+      "category": "display",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "yeseva-one-400.ttf",
+          "ttfSha256": "0a7c998947de95a89eaa6f00066e4c0dc4faefbbcfced589d43d53d37e1f421c",
+          "woff2": "/fonts/yeseva-one-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/yeseva-one-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "great-vibes",
+      "family": "Great Vibes",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "great-vibes-400.ttf",
+          "ttfSha256": "9d76b8c67f5289c310114c935c5c3831fc3c25bc2bb888a28210c1659d701b9e",
+          "woff2": "/fonts/great-vibes-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/great-vibes-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dancing-script",
+      "family": "Dancing Script",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "dancing-script-400.ttf",
+          "ttfSha256": "cbf45d12702db573b174863d83fc137f29ac270240f289aa41942b36032d5201",
+          "woff2": "/fonts/dancing-script-400.woff2"
+        },
+        "700": {
+          "ttf": "dancing-script-700.ttf",
+          "ttfSha256": "d2b3a6ce8d91be38a76aa1a1696a9e184140ac5fb5c3aa6a1b8f03dabd9560ee",
+          "woff2": "/fonts/dancing-script-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/dancing-script-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "alex-brush",
+      "family": "Alex Brush",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "alex-brush-400.ttf",
+          "ttfSha256": "76f8b9418a5622a65e293238f73b99a2b2697bd2d482bb0ff0edb301b20b5186",
+          "woff2": "/fonts/alex-brush-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/alex-brush-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "sacramento",
+      "family": "Sacramento",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "sacramento-400.ttf",
+          "ttfSha256": "15597dce1d707e88a188f804fb927e526b2ad959d03e9df9c812492ceed0a4ab",
+          "woff2": "/fonts/sacramento-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/sacramento-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "allura",
+      "family": "Allura",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "allura-400.ttf",
+          "ttfSha256": "814c49d38316cfa0c3bc629ace488ea838b72996276c523b2cdceb31f88b044c",
+          "woff2": "/fonts/allura-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/allura-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "parisienne",
+      "family": "Parisienne",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "parisienne-400.ttf",
+          "ttfSha256": "c392ecb4825fe6eaf091f69927c732379dd63b794b37f64e5ecc2745a729841e",
+          "woff2": "/fonts/parisienne-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/parisienne-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "caveat",
+      "family": "Caveat",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "caveat-400.ttf",
+          "ttfSha256": "012f33f9814bf9614973983335c3a375fe267c094e7c09a02a276cd1dcd4180a",
+          "woff2": "/fonts/caveat-400.woff2"
+        },
+        "700": {
+          "ttf": "caveat-700.ttf",
+          "ttfSha256": "f4365d9874c1b64026aca48786cf835a5decf2c740c06de04dbb05ce8c93ff37",
+          "woff2": "/fonts/caveat-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/caveat-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "pacifico",
+      "family": "Pacifico",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "pacifico-400.ttf",
+          "ttfSha256": "0adbdce4f5422e632945cc29001dc19f0bbda1336626ca7ea9c921d49bcc0bf4",
+          "woff2": "/fonts/pacifico-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/pacifico-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "satisfy",
+      "family": "Satisfy",
+      "category": "handwriting",
+      "weights": [400],
+      "files": {
+        "400": {
+          "ttf": "satisfy-400.ttf",
+          "ttfSha256": "d394db8f27c568545da4dc2cbb798c04d9c70cea9beb434039dcf3651a4cde7b",
+          "woff2": "/fonts/satisfy-400.woff2"
+        }
+      },
+      "woff2_path": "/fonts/satisfy-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "tangerine",
+      "family": "Tangerine",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "tangerine-400.ttf",
+          "ttfSha256": "bf122bc56965760a9d898341fa151db9bdde3aa0827bfe07373b52d943d03603",
+          "woff2": "/fonts/tangerine-400.woff2"
+        },
+        "700": {
+          "ttf": "tangerine-700.ttf",
+          "ttfSha256": "af0922afe25d5e6b470cacfd65db4831da8c6f3954e850a508196a8ab2ae3cfc",
+          "woff2": "/fonts/tangerine-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/tangerine-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "jetbrains-mono",
+      "family": "JetBrains Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "jetbrains-mono-400.ttf",
+          "ttfSha256": "44ce4a84f20d60f24539bd0cef11f79c29e38609e0f8adf18551c9794a5d9dc3",
+          "woff2": "/fonts/jetbrains-mono-400.woff2"
+        },
+        "700": {
+          "ttf": "jetbrains-mono-700.ttf",
+          "ttfSha256": "a1d92abc6b02a87faed23d98067ab1027e8e95242fd7c9978a072ea383b89d1a",
+          "woff2": "/fonts/jetbrains-mono-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/jetbrains-mono-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "fira-code",
+      "family": "Fira Code",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "fira-code-400.ttf",
+          "ttfSha256": "edc273e94e72c8ee4279c8406f65373d96c518e3fea9cc3f121fed51283e0e70",
+          "woff2": "/fonts/fira-code-400.woff2"
+        },
+        "700": {
+          "ttf": "fira-code-700.ttf",
+          "ttfSha256": "67941ae3787edeffd80ab437e8ba99667002d9fae22c2cbb80c1553f2d90ab79",
+          "woff2": "/fonts/fira-code-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/fira-code-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "space-mono",
+      "family": "Space Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "space-mono-400.ttf",
+          "ttfSha256": "829aad32ab9525358de2a7ebc718d05a6b335e67421aad5e1e09cd1fa796af4e",
+          "woff2": "/fonts/space-mono-400.woff2"
+        },
+        "700": {
+          "ttf": "space-mono-700.ttf",
+          "ttfSha256": "5be2b984cdb8befc8ad1871d10f1aa8337f7d2bae3c6bf0ce720d0745ac1a8ec",
+          "woff2": "/fonts/space-mono-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/space-mono-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "ibm-plex-mono",
+      "family": "IBM Plex Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "ibm-plex-mono-400.ttf",
+          "ttfSha256": "5cbc4288c3489acb668caf9bb59fcab8767f961575ad74c1366c40bc43a8cde3",
+          "woff2": "/fonts/ibm-plex-mono-400.woff2"
+        },
+        "700": {
+          "ttf": "ibm-plex-mono-700.ttf",
+          "ttfSha256": "e4d9444d1275b26e6ac3d6f7b8c2eaf324b4fc167f7fd0dcdfe7069cfb4665fe",
+          "woff2": "/fonts/ibm-plex-mono-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/ibm-plex-mono-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "roboto-mono",
+      "family": "Roboto Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "roboto-mono-400.ttf",
+          "ttfSha256": "329949c551e04130eeb43580e149a2d548090e71359d05d925329ae123fac5c9",
+          "woff2": "/fonts/roboto-mono-400.woff2"
+        },
+        "700": {
+          "ttf": "roboto-mono-700.ttf",
+          "ttfSha256": "5231999c0ede4f61cc74b39415c35edcaf48d4d29d2e85ed1547ddbc8e531ab6",
+          "woff2": "/fonts/roboto-mono-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/roboto-mono-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "inconsolata",
+      "family": "Inconsolata",
+      "category": "monospace",
+      "weights": [400, 700],
+      "files": {
+        "400": {
+          "ttf": "inconsolata-400.ttf",
+          "ttfSha256": "a3101dfafb0f3b82ad95023cd08ed6e5b998f7b374633b940177af5f69e75432",
+          "woff2": "/fonts/inconsolata-400.woff2"
+        },
+        "700": {
+          "ttf": "inconsolata-700.ttf",
+          "ttfSha256": "df9e1e36922056fc67ad3a768c294c405df0263234454affb26823e9a6ac2f30",
+          "woff2": "/fonts/inconsolata-700.woff2"
+        }
+      },
+      "woff2_path": "/fonts/inconsolata-400.woff2",
+      "sample_text": "Certificate of Participation"
+    }
+  ]
+}

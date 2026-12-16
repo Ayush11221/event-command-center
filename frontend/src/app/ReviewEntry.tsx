@@ -1,12 +1,21 @@
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { currentActor, ProofError, type ActorState } from "../services/proof";
 import { reviewMessage } from "../services/event-review";
 import { ProofEntry } from "./ProofEntry";
 export function ReviewEntry({
   title,
+  subtitle,
+  backHref,
+  backLabel = "Back to event workspace",
+  hideHero = false,
   children,
 }: {
   title: string;
+  subtitle?: string;
+  backHref?: string;
+  backLabel?: string;
+  hideHero?: boolean;
   children: (actor: ActorState, fail: (error: unknown) => void) => ReactNode;
 }) {
   const [actor, setActor] = useState<ActorState | null>(null),
@@ -43,7 +52,20 @@ export function ReviewEntry({
   }
   return (
     <main className="page-shell public-page review-page">
-      <h1>{title}</h1>
+      {backHref && (
+        <div className="cert-topbar">
+          <a href={backHref} className="back-link">
+            <ArrowLeft aria-hidden="true" className="size-4" />
+            {backLabel}
+          </a>
+        </div>
+      )}
+      {!hideHero && (
+        <div className="review-hero">
+          <h1>{title}</h1>
+          {subtitle && <p className="review-lead-sub">{subtitle}</p>}
+        </div>
+      )}
       {actor ? (
         children(actor, fail)
       ) : (

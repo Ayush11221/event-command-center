@@ -13,7 +13,7 @@ export interface OccupancySample {
 
 const W = 640;
 const H = 200;
-const PAD = { top: 16, right: 16, bottom: 28, left: 12 };
+const PAD = { top: 18, right: 16, bottom: 28, left: 56 };
 
 function clock(at: number, timeZone: string | null) {
   try {
@@ -60,18 +60,20 @@ export function OccupancyTrend({
             upper: point.uncertainty.upper,
           }))
         : [];
-    const start = Math.min(samples[0].at, last.at - 15 * 60_000);
+    // Only project forward when forecast target timestamps are ahead of the current snapshot.
+    const futurePoints = points.filter((point) => point.at > last.at);
+    const start = Math.min(samples[0].at, last.at - 60 * 60_000);
     const end = Math.max(
       last.at + 60 * 60_000,
-      ...points.map((point) => point.at),
+      ...futurePoints.map((point) => point.at),
     );
-    const top =
-      Math.max(
-        capacity ?? 0,
-        ...samples.map((s) => s.occupied),
-        ...points.map((p) => p.upper),
-        1,
-      ) * 1.12;
+    const rawTop = Math.max(
+      capacity ?? 0,
+      ...samples.map((s) => s.occupied),
+      ...futurePoints.map((p) => p.upper),
+      1,
+    );
+    const top = rawTop * 1.1;
     const x = (at: number) =>
       PAD.left + ((at - start) / (end - start)) * (W - PAD.left - PAD.right);
     const y = (value: number) =>
@@ -83,25 +85,88 @@ export function OccupancyTrend({
           : `H${x(s.at)}V${y(s.occupied)}`,
       )
       .join("");
-    const projected = points.length
+    const projected = futurePoints.length
       ? `M${x(last.at)},${y(last.occupied)}` +
-        points.map((p) => `L${x(p.at)},${y(p.value)}`).join("")
+        futurePoints.map((p) => `L${x(p.at)},${y(p.value)}`).join("")
       : "";
-    const band = points.length
+    const band = futurePoints.length
       ? `M${x(last.at)},${y(last.occupied)}` +
-        points.map((p) => `L${x(p.at)},${y(p.upper)}`).join("") +
-        [...points]
+        futurePoints.map((p) => `L${x(p.at)},${y(p.upper)}`).join("") +
+        [...futurePoints]
           .reverse()
           .map((p) => `L${x(p.at)},${y(p.lower)}`)
           .join("") +
         "Z"
       : "";
-    const ticks = [0, 1, 2, 3].map((i) => start + ((end - start) * i) / 3);
-    return { last, points, x, y, observed, projected, band, ticks };
-  }, [samples, capacity, forecast]);
+    const yTicks =
+      capacity !== null
+        ? capacity >= 3
+          ? [
+              { val: capacity, label: `${capacity} cap` },
+              {
+                val: Math.round((capacity * 2) / 3),
+                label: `${Math.round((capacity * 2) / 3)}`,
+              },
+              {
+                val: Math.round(capacity / 3),
+                label: `${Math.round(capacity / 3)}`,
+              },
+              { val: 0, label: "0" },
+            ]
+          : [
+              { val: capacity, label: `${capacity} cap` },
+              { val: 0, label: "0" },
+            ]
+        : [
+            { val: Math.round(rawTop), label: `${Math.round(rawTop)}` },
+            {
+              val: Math.round(rawTop / 2),
+              label: `${Math.round(rawTop / 2)}`,
+            },
+            { val: 0, label: "0" },
+          ];
+    const xTicks = [
+      { at: start, label: clock(start, timeZone), edge: "start" },
+      {
+        at: (start + last.at) / 2,
+        label: clock((start + last.at) / 2, timeZone),
+        edge: "",
+      },
+      { at: last.at, label: "NOW", edge: "now" },
+      {
+        at: (last.at + end) / 2,
+        label: clock((last.at + end) / 2, timeZone),
+        edge: "",
+      },
+      { at: end, label: clock(end, timeZone), edge: "end" },
+    ];
+    return {
+      last,
+      points,
+      futurePoints,
+      x,
+      y,
+      observed,
+      projected,
+      band,
+      yTicks,
+      xTicks,
+    };
+  }, [samples, capacity, forecast, timeZone]);
 
   if (!model) return null;
-  const { last, points, x, y, observed, projected, band, ticks } = model;
+  const {
+    last,
+    points,
+    futurePoints,
+    x,
+    y,
+    observed,
+    projected,
+    band,
+    yTicks,
+    xTicks,
+  } = model;
   const pct = (value: number, axis: "x" | "y") =>
     `${(value / (axis === "x" ? W : H)) * 100}%`;
   const summary =
@@ -118,14 +183,14 @@ export function OccupancyTrend({
     <figure className="trend" role="img" aria-label={summary}>
       <div className="trend-plot">
         <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none">
-          {[0.25, 0.5, 0.75].map((f) => (
+          {yTicks.map((tick) => (
             <line
-              key={f}
+              key={tick.label}
               className="trend-grid"
               x1={PAD.left}
               x2={W - PAD.right}
-              y1={PAD.top + (H - PAD.top - PAD.bottom) * f}
-              y2={PAD.top + (H - PAD.top - PAD.bottom) * f}
+              y1={y(tick.val)}
+              y2={y(tick.val)}
             />
           ))}
           {capacity !== null && (
@@ -160,6 +225,14 @@ export function OccupancyTrend({
             y2={H - PAD.bottom}
           />
         </svg>
+        {yTicks.map((tick) => (
+          <span
+            key={tick.label}
+            className="trend-y-tick"
+            style={{ top: pct(y(tick.val), "y") }}
+            data-label={tick.label}
+          />
+        ))}
         <span
           className="trend-dot"
           style={{
@@ -174,21 +247,19 @@ export function OccupancyTrend({
             data-label={`Limit ${capacity}`}
           />
         )}
-        {ticks.map((at, index) => (
+        {xTicks.map((tick, index) => (
           <span
-            key={at}
+            key={`${tick.edge}-${index}`}
             className="trend-tick"
-            style={{ left: pct(x(at), "x") }}
-            data-label={clock(at, timeZone)}
-            data-edge={
-              index === 0 ? "start" : index === ticks.length - 1 ? "end" : ""
-            }
+            style={{ left: pct(x(tick.at), "x") }}
+            data-label={tick.label}
+            data-edge={tick.edge}
           />
         ))}
       </div>
       <figcaption className="trend-legend" aria-hidden="true">
         <span className="legend-observed" data-label="Observed since opened" />
-        {points.length > 0 && (
+        {futurePoints.length > 0 && (
           <span
             className="legend-forecast"
             data-label={forecastStale ? "Forecast (stale)" : "Forecast + range"}

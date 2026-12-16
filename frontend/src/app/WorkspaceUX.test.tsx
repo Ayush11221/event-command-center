@@ -93,21 +93,21 @@ afterEach(() => {
 function workspace() {
   render(<Workspace initialActor={actor} onSessionExpired={vi.fn()} />);
 }
-async function setup() {
+async function openEvent(sectionName?: string) {
   workspace();
-  fireEvent.click(await screen.findByRole("button", { name: "Setup" }));
+  fireEvent.click(await screen.findByRole("button", { name: /TechFest 2026/ }));
+  if (sectionName) {
+    fireEvent.click(await screen.findByRole("button", { name: sectionName }));
+  }
+}
+async function setup() {
+  await openEvent("Setup");
   return await screen.findByRole("form", { name: "Edit event" });
 }
 
 describe("P1-B workspace workflows", () => {
   it("guides a Draft from required setup through publication and admission", async () => {
     await setup();
-    expect(
-      screen.getByRole("heading", { name: "Prepare your event" }),
-    ).toBeVisible();
-    expect(
-      screen.getByText(/After participants register, choose Start live event/),
-    ).toBeVisible();
     expect(
       screen.getByText(/Start and end times are required before publishing/),
     ).toBeVisible();
@@ -116,17 +116,18 @@ describe("P1-B workspace workflows", () => {
     ).toBeVisible();
   });
   it("makes the selected event and role explicit and provides actual workflow sections", async () => {
-    workspace();
+    await openEvent();
     await screen.findByRole("button", { name: "Overview" });
-    expect(screen.getByText(/Event: TechFest 2026/)).toHaveTextContent(
-      "Role: Organizer",
-    );
-    for (const name of ["Setup", "Registrations", "Team & Staff", "Gates"])
+    expect(
+      screen.getByRole("heading", { name: "TechFest 2026" }),
+    ).toBeVisible();
+    expect(screen.getByText("Organizer")).toBeVisible();
+    for (const name of ["Setup", "Registrations", "Team & Gates"])
       expect(screen.getByRole("button", { name })).toBeVisible();
     for (const [name, href] of [
-      ["Live Operations", "/operations/one"],
+      ["Live Ops", "/operations/one"],
       ["Results", "/results/one"],
-      ["Activity", "/audit/one"],
+      ["Activity log", "/audit/one"],
     ])
       expect(screen.getByRole("link", { name })).toHaveAttribute("href", href);
   });
@@ -161,13 +162,15 @@ describe("P1-B workspace workflows", () => {
         name: "India Standard Time (IST, UTC+05:30)",
       }),
     ).toBeInTheDocument();
-    for (const name of ["Basic details", "Schedule", "Registration", "Access"])
+    for (const name of [
+      "Basic details",
+      "Schedule",
+      "Registration",
+      "Access",
+      "Operations",
+    ])
       expect(screen.getByRole("group", { name })).toBeVisible();
-    expect(screen.getByLabelText("Enable check-out")).not.toBeVisible();
-    fireEvent.click(screen.getByText(/More options —/));
-    expect(
-      screen.getByRole("group", { name: "Optional operations" }),
-    ).toBeVisible();
+    expect(screen.getByLabelText("Enable check-out")).toBeVisible();
     const inputs = [
       ...document.querySelectorAll<HTMLInputElement>(".event-edit-form input"),
     ];
@@ -193,7 +196,7 @@ describe("P1-B workspace workflows", () => {
     await act(async () => finish(actor));
     await vi.waitFor(() => expect(getEventDetail).toHaveBeenCalledTimes(2));
     expect(input).toHaveValue("Unsaved name");
-    fireEvent.click(screen.getByRole("button", { name: "Team & Staff" }));
+    fireEvent.click(screen.getByRole("button", { name: "Team & Gates" }));
     expect(await screen.findByText("sameer@example.test")).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: "Setup" }));
     expect(screen.getByLabelText("Event name")).toBe(input);
@@ -265,31 +268,23 @@ describe("P1-B workspace workflows", () => {
     expect(input).toHaveValue("Keep this draft");
   });
   it("integrates staff into numbered gates and keeps their references secondary", async () => {
-    workspace();
-    fireEvent.click(await screen.findByRole("button", { name: "Gates" }));
-    expect(
-      await screen.findByText(/sameer@example.test — Gate \/ Security/),
-    ).toBeVisible();
-    expect(screen.getByText("Gate 1")).toBeVisible();
-    expect(screen.getByText(/Gate reference: gate-uuid/)).not.toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "Team & Staff" }));
-    expect(await screen.findByText("Role: Gate / Security")).toBeVisible();
+    await openEvent("Team & Gates");
+    expect(await screen.findByText("sameer@example.test")).toBeVisible();
+    expect(screen.getByText("Role: Gate / Security")).toBeVisible();
     expect(screen.getByText("Gate: Gate 1")).toBeVisible();
+    expect(
+      screen.queryByText(/Gate reference: gate-uuid/),
+    ).not.toBeInTheDocument();
     expect(screen.queryByText("account-uuid")).toBeNull();
   });
-  it("retains technical event references and versions inside advanced disclosure", async () => {
-    workspace();
-    fireEvent.click(await screen.findByRole("button", { name: "Overview" }));
+  it("does not expose technical event references, versions, or internal state in management views", async () => {
+    await openEvent("Overview");
     await screen.findByRole("heading", { name: detail.name });
-    const reference = screen.getByText("Event reference");
-    expect(reference).not.toBeVisible();
-    fireEvent.click(
-      screen.getByText("Advanced details", {
-        selector: "#event-detail > details > summary",
-      }),
-    );
-    expect(reference).toBeVisible();
-    expect(screen.getByText("Version")).toBeVisible();
+    expect(screen.queryByText("Advanced details")).not.toBeInTheDocument();
+    expect(screen.queryByText("Event reference")).not.toBeInTheDocument();
+    expect(screen.queryByText("Version")).not.toBeInTheDocument();
+    expect(screen.queryByText("Internal state")).not.toBeInTheDocument();
+    expect(screen.queryByText("Support reference")).not.toBeInTheDocument();
     expect(
       screen.queryByText(/Participant registration is unavailable/),
     ).toBeNull();
@@ -410,7 +405,7 @@ describe("server-backed registration presentation", () => {
       />,
     );
     expect(await screen.findByText("Registration is full")).toBeVisible();
-    fireEvent.click(screen.getByText(/Advanced details — registration lookup/));
+    fireEvent.click(screen.getByText(/Registration lookup by ID/));
     fireEvent.change(screen.getByLabelText("Registration reference"), {
       target: { value: "registration-uuid" },
     });

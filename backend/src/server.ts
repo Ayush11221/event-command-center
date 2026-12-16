@@ -13,6 +13,7 @@ import {
 } from "./modules/certificates/service.js";
 import { CertificateBatches } from "./modules/certificate-delivery/batches.js";
 import { CertificateDeliveries } from "./modules/certificate-delivery/delivery.js";
+import { CertificateFailureAlerts } from "./modules/certificate-delivery/failure-alert.js";
 import { startDeliveryRecovery } from "./modules/certificate-delivery/recovery.js";
 import { loadSecrets } from "./config/secrets.js";
 import { operation } from "./observability/telemetry.js";
@@ -50,15 +51,21 @@ async function main() {
     frontendOrigin: config.frontendOrigin,
   };
   const certificates = new CertificateService(dependencies);
-  const deliveries = new CertificateDeliveries(dependencies);
+  const failureAlerts = new CertificateFailureAlerts(dependencies);
+  const deliveries = new CertificateDeliveries(
+    dependencies,
+    undefined,
+    failureAlerts,
+  );
   const stopDeliveries = startDeliveryRecovery(
-    new CertificateBatches(dependencies),
+    new CertificateBatches(dependencies, failureAlerts),
     deliveries,
     (err) =>
       logger.warn(
         { err },
         "Certificate batch/delivery recovery dependency unavailable",
       ),
+    failureAlerts,
   );
   const stopCertificates = startCertificateRecovery(certificates, (err) =>
     logger.warn({ err }, "Certificate recovery dependency unavailable"),

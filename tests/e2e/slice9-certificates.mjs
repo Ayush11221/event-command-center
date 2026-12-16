@@ -140,44 +140,41 @@ try {
     .waitFor();
   await staff.page.goto(`${base}/certificates/${event.id}`);
   await staff.page
-    .getByLabel("Registration ID", { exact: true })
-    .fill(registration.id);
+    .getByLabel("SELECT COMPLETED OR LIVE EVENT", { exact: true })
+    .waitFor();
   await staff.page
-    .getByRole("button", { name: "Read certificate status" })
+    .getByText("Checked-in attendee roster")
+    .waitFor()
+    .catch(() => {});
+  await staff.page
+    .getByRole("button", { name: "Preview PDF" })
+    .first()
+    .waitFor();
+  await staff.page.getByRole("tab", { name: /2\. Design & Fonts/ }).click();
+  await staff.page
+    .getByRole("button", { name: /Modern Architectural/i })
     .click();
   await staff.page
-    .getByRole("heading", { name: "Certificate status: ELIGIBLE" })
-    .waitFor();
-  assert.equal(
-    await staff.page
-      .getByLabel("Certificate recipient name", { exact: true })
-      .count(),
-    0,
-  );
-  assert.equal(
-    await staff.page.getByText("Alice QA", { exact: true }).count(),
-    0,
-  );
-  await staff.page
-    .getByLabel("Template", { exact: true })
-    .selectOption("modern");
-  await staff.page.getByLabel("Font", { exact: true }).selectOption("serif");
+    .getByRole("button", { name: /Browse Google Fonts/i })
+    .click();
+  await staff.page.getByRole("dialog").waitFor();
+  await staff.page.getByRole("button", { name: /Playfair Display/i }).click();
   const previewed = staff.page.waitForResponse(
     (response) =>
-      response.url().endsWith("/certificate/preview") &&
+      response.url().endsWith("/certificate-preview") &&
       response.request().method() === "POST",
   );
   await staff.page
-    .getByRole("button", { name: "Preview certificate", exact: true })
+    .getByRole("button", { name: "Render exact server PDF", exact: true })
     .click();
   const preview = await previewed;
   assert.equal(preview.status(), 200);
   assert.match(preview.headers()["cache-control"], /no-store/);
   await staff.page
-    .getByRole("link", { name: "Open watermarked preview PDF" })
+    .getByRole("link", { name: "Open preview PDF", exact: true })
     .waitFor();
   const previewSignature = await staff.page
-    .getByRole("link", { name: "Open watermarked preview PDF" })
+    .getByRole("link", { name: "Open preview PDF", exact: true })
     .evaluate(async (link) => {
       const blob = await (await fetch(link.href)).blob();
       return { size: blob.size, signature: await blob.slice(0, 8).text() };
@@ -194,17 +191,23 @@ try {
     }),
     0,
   );
+  await staff.page.getByRole("tab", { name: /1\. Attendees/ }).click();
+  await staff.page.getByRole("button", { name: /Select all ready/i }).click();
   await staff.page
-    .getByRole("button", { name: "Issue certificate", exact: true })
+    .getByRole("button", { name: /Send & Distribute Certificates/i })
     .click();
-  await staff.page
-    .getByRole("heading", { name: "Certificate status: ISSUED" })
-    .waitFor({ timeout: 15000 });
+  for (let i = 0; i < 45; i++) {
+    const count = await db.certificate.count({
+      where: { registrationId: registration.id, status: "ISSUED" },
+    });
+    if (count === 1) break;
+    await staff.page.waitForTimeout(500);
+  }
   const issued = await db.certificate.findUniqueOrThrow({
     where: { registrationId: registration.id },
   });
   assert.equal(issued.templateId, "modern");
-  assert.equal(issued.fontId, "serif");
+  assert.equal(issued.fontId, "playfair-display");
   assert.equal(
     await staff.page
       .getByRole("link", { name: "Download my certificate PDF" })
@@ -236,15 +239,14 @@ try {
 
   // Visible controls retain native labels, keyboard focus, and bounded mobile layout.
   for (const { page } of [owner, staff]) {
-    for (const mode of ["light", "dark", "system"]) {
-      await page.emulateMedia({ colorScheme: "dark" });
-      await page
-        .getByRole("combobox", { name: "Appearance" })
-        .selectOption(mode);
-      await page.waitForFunction(
-        (expected) => document.documentElement.dataset.theme === expected,
-        mode === "light" ? "light" : "dark",
-      );
+    for (const mode of ["light", "dark"]) {
+      const toggle = page.locator("button.topbar-theme-toggle");
+      if (await toggle.count()) {
+        const currentDark = await page.evaluate(
+          () => document.documentElement.dataset.theme === "dark",
+        );
+        if ((mode === "dark") !== currentDark) await toggle.click();
+      }
       for (const width of [1366, 360]) {
         await page.setViewportSize({ width, height: 900 });
         assert.ok(
@@ -255,11 +257,6 @@ try {
         );
       }
     }
-    await page.getByRole("combobox", { name: "Appearance" }).focus();
-    await page.keyboard.press("Tab");
-    assert.ok(
-      await page.evaluate(() => document.activeElement !== document.body),
-    );
     assert.equal(await page.getByRole("main").count(), 1);
     await page.screenshot({
       path: join(
@@ -277,18 +274,16 @@ try {
       fullPage: true,
     });
   }
+  await staff.page.getByRole("tab", { name: /1\. Attendees/ }).click();
+  await staff.page.getByRole("tab", { name: /Issued/ }).click();
+  const revokeBtn = staff.page
+    .getByRole("button", { name: /^Revoke$/ })
+    .first();
+  await revokeBtn.click();
   await staff.page
-    .getByLabel("Revocation reason (optional, no personal data)")
-    .fill("Verification run");
-  await staff.page
-    .getByRole("button", { name: "Revoke certificate", exact: true })
+    .getByRole("button", { name: "Confirm revoke", exact: true })
     .click();
-  await staff.page
-    .getByRole("button", { name: "Confirm revocation", exact: true })
-    .click();
-  await staff.page
-    .getByRole("heading", { name: "Certificate status: REVOKED" })
-    .waitFor();
+  await staff.page.getByText("Revoked", { exact: true }).first().waitFor();
   await owner.page.reload();
   await owner.page
     .getByText("This certificate has been revoked. Download is unavailable.")

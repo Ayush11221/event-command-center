@@ -22,6 +22,21 @@ import {
   selection,
   revokeReason,
 } from "./contract.js";
+import { TEMPLATE_CATALOG } from "./template-catalog.js";
+import { FONT_CATALOG } from "./font-catalog.js";
+import {
+  candidateQuery,
+  listCertificateCandidates,
+  listCertificateEvents,
+  previewStudioCertificate,
+  studioPreviewRequest,
+} from "./studio.js";
+import {
+  deleteStudioAsset,
+  listStudioAssets,
+  readStudioAssetBytes,
+  uploadStudioAsset,
+} from "./assets.js";
 import { CertificateService } from "./service.js";
 
 export function certificateRouter(
@@ -38,6 +53,7 @@ export function certificateRouter(
         identity?: Identity,
         actor?: AuthContext,
       ) => Promise<void>,
+      options?: { allowQuery?: boolean; jsonLimit?: string },
     ) =>
     async (req: Request, res: Response) => {
       res.set({
@@ -55,11 +71,12 @@ export function certificateRouter(
           );
         else {
           actor = await authenticate(req, deps);
-          if (req.method === "POST") requireCsrf(req, actor, deps);
+          if (req.method === "POST" || req.method === "DELETE")
+            requireCsrf(req, actor, deps);
         }
         if (
-          Object.keys(req.query).length ||
-          (req.method === "GET" &&
+          (!options?.allowQuery && Object.keys(req.query).length) ||
+          ((req.method === "GET" || req.method === "DELETE") &&
             (req.headers["transfer-encoding"] ||
               Number(req.headers["content-length"] ?? 0) > 0))
         )
@@ -70,7 +87,7 @@ export function certificateRouter(
           );
         if (req.method === "POST")
           await new Promise<void>((resolve, reject) =>
-            express.json({ limit: "16kb", strict: true })(
+            express.json({ limit: options?.jsonLimit ?? "16kb", strict: true })(
               req,
               res,
               (error?: unknown) =>
@@ -121,6 +138,141 @@ export function certificateRouter(
   const ownerPath = "/registrations/:registrationId/certificate",
     staffPath = "/events/:eventId/registrations/:registrationId/certificate";
   const corr = (res: Response) => res.locals.correlationId as string;
+  router.get(
+    "/certificate-studio/catalog",
+    run(false, async (_req, res) => {
+      res.json({
+        templates: TEMPLATE_CATALOG,
+        fonts: FONT_CATALOG.map((f) => ({
+          font_id: f.font_id,
+          family: f.family,
+          category: f.category,
+          weights: f.weights,
+          woff2_path: f.woff2_path,
+          sample_text: f.sample_text,
+        })),
+        correlation_id: corr(res),
+      });
+    }),
+  );
+  router.get(
+    "/certificates/events",
+    run(false, async (_req, res, _identity, actor) => {
+      res.json({
+        items: await listCertificateEvents(deps, actor!),
+        correlation_id: corr(res),
+      });
+    }),
+  );
+  router.get(
+    "/events/:eventId/certificate-candidates",
+    run(
+      false,
+      async (req, res, _identity, actor) => {
+        res.json({
+          ...(await listCertificateCandidates(
+            deps,
+            actor!,
+            String(req.params.eventId),
+            candidateQuery(req.query as Record<string, unknown>),
+            corr(res),
+          )),
+          correlation_id: corr(res),
+        });
+      },
+      { allowQuery: true },
+    ),
+  );
+  router.get(
+    "/events/:eventId/certificate-assets",
+    run(
+      false,
+      async (req, res, _identity, actor) => {
+        const query = req.query as Record<string, unknown>;
+        const extra = Object.keys(query).filter((k) => k !== "kind");
+        if (extra.length) {
+          throw new ApiError(400, "VALIDATION", "Unsupported query field");
+        }
+        const items = await listStudioAssets(
+          deps,
+          actor!,
+          String(req.params.eventId),
+          query.kind,
+        );
+        res.json({ items, correlation_id: corr(res) });
+      },
+      { allowQuery: true },
+    ),
+  );
+  router.post(
+    "/events/:eventId/certificate-assets",
+    run(
+      false,
+      async (req, res, _identity, actor) => {
+        const result = await uploadStudioAsset(
+          deps,
+          actor!,
+          String(req.params.eventId),
+          req.body,
+          corr(res),
+        );
+        res
+          .status(result.status)
+          .json({ asset: result.asset, correlation_id: corr(res) });
+      },
+      { jsonLimit: "2mb" },
+    ),
+  );
+  router.get(
+    "/events/:eventId/certificate-assets/:assetId",
+    run(false, async (req, res, _identity, actor) => {
+      const asset = await readStudioAssetBytes(
+        deps,
+        actor!,
+        String(req.params.eventId),
+        String(req.params.assetId),
+      );
+      res
+        .set({
+          "Cache-Control": "private, max-age=3600",
+          "Content-Disposition": "inline",
+          "Content-Security-Policy": "sandbox",
+        })
+        .type(asset.mimeType)
+        .send(Buffer.from(asset.bytes));
+    }),
+  );
+  router.delete(
+    "/events/:eventId/certificate-assets/:assetId",
+    run(false, async (req, res, _identity, actor) => {
+      const result = await deleteStudioAsset(
+        deps,
+        actor!,
+        String(req.params.eventId),
+        String(req.params.assetId),
+        corr(res),
+      );
+      res.json({ ...result, correlation_id: corr(res) });
+    }),
+  );
+  router.post(
+    "/events/:eventId/certificate-preview",
+    run(false, async (req, res, _identity, actor) => {
+      const bytes = await previewStudioCertificate(
+        service,
+        actor!,
+        String(req.params.eventId),
+        studioPreviewRequest(req.body),
+      );
+      res
+        .set(
+          "Content-Disposition",
+          'inline; filename="certificate-studio-preview.pdf"',
+        )
+        .type("application/pdf")
+        .send(Buffer.from(bytes));
+    }),
+  );
   router.get(
     "/events/:eventId/certificate-templates",
     run(false, async (req, res, _identity, actor) => {

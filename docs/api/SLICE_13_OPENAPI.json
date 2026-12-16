@@ -1,0 +1,695 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Slice 13 Certificate Studio, Roster & Failure Alerts",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/certificate-studio/catalog": {
+      "get": {
+        "operationId": "getCertificateStudioCatalog",
+        "security": [{ "AccountSession": [] }],
+        "responses": {
+          "200": {
+            "description": "Closed built-in template and self-hosted font catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudioCatalogResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/certificates/events": {
+      "get": {
+        "operationId": "listCertificateEvents",
+        "security": [{ "AccountSession": [] }],
+        "responses": {
+          "200": {
+            "description": "Completed and Live events managed by the authenticated Organizer/Admin",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateEventsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/certificate-candidates": {
+      "get": {
+        "operationId": "listCertificateCandidates",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "filter",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["all", "ready", "issued", "failed", "no_name"]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": { "type": "integer", "minimum": 1, "maximum": 100 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event-scoped checked-in candidate roster with masked contact reachability",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CandidatesResponse" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/certificate-assets": {
+      "get": {
+        "operationId": "listCertificateAssets",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": ["CUSTOM_TEMPLATE", "SIGNATURE"]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Event-scoped verified signature and custom template assets",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateAssetsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "uploadCertificateAsset",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadCertificateAssetRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Validated and sanitized signature or custom template asset stored for the event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateAssetUploadResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/certificate-assets/{assetId}": {
+      "get": {
+        "operationId": "getCertificateAssetBytes",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sanitized image or single-page PDF asset bytes",
+            "content": {
+              "application/octet-stream": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteCertificateAsset",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "assetId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Unreferenced custom template or signature asset removed from the event",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateAssetDeleteResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Asset not found in event scope (ASSET_NOT_FOUND)"
+          },
+          "409": {
+            "description": "Asset is referenced by an issued or queued certificate and cannot be removed (ASSET_IN_USE)"
+          }
+        }
+      }
+    },
+    "/api/v1/events/{eventId}/certificate-preview": {
+      "post": {
+        "operationId": "previewCertificateStudio",
+        "security": [{ "AccountSession": [] }],
+        "parameters": [
+          {
+            "name": "eventId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          },
+          {
+            "name": "X-CSRF-Token",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          },
+          {
+            "name": "Origin",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/StudioPreviewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Watermarked A4 landscape PDF preview",
+            "content": {
+              "application/pdf": {
+                "schema": { "type": "string", "format": "binary" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "TemplateDescriptor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "template_id",
+          "template_version",
+          "name",
+          "category",
+          "description",
+          "default_title",
+          "default_subtitle",
+          "default_body",
+          "accent_color",
+          "default_font_id"
+        ],
+        "properties": {
+          "template_id": { "type": "string" },
+          "template_version": { "type": "integer", "const": 1 },
+          "name": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "academic",
+              "modern",
+              "editorial",
+              "executive",
+              "minimal",
+              "custom"
+            ]
+          },
+          "description": { "type": "string" },
+          "default_title": { "type": "string" },
+          "default_subtitle": { "type": "string" },
+          "default_body": { "type": "string" },
+          "accent_color": { "type": "string" },
+          "default_font_id": { "type": "string" }
+        }
+      },
+      "FontDescriptor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "font_id",
+          "family",
+          "category",
+          "weights",
+          "woff2_path",
+          "sample_text"
+        ],
+        "properties": {
+          "font_id": { "type": "string" },
+          "family": { "type": "string" },
+          "category": {
+            "type": "string",
+            "enum": [
+              "serif",
+              "sans-serif",
+              "display",
+              "handwriting",
+              "monospace"
+            ]
+          },
+          "weights": { "type": "array", "items": { "type": "integer" } },
+          "woff2_path": { "type": "string" },
+          "sample_text": { "type": "string" }
+        }
+      },
+      "StudioCatalogResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["templates", "fonts", "correlation_id"],
+        "properties": {
+          "templates": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/TemplateDescriptor" }
+          },
+          "fonts": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FontDescriptor" }
+          },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "CertificateEventSummary": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event_id",
+          "name",
+          "state",
+          "relationship",
+          "start_at",
+          "end_at",
+          "time_zone",
+          "checked_in_count",
+          "ready_count",
+          "issued_count",
+          "failed_delivery_count"
+        ],
+        "properties": {
+          "event_id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "state": { "type": "string", "enum": ["LIVE", "COMPLETED"] },
+          "relationship": { "type": "string", "enum": ["owned", "assigned"] },
+          "start_at": { "type": ["string", "null"], "format": "date-time" },
+          "end_at": { "type": ["string", "null"], "format": "date-time" },
+          "time_zone": { "type": ["string", "null"] },
+          "checked_in_count": { "type": "integer", "minimum": 0 },
+          "ready_count": { "type": "integer", "minimum": 0 },
+          "issued_count": { "type": "integer", "minimum": 0 },
+          "failed_delivery_count": { "type": "integer", "minimum": 0 }
+        }
+      },
+      "CertificateEventsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "correlation_id"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CertificateEventSummary" }
+          },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "CandidateRow": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "registration_id",
+          "checked_in_at",
+          "resolved_recipient_name",
+          "name_source",
+          "email_deliverable",
+          "masked_email",
+          "certificate_state",
+          "certificate_id",
+          "certificate_number",
+          "delivery_status",
+          "delivery_reason_code"
+        ],
+        "properties": {
+          "registration_id": { "type": "string", "format": "uuid" },
+          "checked_in_at": { "type": "string", "format": "date-time" },
+          "resolved_recipient_name": { "type": ["string", "null"] },
+          "name_source": {
+            "type": "string",
+            "enum": ["owner_set", "account_profile", "missing"]
+          },
+          "email_deliverable": { "type": "boolean" },
+          "masked_email": { "type": ["string", "null"] },
+          "certificate_state": {
+            "type": "string",
+            "enum": ["ELIGIBLE", "ISSUED", "REVOKED"]
+          },
+          "certificate_id": { "type": ["string", "null"], "format": "uuid" },
+          "certificate_number": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "delivery_status": {
+            "type": ["string", "null"],
+            "enum": [
+              "NOT_REQUIRED",
+              "PENDING",
+              "SENDING",
+              "SENT",
+              "FAILED",
+              "UNKNOWN",
+              null
+            ]
+          },
+          "delivery_reason_code": { "type": ["string", "null"] }
+        }
+      },
+      "CandidatesResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "event",
+          "summary",
+          "items",
+          "next_cursor",
+          "correlation_id"
+        ],
+        "properties": {
+          "event": { "$ref": "#/components/schemas/CertificateEventSummary" },
+          "summary": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "checked_in",
+              "ready",
+              "issued",
+              "failed_delivery",
+              "missing_name"
+            ],
+            "properties": {
+              "checked_in": { "type": "integer", "minimum": 0 },
+              "ready": { "type": "integer", "minimum": 0 },
+              "issued": { "type": "integer", "minimum": 0 },
+              "failed_delivery": { "type": "integer", "minimum": 0 },
+              "missing_name": { "type": "integer", "minimum": 0 }
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/CandidateRow" },
+            "maxItems": 100
+          },
+          "next_cursor": { "type": ["string", "null"], "format": "uuid" },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "CertificateAssetDescriptor": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "asset_id",
+          "kind",
+          "mime_type",
+          "byte_length",
+          "width",
+          "height",
+          "created_at"
+        ],
+        "properties": {
+          "asset_id": { "type": "string", "format": "uuid" },
+          "kind": {
+            "type": "string",
+            "enum": ["CUSTOM_TEMPLATE", "SIGNATURE"]
+          },
+          "mime_type": {
+            "type": "string",
+            "enum": ["image/png", "image/jpeg", "application/pdf"]
+          },
+          "byte_length": { "type": "integer", "minimum": 1 },
+          "width": { "type": "integer", "minimum": 32, "maximum": 4500 },
+          "height": { "type": "integer", "minimum": 32, "maximum": 4500 },
+          "created_at": { "type": "string", "format": "date-time" }
+        }
+      },
+      "CertificateAssetsResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["items", "correlation_id"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateAssetDescriptor"
+            }
+          },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "UploadCertificateAssetRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "mime_type", "data_base64"],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": ["CUSTOM_TEMPLATE", "SIGNATURE"]
+          },
+          "mime_type": {
+            "type": "string",
+            "enum": ["image/png", "image/jpeg", "application/pdf"]
+          },
+          "data_base64": { "type": "string" }
+        }
+      },
+      "CertificateAssetUploadResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["asset", "correlation_id"],
+        "properties": {
+          "asset": {
+            "$ref": "#/components/schemas/CertificateAssetDescriptor"
+          },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "CertificateAssetDeleteResponse": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["deleted", "asset_id", "correlation_id"],
+        "properties": {
+          "deleted": { "type": "boolean" },
+          "asset_id": { "type": "string", "format": "uuid" },
+          "correlation_id": { "type": "string" }
+        }
+      },
+      "CustomOverlayField": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["enabled", "x_pct", "y_pct"],
+        "properties": {
+          "enabled": { "type": "boolean" },
+          "x_pct": { "type": "number", "minimum": 2, "maximum": 98 },
+          "y_pct": { "type": "number", "minimum": 2, "maximum": 98 },
+          "font_size_pt": { "type": "number", "minimum": 8, "maximum": 64 },
+          "max_width_pct": { "type": "number", "minimum": 15, "maximum": 95 },
+          "align": { "type": "string", "enum": ["left", "center", "right"] },
+          "color": { "type": "string" },
+          "font_id": { "type": "string" },
+          "font_weight": { "type": "string", "enum": ["normal", "bold"] }
+        }
+      },
+      "CustomOverlayLayout": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "orientation": {
+            "type": "string",
+            "enum": ["auto", "landscape", "portrait"]
+          },
+          "fields": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "recipient_name": {
+                "$ref": "#/components/schemas/CustomOverlayField"
+              },
+              "title": { "$ref": "#/components/schemas/CustomOverlayField" },
+              "subtitle": { "$ref": "#/components/schemas/CustomOverlayField" },
+              "body": { "$ref": "#/components/schemas/CustomOverlayField" },
+              "issuer": { "$ref": "#/components/schemas/CustomOverlayField" },
+              "signatory": {
+                "$ref": "#/components/schemas/CustomOverlayField"
+              },
+              "issued_at": {
+                "$ref": "#/components/schemas/CustomOverlayField"
+              },
+              "certificate_number": {
+                "$ref": "#/components/schemas/CustomOverlayField"
+              },
+              "qr_seal": { "$ref": "#/components/schemas/CustomOverlayField" }
+            }
+          }
+        }
+      },
+      "CertificateCustomization": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "title": { "type": ["string", "null"] },
+          "subtitle": { "type": ["string", "null"] },
+          "body": { "type": ["string", "null"] },
+          "issuer": { "type": ["string", "null"] },
+          "signatory_name": { "type": ["string", "null"] },
+          "signatory_role": { "type": ["string", "null"] },
+          "accent_color": { "type": ["string", "null"] },
+          "show_qr_seal": { "type": "boolean" },
+          "signature_asset_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "custom_template_asset_id": {
+            "type": ["string", "null"],
+            "format": "uuid"
+          },
+          "custom_layout": {
+            "oneOf": [
+              { "$ref": "#/components/schemas/CustomOverlayLayout" },
+              { "type": "null" }
+            ]
+          }
+        }
+      },
+      "StudioPreviewRequest": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["template_id", "template_version", "font_id"],
+        "properties": {
+          "template_id": { "type": "string" },
+          "template_version": { "type": "integer", "const": 1 },
+          "font_id": { "type": "string" },
+          "customization": {
+            "$ref": "#/components/schemas/CertificateCustomization"
+          },
+          "registration_id": { "type": ["string", "null"], "format": "uuid" },
+          "preview_name": { "type": ["string", "null"] }
+        }
+      }
+    },
+    "securitySchemes": {
+      "AccountSession": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "eoc_session"
+      }
+    }
+  }
+}

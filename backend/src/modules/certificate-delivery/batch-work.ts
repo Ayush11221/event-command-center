@@ -1,7 +1,15 @@
-import type { Prisma, CertificateBatch, Registration } from "@prisma/client";
+import {
+  Prisma,
+  type CertificateBatch,
+  type Registration,
+} from "@prisma/client";
 import { ApiError } from "../auth/errors.js";
 import { recordAudit } from "../auth/audit.js";
-import { activeEvent, evidence } from "../certificates/access.js";
+import {
+  activeEvent,
+  evidence,
+  resolveRecipientName,
+} from "../certificates/access.js";
 import { RULE } from "../certificates/contract.js";
 import {
   idempotencyKeyHash,
@@ -27,9 +35,11 @@ export async function batchIssueWork(
   const source = await evidence(tx, row);
   if (!source)
     throw new ApiError(409, "NOT_ELIGIBLE", "Accepted attendance is required");
-  const name = await tx.certificateRecipientName.findUnique({
-    where: { registrationId: row.id },
-  });
+  const overrides =
+    batch.recipientOverrides && typeof batch.recipientOverrides === "object"
+      ? (batch.recipientOverrides as Record<string, string>)
+      : null;
+  const name = await resolveRecipientName(tx, row.id, overrides?.[row.id]);
   if (!name)
     throw new ApiError(
       422,
@@ -60,6 +70,14 @@ export async function batchIssueWork(
     templateId: batch.templateId,
     templateVersion: batch.templateVersion,
     fontId: batch.fontId,
+    customization:
+      batch.customization !== null && batch.customization !== undefined
+        ? (batch.customization as Prisma.InputJsonValue)
+        : Prisma.JsonNull,
+    recipientNameSource: name.source,
+    emailSubject: batch.emailSubject ?? null,
+    emailBody: batch.emailBody ?? null,
+    replyToOrganizer: batch.replyToOrganizer,
     eligibilityRuleVersion: RULE,
     attendanceTransitionId: source.id,
     firstAcceptedCheckInAt: source.acceptedAt,

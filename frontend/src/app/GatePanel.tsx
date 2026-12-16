@@ -1,4 +1,6 @@
+import { Plus } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { pushToast } from "../components/common/ToastRegion";
 import {
   createGate,
   EventApiError,
@@ -146,60 +148,119 @@ export function GatePanel({
       if (!signal.aborted) setBusy(false);
     }
   }
+  async function copyScannerUrl(gateTitle: string) {
+    const url = `${window.location.origin}/scanner`;
+    try {
+      await navigator.clipboard?.writeText(url);
+      pushToast({ message: `${gateTitle} scanner link copied.`, tone: "success" });
+    } catch {
+      pushToast({ message: `Open ${url} for ${gateTitle} check-in.`, tone: "info" });
+    }
+  }
   return (
-    <section className="gate-panel" aria-labelledby="gate-panel-heading">
-      <h3 id="gate-panel-heading" ref={heading} tabIndex={-1}>
-        Gates
-      </h3>
+    <section className="gate-panel" aria-label="Gates">
+      <div className="gate-panel-header">
+        <div>
+          <h3 id="gate-panel-heading" ref={heading} tabIndex={-1}>
+            Entry gates ({detail.gates.length})
+          </h3>
+          <p className="gate-panel-lead">
+            Add gates here and assign Gate / Security staff in Team &amp; Staff.
+          </p>
+        </div>
+        {canCreate && !attempt && !refreshRequired && (
+          <button
+            type="button"
+            className="gate-create-btn"
+            disabled={busy}
+            onClick={() =>
+              void send({ revision: detail.revision, key: crypto.randomUUID() })
+            }
+          >
+            <Plus aria-hidden="true" className="size-4" />
+            {busy ? "Creating gate…" : "Create gate"}
+          </button>
+        )}
+      </div>
       <p
-        className={`notice ${detail.readiness.configured_gate_present ? "notice-success" : "notice-warning"}`}
+        className={`notice gate-readiness-note ${detail.readiness.configured_gate_present ? "notice-success" : "notice-warning"}`}
       >
         {detail.readiness.configured_gate_present
           ? "Gate configured. The gate requirement for publishing and starting the event is satisfied."
           : "Your event needs at least one configured gate before it can be published or started."}
       </p>
-      <p>
-        Add gates here and assign Gate / Security staff in Team &amp; Staff.
-      </p>
       {detail.gates.length ? (
         <ul className="gate-list">
           {[...detail.gates]
             .sort((a, b) => a.gate_id.localeCompare(b.gate_id))
-            .map((gate) => (
-              <li key={gate.gate_id} className="gate-card">
-                <strong>{gateLabel(detail.gates, gate.gate_id)}</strong> ·
-                Configured
-                <div>
-                  <p>Team assignment:</p>
-                  {assignments ? (
-                    assignments
-                      .filter((row) => row.gateId === gate.gate_id)
-                      .map((row) => (
-                        <p key={row.id}>
-                          {row.email ?? "Verified account"} —{" "}
-                          {staffRoleLabels[row.role]}
-                        </p>
-                      ))
-                  ) : (
-                    <p>Open Team &amp; Staff to check assignments</p>
-                  )}
-                  {assignments &&
-                    !assignments.some((row) => row.gateId === gate.gate_id) && (
-                      <p>No staff assigned</p>
-                    )}
-                </div>
-                <details className="advanced-details">
-                  <summary>Advanced details</summary>Gate reference:{" "}
-                  {gate.gate_id}
-                </details>
-              </li>
-            ))}
+            .map((gate) => {
+              const title = gateLabel(detail.gates, gate.gate_id);
+              const assignedForGate = assignments
+                ? assignments.filter((row) => row.gateId === gate.gate_id)
+                : null;
+              const hasAssigned = !!assignedForGate?.length;
+              return (
+                <li key={gate.gate_id} className="gate-card">
+                  <div className="gate-card-row">
+                    <div className="gate-card-main">
+                      <strong>{title}</strong>
+                      <div className="gate-card-staff">
+                        {assignedForGate ? (
+                          hasAssigned ? (
+                            assignedForGate.map((row) => (
+                              <p key={row.id}>
+                                {row.email ?? "Verified account"} —{" "}
+                                {staffRoleLabels[row.role]}
+                              </p>
+                            ))
+                          ) : (
+                            <p className="gate-staff-empty">No staff assigned</p>
+                          )
+                        ) : (
+                          <p className="gate-staff-empty">
+                            Open Team &amp; Staff to check assignments
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                    <div className="gate-card-side">
+                      <span
+                        className={`gate-status-dot ${hasAssigned || !assignedForGate ? "is-ready" : "is-idle"}`}
+                      >
+                        {hasAssigned
+                          ? "Ready · Entry & Exit"
+                          : !assignedForGate
+                            ? "Configured"
+                            : "No staff assigned"}
+                      </span>
+                      <div className="gate-row-links">
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => void copyScannerUrl(title)}
+                        >
+                          Copy link
+                        </button>
+                        <a className="gate-open-link" href="/scanner">
+                          Open scanner →
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
         </ul>
       ) : (
-        <p>No gates configured.</p>
+        <p className="gate-empty-note">No gates configured.</p>
       )}
+      <p className="gate-info-note">
+        <span className="gate-info-dot" aria-hidden="true" />
+        Additional gates can be added while Draft or Published; each gate gets a
+        dedicated scanner URL.
+      </p>
       {detail.readiness.publish_blockers.length > 0 && (
-        <div>
+        <div className="gate-blockers">
           <h4>Before publishing</h4>
           <ul>
             {detail.readiness.publish_blockers.map((blocker) => (
@@ -212,7 +273,7 @@ export function GatePanel({
         </div>
       )}
       {detail.readiness.live_blockers.length > 0 && (
-        <div>
+        <div className="gate-blockers">
           <h4>Before starting the event</h4>
           <ul>
             {detail.readiness.live_blockers.map((blocker) => (
@@ -231,17 +292,6 @@ export function GatePanel({
         >
           {feedback}
         </p>
-      )}
-      {canCreate && !attempt && !refreshRequired && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() =>
-            void send({ revision: detail.revision, key: crypto.randomUUID() })
-          }
-        >
-          {busy ? "Creating gate…" : "Create gate"}
-        </button>
       )}
       {canCreate && attempt && (
         <button

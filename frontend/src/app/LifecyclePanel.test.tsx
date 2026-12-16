@@ -396,4 +396,40 @@ describe("V6 lifecycle and availability UI", () => {
     props.view.unmount();
     expect(signal?.aborted).toBe(true);
   });
+
+  it("warns inside the Start live event confirm dialog that new registrations close permanently", () => {
+    const publishedDetail = eventDetailFixture({
+      state: "PUBLISHED",
+      permitted_actions: ["LIVE", "CANCEL"],
+    });
+    render(
+      <LifecyclePanel
+        detail={publishedDetail}
+        owner
+        csrf="csrf"
+        registeredCount={0}
+        onCurrent={vi.fn()}
+        onSessionExpired={vi.fn()}
+        onScopeLost={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Start live event" }));
+    expect(
+      screen.getByText(
+        /Warning: Starting live event permanently closes new registrations/i,
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(/currently 0 confirmed registrations/i),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: "Confirm start live event" }),
+    ).toBeVisible();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "Keep current status" }),
+    );
+    expect(transitionEvent).not.toHaveBeenCalled();
+  });
 });

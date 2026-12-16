@@ -272,12 +272,6 @@ export function CertificateBatchPanel({
       {batch && (
         <>
           <p>Batch created {formatEventTime(batch.created_at, timeZone)}</p>
-          <details className="advanced-details">
-            <summary>Advanced details — batch reference</summary>
-            <p className="certificate-identifiers">
-              Batch reference: {batch.batch_id}
-            </p>
-          </details>
           <h3 className="progress-title">Issuance</h3>
           <SegmentBar
             total={batch.selected_count}
@@ -331,11 +325,10 @@ export function CertificateBatchPanel({
               {items.map((item, index) => (
                 <li key={item.registration_id}>
                   Certificate item {index + 1}: {humanLabel(item.status)}
-                  <details className="advanced-details">
-                    <summary>Advanced details</summary>Registration reference:{" "}
-                    {item.registration_id}
+                  <p className="field-help">
+                    Registration reference: {item.registration_id}
                     {item.result_code ? ` — ${item.result_code}` : ""}
-                  </details>
+                  </p>
                 </li>
               ))}
             </ul>

@@ -203,3 +203,42 @@ it("does not use Brevo in explicit SMTP mode", async () => {
   ).toBe("FAILED");
   expect(fetchMock).not.toHaveBeenCalled();
 });
+it("extracts Retry-After backoff on 429 and forwards HTML + Reply-To when specified", async () => {
+  const rateLimited = new Response("rate limit", {
+    status: 429,
+    headers: { "Retry-After": "42" },
+  });
+  mockResponse(rateLimited);
+  const sender = createCertificateSender(config);
+  const res = await sender.sendDetailed!({
+    ...input,
+    subject: "Custom Event Cert",
+    text: "Plain body",
+    html: "<p>Custom HTML</p>",
+    replyTo: { email: "org@example.invalid", name: "Ada" },
+  });
+  expect(res).toEqual({
+    outcome: "FAILED",
+    statusCode: 429,
+    retryAfterMs: 42000,
+  });
+
+  const okFetch = mockResponse(
+    Response.json({ messageId: "<custom@brevo.invalid>" }, { status: 201 }),
+  );
+  const okRes = await sender.sendDetailed!({
+    ...input,
+    subject: "Custom Event Cert",
+    text: "Plain body",
+    html: "<p>Custom HTML</p>",
+    replyTo: { email: "org@example.invalid", name: "Ada" },
+  });
+  expect(okRes).toEqual({ outcome: "SENT", statusCode: 201 });
+  const body = JSON.parse(
+    (okFetch.mock.calls[0] as [string, RequestInit])[1].body as string,
+  );
+  expect(body.subject).toBe("Custom Event Cert");
+  expect(body.textContent).toBe("Plain body");
+  expect(body.htmlContent).toBe("<p>Custom HTML</p>");
+  expect(body.replyTo).toEqual({ email: "org@example.invalid", name: "Ada" });
+});

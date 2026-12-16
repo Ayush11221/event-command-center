@@ -1,0 +1,491 @@
+{
+  "version": 1,
+  "fonts": [
+    {
+      "font_id": "playfair-display",
+      "family": "Playfair Display",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/playfair-display-400.woff2",
+      "bold_woff2_path": "/fonts/playfair-display-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cormorant-garamond",
+      "family": "Cormorant Garamond",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/cormorant-garamond-400.woff2",
+      "bold_woff2_path": "/fonts/cormorant-garamond-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "merriweather",
+      "family": "Merriweather",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/merriweather-400.woff2",
+      "bold_woff2_path": "/fonts/merriweather-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "lora",
+      "family": "Lora",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/lora-400.woff2",
+      "bold_woff2_path": "/fonts/lora-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "eb-garamond",
+      "family": "EB Garamond",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/eb-garamond-400.woff2",
+      "bold_woff2_path": "/fonts/eb-garamond-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cinzel",
+      "family": "Cinzel",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/cinzel-400.woff2",
+      "bold_woff2_path": "/fonts/cinzel-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "libre-baskerville",
+      "family": "Libre Baskerville",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/libre-baskerville-400.woff2",
+      "bold_woff2_path": "/fonts/libre-baskerville-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "crimson-pro",
+      "family": "Crimson Pro",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/crimson-pro-400.woff2",
+      "bold_woff2_path": "/fonts/crimson-pro-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dm-serif-display",
+      "family": "DM Serif Display",
+      "category": "serif",
+      "weights": [400],
+      "woff2_path": "/fonts/dm-serif-display-400.woff2",
+      "bold_woff2_path": "/fonts/dm-serif-display-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "instrument-serif",
+      "family": "Instrument Serif",
+      "category": "serif",
+      "weights": [400],
+      "woff2_path": "/fonts/instrument-serif-400.woff2",
+      "bold_woff2_path": "/fonts/instrument-serif-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bodoni-moda",
+      "family": "Bodoni Moda",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/bodoni-moda-400.woff2",
+      "bold_woff2_path": "/fonts/bodoni-moda-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "spectral",
+      "family": "Spectral",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/spectral-400.woff2",
+      "bold_woff2_path": "/fonts/spectral-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "source-serif-4",
+      "family": "Source Serif 4",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/source-serif-4-400.woff2",
+      "bold_woff2_path": "/fonts/source-serif-4-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "cardo",
+      "family": "Cardo",
+      "category": "serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/cardo-400.woff2",
+      "bold_woff2_path": "/fonts/cardo-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "plus-jakarta-sans",
+      "family": "Plus Jakarta Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/plus-jakarta-sans-400.woff2",
+      "bold_woff2_path": "/fonts/plus-jakarta-sans-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "inter",
+      "family": "Inter",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/inter-400.woff2",
+      "bold_woff2_path": "/fonts/inter-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "poppins",
+      "family": "Poppins",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/poppins-400.woff2",
+      "bold_woff2_path": "/fonts/poppins-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "montserrat",
+      "family": "Montserrat",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/montserrat-400.woff2",
+      "bold_woff2_path": "/fonts/montserrat-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "outfit",
+      "family": "Outfit",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/outfit-400.woff2",
+      "bold_woff2_path": "/fonts/outfit-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "raleway",
+      "family": "Raleway",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/raleway-400.woff2",
+      "bold_woff2_path": "/fonts/raleway-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dm-sans",
+      "family": "DM Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/dm-sans-400.woff2",
+      "bold_woff2_path": "/fonts/dm-sans-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "work-sans",
+      "family": "Work Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/work-sans-400.woff2",
+      "bold_woff2_path": "/fonts/work-sans-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "manrope",
+      "family": "Manrope",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/manrope-400.woff2",
+      "bold_woff2_path": "/fonts/manrope-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "nunito",
+      "family": "Nunito",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/nunito-400.woff2",
+      "bold_woff2_path": "/fonts/nunito-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "rubik",
+      "family": "Rubik",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/rubik-400.woff2",
+      "bold_woff2_path": "/fonts/rubik-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "lato",
+      "family": "Lato",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/lato-400.woff2",
+      "bold_woff2_path": "/fonts/lato-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "open-sans",
+      "family": "Open Sans",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/open-sans-400.woff2",
+      "bold_woff2_path": "/fonts/open-sans-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "urbanist",
+      "family": "Urbanist",
+      "category": "sans-serif",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/urbanist-400.woff2",
+      "bold_woff2_path": "/fonts/urbanist-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "abril-fatface",
+      "family": "Abril Fatface",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/abril-fatface-400.woff2",
+      "bold_woff2_path": "/fonts/abril-fatface-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "fraunces",
+      "family": "Fraunces",
+      "category": "display",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/fraunces-400.woff2",
+      "bold_woff2_path": "/fonts/fraunces-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "oswald",
+      "family": "Oswald",
+      "category": "display",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/oswald-400.woff2",
+      "bold_woff2_path": "/fonts/oswald-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bebas-neue",
+      "family": "Bebas Neue",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/bebas-neue-400.woff2",
+      "bold_woff2_path": "/fonts/bebas-neue-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "syne",
+      "family": "Syne",
+      "category": "display",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/syne-400.woff2",
+      "bold_woff2_path": "/fonts/syne-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "bricolage-grotesque",
+      "family": "Bricolage Grotesque",
+      "category": "display",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/bricolage-grotesque-400.woff2",
+      "bold_woff2_path": "/fonts/bricolage-grotesque-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "righteous",
+      "family": "Righteous",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/righteous-400.woff2",
+      "bold_woff2_path": "/fonts/righteous-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "archivo-black",
+      "family": "Archivo Black",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/archivo-black-400.woff2",
+      "bold_woff2_path": "/fonts/archivo-black-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "unica-one",
+      "family": "Unica One",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/unica-one-400.woff2",
+      "bold_woff2_path": "/fonts/unica-one-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "yeseva-one",
+      "family": "Yeseva One",
+      "category": "display",
+      "weights": [400],
+      "woff2_path": "/fonts/yeseva-one-400.woff2",
+      "bold_woff2_path": "/fonts/yeseva-one-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "great-vibes",
+      "family": "Great Vibes",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/great-vibes-400.woff2",
+      "bold_woff2_path": "/fonts/great-vibes-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "dancing-script",
+      "family": "Dancing Script",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/dancing-script-400.woff2",
+      "bold_woff2_path": "/fonts/dancing-script-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "alex-brush",
+      "family": "Alex Brush",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/alex-brush-400.woff2",
+      "bold_woff2_path": "/fonts/alex-brush-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "sacramento",
+      "family": "Sacramento",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/sacramento-400.woff2",
+      "bold_woff2_path": "/fonts/sacramento-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "allura",
+      "family": "Allura",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/allura-400.woff2",
+      "bold_woff2_path": "/fonts/allura-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "parisienne",
+      "family": "Parisienne",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/parisienne-400.woff2",
+      "bold_woff2_path": "/fonts/parisienne-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "caveat",
+      "family": "Caveat",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/caveat-400.woff2",
+      "bold_woff2_path": "/fonts/caveat-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "pacifico",
+      "family": "Pacifico",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/pacifico-400.woff2",
+      "bold_woff2_path": "/fonts/pacifico-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "satisfy",
+      "family": "Satisfy",
+      "category": "handwriting",
+      "weights": [400],
+      "woff2_path": "/fonts/satisfy-400.woff2",
+      "bold_woff2_path": "/fonts/satisfy-400.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "tangerine",
+      "family": "Tangerine",
+      "category": "handwriting",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/tangerine-400.woff2",
+      "bold_woff2_path": "/fonts/tangerine-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "jetbrains-mono",
+      "family": "JetBrains Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/jetbrains-mono-400.woff2",
+      "bold_woff2_path": "/fonts/jetbrains-mono-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "fira-code",
+      "family": "Fira Code",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/fira-code-400.woff2",
+      "bold_woff2_path": "/fonts/fira-code-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "space-mono",
+      "family": "Space Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/space-mono-400.woff2",
+      "bold_woff2_path": "/fonts/space-mono-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "ibm-plex-mono",
+      "family": "IBM Plex Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/ibm-plex-mono-400.woff2",
+      "bold_woff2_path": "/fonts/ibm-plex-mono-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "roboto-mono",
+      "family": "Roboto Mono",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/roboto-mono-400.woff2",
+      "bold_woff2_path": "/fonts/roboto-mono-700.woff2",
+      "sample_text": "Certificate of Participation"
+    },
+    {
+      "font_id": "inconsolata",
+      "family": "Inconsolata",
+      "category": "monospace",
+      "weights": [400, 700],
+      "woff2_path": "/fonts/inconsolata-400.woff2",
+      "bold_woff2_path": "/fonts/inconsolata-700.woff2",
+      "sample_text": "Certificate of Participation"
+    }
+  ]
+}

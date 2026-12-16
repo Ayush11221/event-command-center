@@ -258,3 +258,68 @@ export async function statusView(
         }),
   };
 }
+
+export function maskEmail(email: string): string {
+  const trimmed = email.trim();
+  const at = trimmed.lastIndexOf("@");
+  if (at <= 0 || at === trimmed.length - 1) return "***";
+  const local = trimmed.slice(0, at);
+  const domain = trimmed.slice(at + 1);
+  return `${local[0]}***@${domain}`;
+}
+
+export type RecipientNameResolution = {
+  name: string;
+  revision: number;
+  source: "OWNER_SET" | "ACCOUNT_PROFILE" | "BATCH_OVERRIDE";
+};
+
+function isUsableFallbackName(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const normalized = raw.normalize("NFC").trim();
+  if ([...normalized].length < 2 || [...normalized].length > 100) return null;
+  if (
+    !/^[\p{Script=Latin} '\u2018\u2019.\-]+$/u.test(normalized) ||
+    !/\p{L}/u.test(normalized)
+  )
+    return null;
+  return normalized;
+}
+
+export async function resolveRecipientName(
+  tx: Prisma.TransactionClient,
+  registrationId: string,
+  overrideName?: string | null,
+): Promise<RecipientNameResolution | null> {
+  const ownerSet = await tx.certificateRecipientName.findUnique({
+    where: { registrationId },
+  });
+  if (ownerSet) {
+    return {
+      name: ownerSet.name,
+      revision: ownerSet.revision,
+      source: "OWNER_SET",
+    };
+  }
+  const cleanOverride = isUsableFallbackName(overrideName);
+  if (cleanOverride) {
+    return {
+      name: cleanOverride,
+      revision: 0,
+      source: "BATCH_OVERRIDE",
+    };
+  }
+  const reg = await tx.registration.findUnique({
+    where: { id: registrationId },
+    select: { user: { select: { displayName: true } } },
+  });
+  const profileName = isUsableFallbackName(reg?.user?.displayName);
+  if (profileName) {
+    return {
+      name: profileName,
+      revision: 0,
+      source: "ACCOUNT_PROFILE",
+    };
+  }
+  return null;
+}

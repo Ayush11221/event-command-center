@@ -242,6 +242,9 @@ export function CameraCapture({
             {phase === "error" ? <CameraOff /> : <Camera />}
           </div>
         )}
+        <p className="camera-align-hint" aria-hidden="true">
+          Align attendee QR code inside brackets
+        </p>
       </div>
     </section>
   );

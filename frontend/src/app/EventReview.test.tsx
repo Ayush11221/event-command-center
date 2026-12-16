@@ -270,7 +270,7 @@ describe("Slice 11 screens", () => {
     );
     await screen.findByText("No matching activity.");
     expect(api.mock.calls[1]![0]).toContain("cursor=signed");
-    fireEvent.change(screen.getByLabelText("Action (exact)"), {
+    fireEvent.change(screen.getByLabelText("Action"), {
       target: { value: "EVENT_UPDATED" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Search activity" }));
@@ -280,5 +280,109 @@ describe("Slice 11 screens", () => {
       ),
     );
     expect(screen.queryByText("correlation")).toBeNull();
+  });
+  it("hides noisy view logs by default and opens View details modal with person info", async () => {
+    api.mockImplementation(async (path: string) => {
+      if (path.endsWith("/details")) {
+        return {
+          data: {
+            detail: {
+              id: "audit-scan",
+              event_id: "event",
+              action: "SCAN_CHECK_IN",
+              outcome: "ACCEPTED",
+              target_type: "SCAN_DECISION",
+              occurred_at: task.updated_at,
+              actor: {
+                role_label: "Performed by",
+                kind: "ACCOUNT",
+                name: "Gate Officer",
+                email: "gate@campus.edu",
+                phone: "9998887776",
+                organization: "Campus Security",
+                affiliation_id: null,
+              },
+              subject_person: {
+                role_label: "Attendee",
+                kind: "ACCOUNT",
+                name: "Priya Sharma",
+                email: "priya@campus.edu",
+                phone: "9876543210",
+                organization: "CS Dept",
+                affiliation_id: "CS-2026-04",
+              },
+              details: [
+                { label: "Movement", value: "Gate entry (Check-in)" },
+                { label: "Gate", value: "Gate 1" },
+                { label: "Decision", value: "Accepted" },
+              ],
+            },
+          },
+          etag: null,
+        };
+      }
+      return {
+        data: {
+          items: [
+            {
+              id: "audit-noise",
+              event_id: "event",
+              actor: { kind: "ACCOUNT", id: "u1" },
+              action: "AUDIT_SEARCHED",
+              target_type: "EVENT",
+              target_id: "event",
+              outcome: "ACCEPTED",
+              occurred_at: task.updated_at,
+              correlation_id: "c0",
+            },
+            {
+              id: "audit-noise-2",
+              event_id: "event",
+              actor: { kind: "ACCOUNT", id: "u1" },
+              action: "CERTIFICATE_CANDIDATES_VIEWED",
+              target_type: "UNKNOWN",
+              target_id: null,
+              outcome: "SUCCESS",
+              occurred_at: task.updated_at,
+              correlation_id: "c1",
+            },
+            {
+              id: "audit-scan",
+              event_id: "event",
+              actor: { kind: "ACCOUNT", id: "u2" },
+              action: "SCAN_CHECK_IN",
+              target_type: "SCAN_DECISION",
+              target_id: "scan-1",
+              outcome: "ACCEPTED",
+              occurred_at: task.updated_at,
+              correlation_id: "c2",
+            },
+          ],
+          next_cursor: null,
+        },
+        etag: null,
+      };
+    });
+
+    render(<AuditPage eventId="event" />);
+    await screen.findByText("Gate entry");
+    expect(screen.queryByText("Audit Searched")).toBeNull();
+    expect(screen.queryByText("Certificate Candidates Viewed")).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: "View details for Gate entry" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByText("Priya Sharma")).toBeVisible();
+    expect(within(dialog).getByText("priya@campus.edu")).toBeVisible();
+    expect(within(dialog).getByText("9876543210")).toBeVisible();
+    expect(within(dialog).getByText("Gate 1")).toBeVisible();
+    expect(within(dialog).getByText("Gate Officer")).toBeVisible();
+
+    fireEvent.click(
+      within(dialog).getByRole("button", { name: "Close activity details" }),
+    );
+    fireEvent.click(screen.getByRole("button", { name: "All records" }));
+    expect(screen.getByText("Audit Searched")).toBeVisible();
   });
 });

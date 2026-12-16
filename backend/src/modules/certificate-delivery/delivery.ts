@@ -12,15 +12,22 @@ import { ensureDelivery, deliveryView, latestEmail } from "./intent.js";
 import {
   createCertificateSender,
   type CertificateSender,
+  type DetailedSendResult,
   type SendOutcome,
 } from "./sender.js";
+import { renderCertificateEmail } from "./email-template.js";
+import type { CertificateFailureAlerts } from "./failure-alert.js";
 
 export class CertificateDeliveries {
   private processing = false;
+  private sender: CertificateSender;
   constructor(
     readonly deps: AuthDependencies,
-    private sender: CertificateSender = createCertificateSender(deps.config),
-  ) {}
+    sender?: CertificateSender,
+    private failureAlerts?: CertificateFailureAlerts,
+  ) {
+    this.sender = sender ?? createCertificateSender(deps.config);
+  }
   private tx<T>(action: (tx: Prisma.TransactionClient) => Promise<T>) {
     return this.deps.db.$transaction(action, { maxWait: 2000, timeout: 5000 });
   }
@@ -134,6 +141,14 @@ export class CertificateDeliveries {
             attemptNumber: updated.attemptCount,
           },
         });
+        await tx.certificateDeliveryControl.updateMany({
+          where: { deliveryId: delivery.id },
+          data: {
+            nextRetryAt: null,
+            failureAlertNotifiedAt: null,
+            updatedAt: new Date(),
+          },
+        });
         await recordAudit(tx, {
           actorKind: "ACCOUNT",
           actorUserId: actor.userId,
@@ -189,6 +204,12 @@ export class CertificateDeliveries {
           return null;
         }
         if (delivery.status !== "PENDING") return null;
+        const control = await tx.certificateDeliveryControl.findUnique({
+          where: { deliveryId: id },
+        });
+        if (control?.nextRetryAt && control.nextRetryAt > now) {
+          return null;
+        }
         const cert = await tx.certificate.findUniqueOrThrow({
           where: { id: delivery.certificateId },
         });
@@ -225,8 +246,65 @@ export class CertificateDeliveries {
             reason,
             now,
           );
-          return null;
+          return {
+            shortCircuited: true as const,
+            certificateId: cert.id,
+            terminalStatus:
+              reason === "RECIPIENT_UNAVAILABLE"
+                ? ("FAILED" as const)
+                : ("NOT_REQUIRED" as const),
+          };
         }
+        const work = await tx.certificateIssueWork.findFirst({
+          where: { registrationId: cert.registrationId },
+          select: {
+            emailSubject: true,
+            emailBody: true,
+            replyToOrganizer: true,
+          },
+        });
+        const event = await tx.event.findUniqueOrThrow({
+          where: { id: cert.eventId },
+          select: { name: true },
+        });
+        const organizer = await tx.user.findUnique({
+          where: { id: cert.issuedByUserId },
+          select: { displayName: true },
+        });
+        const organizerName =
+          organizer?.displayName?.trim() || "Event Organizer";
+        let replyTo: { email: string; name?: string } | undefined;
+        if (work?.replyToOrganizer) {
+          const orgContact = await latestEmail(tx, cert.issuedByUserId);
+          if (orgContact) {
+            try {
+              const orgEmail = normalizeContact(
+                "EMAIL",
+                decryptContact(
+                  orgContact.encrypted,
+                  this.deps.config.contactKey,
+                ),
+                this.deps.config.contactKey,
+              ).value;
+              replyTo = {
+                email: orgEmail,
+                ...(organizer?.displayName?.trim()
+                  ? { name: organizer.displayName.trim() }
+                  : {}),
+              };
+            } catch {
+              replyTo = undefined;
+            }
+          }
+        }
+        const composed = renderCertificateEmail({
+          subject: work?.emailSubject,
+          body: work?.emailBody,
+          recipientName: cert.recipientName,
+          eventName: event.name,
+          certificateNumber: cert.certificateNumber,
+          organizerName,
+        });
         const token = randomUUID();
         await tx.certificateDeliveryAttempt.update({
           where: { id: attempt.id },
@@ -243,7 +321,12 @@ export class CertificateDeliveries {
         });
         await tx.certificateDelivery.update({
           where: { id },
-          data: { status: "SENDING", lastAttemptAt: now, updatedAt: now },
+          data: {
+            status: "SENDING",
+            reasonCode: null,
+            lastAttemptAt: now,
+            updatedAt: now,
+          },
         });
         await recordAudit(tx, {
           actorKind: "SYSTEM",
@@ -258,29 +341,51 @@ export class CertificateDeliveries {
           },
         });
         return {
+          shortCircuited: false as const,
+          certificateId: cert.id,
           attemptId: attempt.id,
           token,
           fence: attempt.fencingToken + 1n,
           recipient: recipient!,
           certificateNumber: cert.certificateNumber,
           pdf: cert.pdfBytes,
+          subject: composed.subject,
+          text: composed.text,
+          html: composed.html,
+          replyTo,
         };
       });
       if (!claimed) return;
+      if (claimed.shortCircuited) {
+        await this.notifyAfterDelivery(
+          id,
+          claimed.certificateId,
+          claimed.terminalStatus,
+        );
+        return;
+      }
       let timer: ReturnType<typeof setTimeout> | undefined;
-      let outcome: SendOutcome;
+      let result: DetailedSendResult;
+      const sendPayload = {
+        attemptId: claimed.attemptId,
+        recipient: claimed.recipient,
+        certificateNumber: claimed.certificateNumber,
+        pdf: claimed.pdf,
+        subject: claimed.subject,
+        text: claimed.text,
+        html: claimed.html,
+        ...(claimed.replyTo ? { replyTo: claimed.replyTo } : {}),
+      };
       try {
-        outcome = await Promise.race([
-          this.sender
-            .send({
-              attemptId: claimed.attemptId,
-              recipient: claimed.recipient,
-              certificateNumber: claimed.certificateNumber,
-              pdf: claimed.pdf,
-            })
-            .catch(() => "UNKNOWN" as const),
-          new Promise<SendOutcome>((resolve) => {
-            timer = setTimeout(() => resolve("UNKNOWN"), 15000);
+        const call = this.sender.sendDetailed
+          ? this.sender.sendDetailed(sendPayload)
+          : this.sender
+              .send(sendPayload)
+              .then((outcome): DetailedSendResult => ({ outcome }));
+        result = await Promise.race([
+          call.catch((): DetailedSendResult => ({ outcome: "UNKNOWN" })),
+          new Promise<DetailedSendResult>((resolve) => {
+            timer = setTimeout(() => resolve({ outcome: "UNKNOWN" }), 15000);
           }),
         ]);
       } finally {
@@ -288,6 +393,7 @@ export class CertificateDeliveries {
       }
       // SENDING is the durable authorization boundary. Revocation after that
       // commit must not suppress the actual outcome or authorize another send.
+      let finishedStatus: SendOutcome | null = null;
       await this.tx(async (tx) => {
         await lockEventForCommand(tx, initial.eventId);
         const current = await tx.certificateDeliveryAttempt.findUniqueOrThrow({
@@ -299,22 +405,122 @@ export class CertificateDeliveries {
           current.fencingToken !== claimed.fence
         )
           return;
+        const [clockRow] = await tx.$queryRaw<
+          { now: Date }[]
+        >`SELECT clock_timestamp() AS now`;
+        const now = clockRow.now;
+
+        if (result.statusCode === 429) {
+          const control = await tx.certificateDeliveryControl.findUnique({
+            where: { deliveryId: id },
+          });
+          const limitedCount = control?.rateLimitedCount ?? 0;
+          if (limitedCount < 5) {
+            const backoffMs =
+              result.retryAfterMs ??
+              Math.min(120_000, 15_000 * 2 ** limitedCount);
+            const nextRetryAt = new Date(now.getTime() + backoffMs);
+            await tx.certificateDeliveryControl.upsert({
+              where: { deliveryId: id },
+              create: {
+                deliveryId: id,
+                nextRetryAt,
+                rateLimitedCount: 1,
+                updatedAt: now,
+              },
+              update: {
+                nextRetryAt,
+                rateLimitedCount: { increment: 1 },
+                updatedAt: now,
+              },
+            });
+            await tx.certificateDeliveryAttempt.update({
+              where: { id: claimed.attemptId },
+              data: {
+                status: "PENDING",
+                reasonCode: "RATE_LIMITED",
+                claimToken: null,
+                leaseExpiresAt: null,
+              },
+            });
+            await tx.certificateDelivery.update({
+              where: { id },
+              data: {
+                status: "PENDING",
+                reasonCode: "RATE_LIMITED",
+                updatedAt: now,
+              },
+            });
+            await recordAudit(tx, {
+              actorKind: "SYSTEM",
+              eventId: initial.eventId,
+              action: "CERTIFICATE_DELIVERY_RATE_LIMITED",
+              outcome: "FAILED",
+              correlationId: claimed.attemptId,
+              metadata: {
+                delivery_id: id,
+                attempt_id: claimed.attemptId,
+                retry_after_ms: backoffMs,
+              },
+            });
+            return;
+          }
+          await this.finish(
+            tx,
+            initial.eventId,
+            claimed.attemptId,
+            id,
+            "FAILED",
+            "PROVIDER_RATE_LIMITED",
+            now,
+          );
+          finishedStatus = "FAILED";
+          return;
+        }
+
         await this.finish(
           tx,
           initial.eventId,
           claimed.attemptId,
           id,
-          outcome,
-          outcome === "SENT"
+          result.outcome,
+          result.outcome === "SENT"
             ? null
-            : outcome === "FAILED"
+            : result.outcome === "FAILED"
               ? "SUBMISSION_REJECTED"
               : "SUBMISSION_OUTCOME_UNKNOWN",
-          new Date(),
+          now,
         );
+        finishedStatus = result.outcome;
       });
+      if (finishedStatus) {
+        await this.notifyAfterDelivery(
+          id,
+          claimed.certificateId,
+          finishedStatus,
+        );
+      }
     } finally {
       this.processing = false;
+    }
+  }
+  private async notifyAfterDelivery(
+    deliveryId: string,
+    certificateId: string,
+    status: string,
+  ) {
+    if (!this.failureAlerts) return;
+    const links = await this.deps.db.certificateBatchItem.findMany({
+      where: { certificateId },
+      select: { batchId: true },
+    });
+    for (const link of links) {
+      await this.failureAlerts.maybeNotifyBatch(link.batchId).catch(() => {});
+    }
+    if (status === "FAILED" || status === "UNKNOWN") {
+      await this.failureAlerts
+        .maybeNotifyStandaloneDelivery(deliveryId)
+        .catch(() => {});
     }
   }
   private async finish(
@@ -345,6 +551,10 @@ export class CertificateDeliveries {
         sentAt: status === "SENT" ? now : null,
       },
     });
+    await tx.certificateDeliveryControl.updateMany({
+      where: { deliveryId: id },
+      data: { nextRetryAt: null, updatedAt: now },
+    });
     await recordAudit(tx, {
       actorKind: "SYSTEM",
       eventId,
@@ -363,11 +573,18 @@ export class CertificateDeliveries {
       where: { status: "SENDING", leaseExpiresAt: { lte: new Date() } },
       orderBy: { leaseExpiresAt: "asc" },
     });
-    const pending = await this.deps.db.certificateDelivery.findFirst({
-      where: { status: "PENDING" },
-      orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-    });
+    const pending = await this.deps.db.$queryRaw<{ id: string }[]>(
+      Prisma.sql`
+        SELECT d.id
+        FROM "CertificateDelivery" d
+        LEFT JOIN "CertificateDeliveryControl" ctrl ON ctrl."deliveryId" = d.id
+        WHERE d.status = 'PENDING'
+          AND (ctrl."nextRetryAt" IS NULL OR ctrl."nextRetryAt" <= clock_timestamp())
+        ORDER BY d."createdAt" ASC, d.id ASC
+        LIMIT 1
+      `,
+    );
     if (expired) await this.process(expired.deliveryId);
-    if (pending) await this.process(pending.id);
+    if (pending[0]) await this.process(pending[0].id);
   }
 }

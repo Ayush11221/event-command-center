@@ -14,7 +14,7 @@ import {
   getEventDetail,
   type ManagementDetail,
 } from "../services/events";
-import { formatEventTime, timeZoneLabel } from "../services/event-time";
+import { formatEventTime } from "../services/event-time";
 import type { StaffList } from "../services/staff";
 import type { OperationsSnapshot } from "../services/occupancy";
 import type { EventContext } from "./contexts";
@@ -33,6 +33,7 @@ interface Props {
   csrf?: string;
   section?: WorkspaceSection;
   refreshToken?: number;
+  inShell?: boolean;
   onSectionChange?: (section: WorkspaceSection) => void;
   onUpdated?: (detail: ManagementDetail) => void;
   onSessionExpired: () => void;
@@ -48,6 +49,7 @@ export function EventDetail({
   csrf,
   section,
   refreshToken = 0,
+  inShell = false,
   onSectionChange,
   onUpdated,
   onSessionExpired,
@@ -250,39 +252,61 @@ export function EventDetail({
       ]),
     ],
   ];
+  const optionalEmptyLabels: string[] = [];
+  if (!detail.description) optionalEmptyLabels.push("Description");
+  if (!detail.public_location) optionalEmptyLabels.push("Public location");
+  if (!detail.image_url) optionalEmptyLabels.push("Cover banner");
+  if (!detail.category) optionalEmptyLabels.push("Category");
+  if (detail.tags.length === 0) optionalEmptyLabels.push("Tags");
+  if (!detail.registration_cancellation_cutoff_at)
+    optionalEmptyLabels.push("Cancel cutoff");
+
+  const filteredDetailGroups: [string, LucideIcon, [string, ReactNode][]][] =
+    detailGroups
+      .map(([title, Icon, fields]) => {
+        const populated = inShell
+          ? fields.filter(
+              ([, value]) => value !== "Not configured" && value !== "None",
+            )
+          : fields;
+        return [title, Icon, populated] as [
+          string,
+          LucideIcon,
+          [string, ReactNode][],
+        ];
+      })
+      .filter(([, , fields]) => fields.length > 0);
+
   return (
     <section
       id="event-detail"
-      aria-labelledby="event-detail-heading"
+      aria-labelledby={inShell ? undefined : "event-detail-heading"}
       className="event-section"
     >
       <Celebration trigger={celebrate} />
-      <div className="page-heading event-hero">
-        <div>
-          <span
-            aria-hidden="true"
-            className={`state-pill state-${detail.state.toLowerCase()}`}
-            data-label={humanLabel(detail.state)}
-          />
-          <h2 id="event-detail-heading" ref={heading} tabIndex={-1}>
-            {detail.name}
-          </h2>
-          <p className="event-hero-meta">
-            Status: {humanLabel(detail.state)} · Role:{" "}
-            {relationship === "owned" ? "Organizer" : "Event Admin"}
-          </p>
-          <p className="event-hero-meta">{timeZoneLabel(detail.time_zone)}</p>
+      {!inShell && (
+        <div className="page-heading event-hero">
+          <div>
+            <span
+              aria-hidden="true"
+              className={`state-pill state-${detail.state.toLowerCase()}`}
+              data-label={humanLabel(detail.state)}
+            />
+            <h2 id="event-detail-heading" ref={heading} tabIndex={-1}>
+              {detail.name}
+            </h2>
+          </div>
+          <button
+            type="button"
+            className="secondary-button"
+            disabled={refreshing}
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            <RefreshCw aria-hidden="true" className="size-4" />
+            Reload detail
+          </button>
         </div>
-        <button
-          type="button"
-          className="secondary-button"
-          disabled={refreshing}
-          onClick={() => setAttempt((value) => value + 1)}
-        >
-          <RefreshCw aria-hidden="true" className="size-4" />
-          Reload detail
-        </button>
-      </div>
+      )}
       {refreshing && <p role="status">Updating latest information…</p>}
       {refreshError && (
         <p role="alert">{refreshError} Your entered values have been kept.</p>
@@ -290,9 +314,33 @@ export function EventDetail({
       <div className="detail-tab" hidden={active !== "overview"}>
         <div className="overview-split-grid">
           <div className="overview-summary-col">
-            <h3>Event details</h3>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "12px",
+                marginBottom: "12px",
+              }}
+            >
+              <h3 style={{ margin: 0 }}>Event details</h3>
+              {csrf && canEdit && (
+                <button
+                  type="button"
+                  className="v3-btn v3-btn-sm v3-btn-outline overview-edit-button"
+                  onClick={() => {
+                    setEditing(true);
+                    setLocalSection("setup");
+                    onSectionChange?.("setup");
+                  }}
+                >
+                  <Pencil aria-hidden="true" size={14} />
+                  <span>Edit event</span>
+                </button>
+              )}
+            </div>
             <div className="detail-groups">
-              {detailGroups.map(([title, Icon, fields]) => (
+              {filteredDetailGroups.map(([title, Icon, fields]) => (
                 <section key={title} className="detail-group">
                   <h4>
                     <Icon aria-hidden="true" className="size-4" />
@@ -309,19 +357,40 @@ export function EventDetail({
                 </section>
               ))}
             </div>
-            {csrf && canEdit && (
-              <button
-                type="button"
-                className="secondary-button overview-edit-button"
-                onClick={() => {
-                  setEditing(true);
-                  setLocalSection("setup");
-                  onSectionChange?.("setup");
+            {inShell && optionalEmptyLabels.length > 0 && csrf && canEdit && (
+              <div
+                style={{
+                  marginTop: "16px",
+                  padding: "12px 14px",
+                  borderRadius: "10px",
+                  border: "1px dashed var(--border)",
+                  background: "var(--surface-inset)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  gap: "12px",
+                  flexWrap: "wrap",
+                  fontSize: "0.8125rem",
+                  color: "var(--text-muted)",
                 }}
               >
-                <Pencil aria-hidden="true" className="size-4" />
-                Edit event
-              </button>
+                <span>
+                  Optional fields not added yet:{" "}
+                  {optionalEmptyLabels.join(", ")}
+                </span>
+                <button
+                  type="button"
+                  className="text-button"
+                  style={{ padding: 0, fontWeight: 600, color: "var(--text)" }}
+                  onClick={() => {
+                    setEditing(true);
+                    setLocalSection("setup");
+                    onSectionChange?.("setup");
+                  }}
+                >
+                  Add in Setup →
+                </button>
+              </div>
             )}
           </div>
           <div className="overview-lifecycle-col">
@@ -339,8 +408,31 @@ export function EventDetail({
         </div>
       </div>
       <div className="detail-tab" hidden={active !== "setup"}>
-        <h3>Setup</h3>
-        <div className="setup-workspace-grid">
+        {!inShell && <h3>Setup</h3>}
+        {relationship === "owned" &&
+          detail.state === "DRAFT" &&
+          detail.readiness.publish_blockers.length > 0 && (
+            <div
+              className="notice setup-checklist-card"
+              style={{ marginBottom: "20px" }}
+            >
+              <strong>Still needed before publishing</strong>
+              <ul>
+                {detail.readiness.publish_blockers.map((reason) => (
+                  <li key={reason}>
+                    {readinessLabels[reason] ?? "Review the event setup."}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        <div
+          className={
+            detail.visibility === "PRIVATE"
+              ? "setup-workspace-grid"
+              : "setup-workspace-full"
+          }
+        >
           <div className="setup-main-col">
             {csrf && showEditor && (canEdit || editing) ? (
               <EditEventForm
@@ -353,41 +445,11 @@ export function EventDetail({
               <p>Setup is read-only in the event's current status.</p>
             )}
           </div>
-          <aside className="setup-side-col">
-            {relationship === "owned" && detail.state === "DRAFT" && (
-              <div className="notice setup-checklist-card">
-                <h4>Prepare your event</h4>
-                <ol>
-                  <li>
-                    Set the schedule, registration limit and access below, then
-                    save changes.
-                  </li>
-                  <li>
-                    Configure a gate in Gates and assign Gate / Security in Team
-                    &amp; Staff.
-                  </li>
-                  <li>Open Overview and publish to accept registrations.</li>
-                  <li>
-                    After participants register, choose Start live event in
-                    Overview to open check-in.
-                  </li>
-                </ol>
-                {detail.readiness.publish_blockers.length > 0 && (
-                  <>
-                    <p>Still needed before publishing:</p>
-                    <ul>
-                      {detail.readiness.publish_blockers.map((reason) => (
-                        <li key={reason}>
-                          {readinessLabels[reason] ?? "Review the event setup."}
-                        </li>
-                      ))}
-                    </ul>
-                  </>
-                )}
-              </div>
-            )}
-            <PrivateLinkPanel {...common} owner={relationship === "owned"} />
-          </aside>
+          {detail.visibility === "PRIVATE" && (
+            <aside className="setup-side-col">
+              <PrivateLinkPanel {...common} owner={relationship === "owned"} />
+            </aside>
+          )}
         </div>
       </div>
       <div className="detail-tab" hidden={active !== "registrations"}>
@@ -410,6 +472,7 @@ export function EventDetail({
             key={`team:${detail.event_id}`}
             detail={detail}
             csrf={csrf}
+            onCurrent={acceptCurrent}
             onLoaded={confirmedTeam}
             refreshToken={refreshToken}
             onSessionExpired={onSessionExpired}
@@ -417,30 +480,6 @@ export function EventDetail({
           />
         )}
       </div>
-      <p className="freshness">
-        Confirmed {formatEventTime(detail.as_of, detail.time_zone)}.
-      </p>
-      <details className="advanced-details">
-        <summary>Advanced details</summary>
-        <dl className="event-detail-fields">
-          <div>
-            <dt>Event reference</dt>
-            <dd>{detail.event_id}</dd>
-          </div>
-          <div>
-            <dt>Version</dt>
-            <dd>{detail.revision}</dd>
-          </div>
-          <div>
-            <dt>Internal state</dt>
-            <dd>{detail.state}</dd>
-          </div>
-          <div>
-            <dt>Support reference</dt>
-            <dd>{detail.correlation_id}</dd>
-          </div>
-        </dl>
-      </details>
     </section>
   );
 }

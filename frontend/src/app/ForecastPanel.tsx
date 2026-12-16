@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { OperationsState } from "./useOperations";
-import { useForecasts } from "./useForecasts";
+import { useForecastModel } from "./useForecasts";
 import type { ForecastRun } from "../services/forecasting";
 import { formatEventTime } from "../services/event-time";
 import { humanLabel } from "./event-presentation";
@@ -30,36 +30,12 @@ export function ForecastPanel({
   /** Shares the already-fetched run with the occupancy trend (no refetch). */
   onRun?: (run: ForecastRun | null, stale: boolean) => void;
 }) {
-  const ready = operations.phase === "ready";
   const demo = isSyntheticDemo();
-  const lost =
-    operations.phase === "error" && [401, 403, 404].includes(operations.status);
-  const { state, elapsed, refresh } = useForecasts(eventId, ready, lost);
-  const response = state.response,
-    run = response?.forecast;
-  const [notifiedRun, setNotifiedRun] = useState<string | null>(null);
-  const notified =
-    connection.includes("attendance changed") ||
-    connection.includes("revision gap");
-  useEffect(() => {
-    if (notified && run) setNotifiedRun(run.run_id);
-  }, [notified, run]);
-  const changed =
-    !!run &&
-    ((ready &&
-      (operations.snapshot.revision !== run.input.revision ||
-        operations.snapshot.capacity !== run.input.capacity)) ||
-      notified ||
-      notifiedRun === run.run_id);
-  const expired =
-    !!run &&
-    !!response &&
-    Date.parse(response.as_of) + elapsed >=
-      Date.parse(run.freshness.expires_at);
-  const stale =
-    !!run &&
-    run.status === "AVAILABLE" &&
-    (run.freshness.state === "STALE" || changed || expired || state.failed);
+  const { ready, lost, state, run, changed, stale, refresh } = useForecastModel(
+    eventId,
+    operations,
+    connection,
+  );
   useEffect(() => {
     onRun?.(lost ? null : (run ?? null), stale);
   }, [onRun, run, stale, lost]);

@@ -234,9 +234,10 @@ model Certificate {
   status                 CertificateStatus @default(ISSUED)
   certificateNumber      String            @unique @db.Char(36)
   recipientName          String            @db.VarChar(100)
-  templateId             String            @db.VarChar(16)
+  templateId             String            @db.VarChar(64)
   templateVersion        Int               @db.SmallInt
-  fontId                 String            @db.VarChar(8)
+  fontId                 String            @db.VarChar(64)
+  customization          Json?
   eligibilityRuleVersion String            @db.VarChar(40)
   attendanceTransitionId String            @db.Uuid
   firstAcceptedCheckInAt DateTime          @db.Timestamptz(3)
@@ -262,9 +263,14 @@ model CertificateIssueWork {
   executionSessionId     String                     @db.Uuid
   executionBatchId       String?                    @db.Uuid
   correlationId          String                     @db.VarChar(64)
-  templateId             String                     @db.VarChar(16)
+  templateId             String                     @db.VarChar(64)
   templateVersion        Int                        @db.SmallInt
-  fontId                 String                     @db.VarChar(8)
+  fontId                 String                     @db.VarChar(64)
+  customization          Json?
+  recipientNameSource    String?                    @db.VarChar(24)
+  emailSubject           String?                    @db.VarChar(200)
+  emailBody              String?                    @db.VarChar(2500)
+  replyToOrganizer       Boolean                    @default(false)
   eligibilityRuleVersion String                     @db.VarChar(40)
   attendanceTransitionId String                     @db.Uuid
   firstAcceptedCheckInAt DateTime                   @db.Timestamptz(3)
@@ -290,19 +296,27 @@ model CertificateIssueWork {
 }
 
 model CertificateBatch {
-  id                  String    @id @default(uuid()) @db.Uuid
-  eventId             String    @db.Uuid
-  requestedByUserId   String    @db.Uuid
-  acceptanceSessionId String    @db.Uuid
-  commandReplayId     String    @unique @db.Uuid
-  correlationId       String    @db.VarChar(64)
-  templateId          String    @db.VarChar(16)
-  templateVersion     Int       @db.SmallInt
-  fontId              String    @db.VarChar(8)
-  status              String    @default("PENDING") @db.VarChar(16)
-  createdAt           DateTime  @default(now()) @db.Timestamptz(3)
-  startedAt           DateTime? @db.Timestamptz(3)
-  completedAt         DateTime? @db.Timestamptz(3)
+  id                        String    @id @default(uuid()) @db.Uuid
+  eventId                   String    @db.Uuid
+  requestedByUserId         String    @db.Uuid
+  acceptanceSessionId       String    @db.Uuid
+  commandReplayId           String    @unique @db.Uuid
+  correlationId             String    @db.VarChar(64)
+  templateId                String    @db.VarChar(64)
+  templateVersion           Int       @db.SmallInt
+  fontId                    String    @db.VarChar(64)
+  customization             Json?
+  emailSubject              String?   @db.VarChar(200)
+  emailBody                 String?   @db.VarChar(2500)
+  replyToOrganizer          Boolean   @default(false)
+  recipientOverrides        Json?
+  status                    String    @default("PENDING") @db.VarChar(16)
+  failureAlertStatus        String?   @db.VarChar(24)
+  failureAlertSentAt        DateTime? @db.Timestamptz(3)
+  failureAlertRecipientHash String?   @db.VarChar(64)
+  createdAt                 DateTime  @default(now()) @db.Timestamptz(3)
+  startedAt                 DateTime? @db.Timestamptz(3)
+  completedAt               DateTime? @db.Timestamptz(3)
 
   @@index([status, createdAt, id])
 }
@@ -324,6 +338,23 @@ model CertificateBatchItem {
   @@index([status, batchId, registrationId])
 }
 
+model CertificateStudioAsset {
+  id               String   @id @default(uuid()) @db.Uuid
+  eventId          String   @db.Uuid
+  uploadedByUserId String   @db.Uuid
+  kind             String   @db.VarChar(24)
+  mimeType         String   @db.VarChar(64)
+  sha256           String   @db.Char(64)
+  byteLength       Int
+  width            Int
+  height           Int
+  bytes            Bytes
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+
+  @@unique([eventId, kind, sha256])
+  @@index([eventId, kind, createdAt(sort: Desc)])
+}
+
 model CertificateDelivery {
   id            String    @id @default(uuid()) @db.Uuid
   certificateId String    @unique @db.Uuid
@@ -337,6 +368,16 @@ model CertificateDelivery {
   sentAt        DateTime? @db.Timestamptz(3)
 
   @@index([status, createdAt, id])
+}
+
+model CertificateDeliveryControl {
+  deliveryId             String    @id @db.Uuid
+  nextRetryAt            DateTime? @db.Timestamptz(3)
+  rateLimitedCount       Int       @default(0)
+  failureAlertNotifiedAt DateTime? @db.Timestamptz(3)
+  updatedAt              DateTime  @default(now()) @db.Timestamptz(3)
+
+  @@index([nextRetryAt, deliveryId])
 }
 
 model CertificateDeliveryAttempt {

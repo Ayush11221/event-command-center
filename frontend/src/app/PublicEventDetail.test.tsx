@@ -186,7 +186,9 @@ describe("V7 public event detail", () => {
     await screen.findByRole("heading", { name: "Community conference" });
     fireEvent.error(document.querySelector("img")!);
     expect(screen.getByText("Event image unavailable.")).toBeVisible();
-    expect(screen.getByText("No description provided.")).toBeVisible();
+    expect(
+      screen.queryByText("No description provided."),
+    ).not.toBeInTheDocument();
     expect(screen.getByText("Location not provided")).toBeVisible();
     expect(
       screen.queryByText(
