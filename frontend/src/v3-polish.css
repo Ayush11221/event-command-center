@@ -609,6 +609,8 @@ main a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not([clas
 
 .v3-mobile-section-trigger {
   appearance: none;
+  position: relative;
+  z-index: 101;
   width: 100%;
   min-height: 44px;
   padding: 0 14px;
@@ -683,27 +685,28 @@ main a:not([class*="btn"]):not([class*="button"]):not([class*="chip"]):not([clas
 .v3-mobile-section-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 1050;
-  background: rgba(0, 0, 0, 0.56);
-  backdrop-filter: blur(4px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 16px;
+  z-index: 95;
+  background: rgba(0, 0, 0, 0.48);
+  backdrop-filter: blur(2px);
 }
 
 .v3-mobile-section-sheet {
-  width: min(460px, 100%);
-  max-height: calc(100dvh - 32px);
+  position: absolute;
+  top: calc(100% - 4px);
+  left: 0;
+  right: 0;
+  z-index: 101;
+  width: 100%;
+  max-height: calc(100dvh - 160px);
   overflow-y: auto;
   background: var(--surface);
   border: 1px solid var(--hairline-strong);
-  border-radius: 18px;
-  padding: 16px;
+  border-radius: 16px;
+  padding: 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+  gap: 12px;
+  box-shadow: 0 20px 56px rgba(0, 0, 0, 0.45);
 }
 
 .v3-mobile-section-sheet-head {
@@ -1655,6 +1658,8 @@ button.cert-swatch {
 
   .v3-mobile-section-switcher {
     display: block;
+    position: relative;
+    z-index: 100;
     padding-bottom: 12px;
   }
 }
@@ -2480,21 +2485,79 @@ button.cert-swatch {
   position: static !important;
 }
 
+/* Template & Font Browser modal polish: clean search icon padding, unclipped category pills, crisp thumbs */
+.cert-modal-backdrop {
+  z-index: 1090 !important;
+  padding: 14px !important;
+}
+
+.cert-template-modal .cert-font-modal-controls {
+  grid-template-columns: minmax(0, 1fr) !important;
+}
+
+.cert-font-modal-controls .cert-search-wrap input[type="search"],
+.cert-font-modal-controls .cert-search-wrap input[type="text"] {
+  padding-left: 38px !important;
+}
+
+.cert-template-modal > .cert-font-modal-head,
+.cert-font-modal > .cert-font-modal-head,
+.cert-template-modal > .cert-font-modal-controls,
+.cert-font-modal > .cert-font-modal-controls,
+.cert-template-modal > .cert-filter-pills,
+.cert-font-modal > .cert-filter-pills,
+.cert-template-modal > .cert-modal-footer {
+  flex-shrink: 0 !important;
+}
+
+.cert-template-modal > .cert-filter-pills,
+.cert-font-modal > .cert-filter-pills {
+  align-items: center !important;
+  min-height: 44px;
+  padding: 2px 0 6px !important;
+}
+
+.cert-template-modal .cert-filter-pills > button,
+.cert-font-modal .cert-filter-pills > button {
+  min-height: 36px !important;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.cert-template-modal-grid {
+  min-height: 0;
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.cert-template-modal-card-thumb {
+  min-height: 96px;
+  flex-shrink: 0;
+}
+
 @media (max-width: 1024px) {
+  .cert-page {
+    padding-bottom: 84px;
+  }
+
   .cert-mobile-action-bar {
-    position: sticky;
-    bottom: 10px;
-    z-index: 40;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
     display: grid;
     grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
     gap: 8px;
-    margin-top: 16px;
-    padding: 8px;
-    border-radius: 14px;
-    border: 1px solid var(--hairline-strong);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(10px);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.22);
+    margin: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    border-radius: 0;
+    border: 0;
+    border-top: 1px solid var(--hairline-strong);
+    background: var(--surface);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
   }
 
   .cert-mobile-action-bar .v3-btn {

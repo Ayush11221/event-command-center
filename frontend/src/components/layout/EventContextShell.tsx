@@ -337,13 +337,12 @@ export function EventContextShell({
         </button>
 
         {mobileMenuOpen && (
-          <div
-            className="v3-mobile-section-backdrop"
-            role="presentation"
-            onClick={(e) => {
-              if (e.target === e.currentTarget) setMobileMenuOpen(false);
-            }}
-          >
+          <>
+            <div
+              className="v3-mobile-section-backdrop"
+              role="presentation"
+              onClick={() => setMobileMenuOpen(false)}
+            />
             <div
               className="v3-mobile-section-sheet"
               role="dialog"
@@ -408,7 +407,7 @@ export function EventContextShell({
                 })}
               </div>
             </div>
-          </div>
+          </>
         )}
       </div>
     </section>

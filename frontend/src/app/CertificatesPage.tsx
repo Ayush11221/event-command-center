@@ -1217,53 +1217,62 @@ export function CertificatesPage({
                 />
               </div>
 
-              <div
-                className="cert-mobile-action-bar"
-                role="toolbar"
-                aria-label="Certificate quick actions"
-              >
-                <button
-                  type="button"
-                  className="v3-btn v3-btn-md v3-btn-outline"
-                  onClick={() => setMobilePreviewOpen(true)}
+              {!(
+                templateModalOpen ||
+                fontModalOpen ||
+                signatureModalOpen ||
+                emailModalOpen ||
+                canvasEditorOpen ||
+                mobilePreviewOpen
+              ) && (
+                <div
+                  className="cert-mobile-action-bar"
+                  role="toolbar"
+                  aria-label="Certificate quick actions"
                 >
-                  <Eye aria-hidden="true" size={15} />
-                  <span>Preview</span>
-                </button>
-                {activeTab === "email" ? (
                   <button
                     type="button"
-                    className="v3-btn v3-btn-md v3-btn-primary"
-                    disabled={submittingDispatch || selectedIds.size === 0}
-                    onClick={() => void distributeCertificates()}
+                    className="v3-btn v3-btn-md v3-btn-outline"
+                    onClick={() => setMobilePreviewOpen(true)}
                   >
-                    <Send aria-hidden="true" size={15} />
-                    <span>
-                      {submittingDispatch
-                        ? "Sending…"
-                        : `Send (${selectedIds.size})`}
-                    </span>
+                    <Eye aria-hidden="true" size={15} />
+                    <span>Preview</span>
                   </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="v3-btn v3-btn-md v3-btn-primary"
-                    onClick={() => {
-                      setActiveTab(
-                        activeTab === "recipients" ? "design" : "email",
-                      );
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                  >
-                    <span>
-                      {activeTab === "recipients"
-                        ? "Next: Design"
-                        : "Next: Email"}
-                    </span>
-                    <ArrowRight aria-hidden="true" size={15} />
-                  </button>
-                )}
-              </div>
+                  {activeTab === "email" ? (
+                    <button
+                      type="button"
+                      className="v3-btn v3-btn-md v3-btn-primary"
+                      disabled={submittingDispatch || selectedIds.size === 0}
+                      onClick={() => void distributeCertificates()}
+                    >
+                      <Send aria-hidden="true" size={15} />
+                      <span>
+                        {submittingDispatch
+                          ? "Sending…"
+                          : `Send (${selectedIds.size})`}
+                      </span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      className="v3-btn v3-btn-md v3-btn-primary"
+                      onClick={() => {
+                        setActiveTab(
+                          activeTab === "recipients" ? "design" : "email",
+                        );
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      <span>
+                        {activeTab === "recipients"
+                          ? "Next: Design"
+                          : "Next: Email"}
+                      </span>
+                      <ArrowRight aria-hidden="true" size={15} />
+                    </button>
+                  )}
+                </div>
+              )}
 
               {mobilePreviewOpen && (
                 <div
