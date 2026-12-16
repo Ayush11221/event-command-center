@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Mail, Plus, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   AutoFadeNotice,
@@ -12,9 +12,11 @@ import {
 } from "../services/events";
 import { ProofError } from "../services/proof";
 import {
+  confirmStaffEmailOtp,
   grantStaff,
   listStaff,
   lookupStaffAccount,
+  requestStaffEmailOtp,
   revokeStaff,
   staffRoleLabels,
   type StaffAccount,
@@ -57,6 +59,13 @@ export function TeamPanel({
   const [feedback, setFeedback] = useState("");
   const [email, setEmail] = useState("");
   const [account, setAccount] = useState<StaffAccount | null>(null);
+  const [unverifiedEmail, setUnverifiedEmail] = useState<string | null>(null);
+  const [otpModalOpen, setOtpModalOpen] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpBusy, setOtpBusy] = useState(false);
+  const [otpError, setOtpError] = useState("");
+  const [resendSeconds, setResendSeconds] = useState(0);
+  const otpInputRef = useRef<HTMLInputElement | null>(null);
   const [role, setRole] = useState<StaffRole>("GATE_SECURITY");
   const [gateId, setGateId] = useState("");
   const [editing, setEditing] = useState<StaffAssignment | null>(null);
@@ -101,6 +110,25 @@ export function TeamPanel({
   useEffect(() => {
     if (data) onLoaded?.(data);
   }, [data, onLoaded]);
+  useEffect(() => {
+    if (resendSeconds <= 0) return;
+    const timer = window.setInterval(() => {
+      setResendSeconds((s) => (s > 1 ? s - 1 : 0));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [resendSeconds]);
+  useEffect(() => {
+    if (!otpModalOpen) return;
+    const focusTimer = window.setTimeout(() => otpInputRef.current?.focus(), 20);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !otpBusy) setOtpModalOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.clearTimeout(focusTimer);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [otpBusy, otpModalOpen]);
 
   function begin(): AbortSignal | null {
     if (lock.current) return null;
@@ -123,6 +151,10 @@ export function TeamPanel({
   }
   function resetForm() {
     setAccount(null);
+    setUnverifiedEmail(null);
+    setOtpModalOpen(false);
+    setOtpCode("");
+    setOtpError("");
     setEmail("");
     setEditing(null);
     setGateId("");
@@ -187,21 +219,24 @@ export function TeamPanel({
     event.preventDefault();
     const signal = begin();
     if (!signal) return;
+    const targetEmail = email.trim();
     setAccount(null);
+    setUnverifiedEmail(null);
     setFeedback("");
     try {
       const found = await lookupStaffAccount(
         eventId,
-        email.trim(),
+        targetEmail,
         csrf,
         signal,
       );
       if (!signal.aborted) {
         setAccount(found);
+        setUnverifiedEmail(found ? null : targetEmail);
         setFeedback(
           found
             ? "Verified account found. Choose their role and gate below."
-            : "No verified account was found for this email. Ask the person to create and verify their account first.",
+            : "No verified account was found for this email. Send an OTP below to verify it now.",
         );
       }
     } catch (error) {
@@ -214,6 +249,112 @@ export function TeamPanel({
               : "We could not find the account. Check the email and your connection, then try again.",
         );
     } finally {
+      finish(signal);
+    }
+  }
+
+  async function sendVerificationOtp(openModalOnPending = true) {
+    const targetEmail = (unverifiedEmail ?? email).trim();
+    if (!targetEmail || otpBusy || disabled) return;
+    const signal = begin();
+    if (!signal) return;
+    setOtpBusy(true);
+    setOtpError("");
+    try {
+      const result = await requestStaffEmailOtp(
+        eventId,
+        targetEmail,
+        csrf,
+        signal,
+      );
+      if (signal.aborted) return;
+      if (result.status === "already_verified") {
+        setAccount(result.account);
+        setUnverifiedEmail(null);
+        setOtpModalOpen(false);
+        setFeedback("Account verified. Choose their role and gate below.");
+        pushToast({
+          message: "Account is already verified. Choose a role below.",
+          tone: "success",
+        });
+        return;
+      }
+      setResendSeconds(60);
+      setOtpCode("");
+      if (openModalOnPending) setOtpModalOpen(true);
+      pushToast({
+        message: `Verification OTP sent to ${targetEmail}.`,
+        tone: "info",
+      });
+    } catch (error) {
+      if (signal.aborted || expired(error)) return;
+      const msg =
+        error instanceof ProofError && error.code === "RATE_LIMITED"
+          ? "Too many attempts or cooldown active. Wait before requesting a new code."
+          : error instanceof ProofError && error.code === "SELF_ASSIGNMENT"
+            ? "You cannot assign yourself to this event."
+            : error instanceof ProofError &&
+                error.code === "DEPENDENCY_UNAVAILABLE"
+              ? "Email delivery is currently unavailable. Try again shortly."
+              : "Could not send verification OTP. Check the email address and try again.";
+      if (otpModalOpen) setOtpError(msg);
+      else setFeedback(msg);
+    } finally {
+      if (!signal.aborted) setOtpBusy(false);
+      finish(signal);
+    }
+  }
+
+  async function submitVerificationOtp(event: FormEvent) {
+    event.preventDefault();
+    const targetEmail = (unverifiedEmail ?? email).trim();
+    const cleanCode = otpCode.replace(/\D/g, "");
+    if (!targetEmail || cleanCode.length !== 6 || otpBusy || disabled) return;
+    const signal = begin();
+    if (!signal) return;
+    setOtpBusy(true);
+    setOtpError("");
+    try {
+      const verified = await confirmStaffEmailOtp(
+        eventId,
+        targetEmail,
+        cleanCode,
+        csrf,
+        signal,
+      );
+      if (signal.aborted) return;
+      setAccount(verified);
+      setEmail(verified.email);
+      setUnverifiedEmail(null);
+      setOtpModalOpen(false);
+      setOtpCode("");
+      setOtpError("");
+      setFeedback("Account verified. Choose their role and gate below.");
+      pushToast({
+        message: "Email verified. Select their role and gate to add them.",
+        tone: "success",
+      });
+    } catch (error) {
+      if (signal.aborted) return;
+      if (
+        error instanceof ProofError &&
+        error.status === 401 &&
+        error.code !== "INVALID_PROOF"
+      ) {
+        onSessionExpired();
+        return;
+      }
+      if (error instanceof ProofError && error.code === "INVALID_PROOF") {
+        setOtpError("Invalid or expired code. Check the 6 digits or resend a new code.");
+      } else if (error instanceof ProofError && error.code === "RATE_LIMITED") {
+        setOtpError("Too many failed attempts. Wait before requesting a new code.");
+      } else if (error instanceof ProofError && error.code === "SELF_ASSIGNMENT") {
+        setOtpError("You cannot assign yourself to this event.");
+      } else {
+        setOtpError("Could not verify code. Check the digits and try again.");
+      }
+    } finally {
+      if (!signal.aborted) setOtpBusy(false);
       finish(signal);
     }
   }
@@ -487,6 +628,7 @@ export function TeamPanel({
                     onChange={(event) => {
                       setEmail(event.target.value);
                       setAccount(null);
+                      setUnverifiedEmail(null);
                     }}
                   />
                   <button
@@ -497,7 +639,28 @@ export function TeamPanel({
                     Find verified account
                   </button>
                 </div>
-                {!account && (
+                {unverifiedEmail && !account && (
+                  <div className="team-unverified-callout">
+                    <div>
+                      <strong>{unverifiedEmail}</strong> is not verified yet.
+                      <span>
+                        Send them a 6-digit OTP and verify it here in one step.
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      className="secondary-button"
+                      disabled={disabled || otpBusy}
+                      onClick={() => void sendVerificationOtp(true)}
+                    >
+                      <Mail aria-hidden="true" size={14} />
+                      <span>
+                        {otpBusy ? "Sending OTP…" : "Send verification OTP"}
+                      </span>
+                    </button>
+                  </div>
+                )}
+                {!account && !unverifiedEmail && (
                   <p className="team-assign-hint">
                     {data && !data.allowed_roles.includes("EVENT_ADMIN")
                       ? "Event Admins can manage Gate / Security and Volunteers. Only the Organizer can manage Event Admin assignments."
@@ -744,6 +907,100 @@ export function TeamPanel({
           </div>
         </div>
       </div>
+      {otpModalOpen && (
+        <div
+          className="team-otp-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !otpBusy)
+              setOtpModalOpen(false);
+          }}
+        >
+          <div
+            className="team-otp-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Verify team member email"
+          >
+            <div className="team-otp-head">
+              <div>
+                <span className="team-kicker">EMAIL VERIFICATION</span>
+                <h3>Verify team member email</h3>
+              </div>
+              <button
+                type="button"
+                className="v3-btn v3-btn-sm v3-btn-outline v3-btn-icon"
+                aria-label="Close OTP verification modal"
+                disabled={otpBusy}
+                onClick={() => setOtpModalOpen(false)}
+              >
+                <X aria-hidden="true" size={15} />
+              </button>
+            </div>
+            <form
+              className="team-otp-form"
+              onSubmit={(e) => void submitVerificationOtp(e)}
+            >
+              <p className="team-otp-copy">
+                We sent a 6-digit verification code to{" "}
+                <strong>{(unverifiedEmail ?? email).trim()}</strong>. Ask them to
+                share the code and enter it below.
+              </p>
+              <label htmlFor="team-otp-code">6-digit verification code</label>
+              <input
+                ref={otpInputRef}
+                id="team-otp-code"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                maxLength={6}
+                placeholder="000000"
+                className="team-otp-input"
+                value={otpCode}
+                disabled={otpBusy}
+                onChange={(e) => {
+                  setOtpCode(e.target.value.replace(/\D/g, "").slice(0, 6));
+                  setOtpError("");
+                }}
+              />
+              {otpError && (
+                <p className="field-error" role="alert">
+                  {otpError}
+                </p>
+              )}
+              <div className="team-otp-resend-row">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={otpBusy || resendSeconds > 0}
+                  onClick={() => void sendVerificationOtp(false)}
+                >
+                  {resendSeconds > 0
+                    ? `Resend code in ${resendSeconds}s`
+                    : "Resend code"}
+                </button>
+              </div>
+              <div className="team-otp-footer">
+                <button
+                  type="button"
+                  className="v3-btn v3-btn-md v3-btn-outline"
+                  disabled={otpBusy}
+                  onClick={() => setOtpModalOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="v3-btn v3-btn-md v3-btn-primary"
+                  disabled={otpBusy || otpCode.length !== 6}
+                >
+                  {otpBusy ? "Verifying…" : "Verify code"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

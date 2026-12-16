@@ -59,6 +59,7 @@ const FRIENDLY_ACTION_LABELS: Record<string, string> = {
   REGISTRATION_CANCELLED: "Registration cancelled",
   STAFF_GRANTED: "Staff role assigned",
   STAFF_REVOKED: "Staff role removed",
+  STAFF_EMAIL_VERIFIED: "Team email verified",
   EVENT_CREATED: "Event created",
   EVENT_UPDATED: "Event updated",
   EVENT_TRANSITIONED: "Event status changed",

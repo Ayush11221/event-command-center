@@ -404,4 +404,353 @@ export class OtpService {
     }
     return result;
   }
+
+  async requestStaffEmailVerification(
+    rawEmail: string,
+    eventId: string,
+    actorUserId: string,
+    correlationId: string,
+  ): Promise<
+    | { status: "already_verified"; account: { user_id: string; email: string } }
+    | { status: "pending"; deliver: OtpDelivery }
+  > {
+    let contact: Contact;
+    try {
+      contact = normalizeContact(ContactType.EMAIL, rawEmail, this.config.contactKey);
+    } catch {
+      throw new ApiError(400, "VALIDATION", "Enter a valid email");
+    }
+    if (!this.sender.available(ContactType.EMAIL)) throw unavailable();
+
+    const contactBudgetHash = otpContactBudgetHash(
+      contact,
+      this.config.contactKey,
+    );
+    const id = randomUUID();
+    const code = randomInt(0, 1_000_000).toString().padStart(6, "0");
+    let alreadyVerifiedAccount: { user_id: string; email: string } | null = null;
+    let coolingDown = false;
+
+    try {
+      await this.db.$transaction(async (tx) => {
+        await lockContact(tx, contact.lookupHash);
+        const existing = await tx.verifiedContact.findUnique({
+          where: {
+            type_lookupHash: {
+              type: ContactType.EMAIL,
+              lookupHash: contact.lookupHash,
+            },
+          },
+          select: { userId: true },
+        });
+        if (existing) {
+          if (existing.userId === actorUserId) {
+            throw new ApiError(
+              403,
+              "SELF_ASSIGNMENT",
+              "Self-assignment not permitted",
+            );
+          }
+          alreadyVerifiedAccount = {
+            user_id: existing.userId,
+            email: contact.value,
+          };
+          return;
+        }
+
+        await reserveOtpBudgets(
+          tx,
+          this.config.otpAbuse ?? defaultOtpAbuseConfig,
+          contactBudgetHash,
+          `staff:${actorUserId}`,
+          this.config.otpKey,
+        );
+
+        const now = new Date();
+        const previous = await tx.otpChallenge.findFirst({
+          where: {
+            contactType: ContactType.EMAIL,
+            contactLookupHash: contact.lookupHash,
+          },
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        });
+        if (
+          previous &&
+          now.getTime() - previous.lastSentAt.getTime() < RESEND_COOLDOWN_MS
+        ) {
+          coolingDown = true;
+          return;
+        }
+
+        const issuedAt =
+          previous && previous.createdAt >= now
+            ? new Date(previous.createdAt.getTime() + 1)
+            : now;
+        await tx.otpChallenge.updateMany({
+          where: {
+            contactType: ContactType.EMAIL,
+            contactLookupHash: contact.lookupHash,
+            consumedAt: null,
+          },
+          data: { consumedAt: now },
+        });
+        await tx.otpChallenge.create({
+          data: {
+            id,
+            contactType: ContactType.EMAIL,
+            contactLookupHash: contact.lookupHash,
+            purpose: ProofPurpose.ACCOUNT,
+            contextEventId: eventId,
+            codeHash: hashCode(id, code, this.config.otpKey).toString("hex"),
+            createdAt: issuedAt,
+            lastSentAt: issuedAt,
+            expiresAt: new Date(issuedAt.getTime() + OTP_LIFETIME_MS),
+          },
+        });
+        await recordAudit(tx, {
+          actorKind: accountActor,
+          actorUserId,
+          eventId,
+          action: "STAFF_EMAIL_OTP_REQUESTED",
+          outcome: "ACCEPTED",
+          correlationId,
+        });
+      });
+    } catch (error) {
+      if (error instanceof OtpBudgetExceeded)
+        this.reportRateLimit(error.category);
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+
+    if (alreadyVerifiedAccount) {
+      return { status: "already_verified", account: alreadyVerifiedAccount };
+    }
+    if (coolingDown) {
+      throw new ApiError(
+        429,
+        "RATE_LIMITED",
+        "Please wait before requesting another code",
+      );
+    }
+
+    let deliveryStarted = false;
+    const deliver: OtpDelivery = async () => {
+      if (deliveryStarted) return;
+      deliveryStarted = true;
+      try {
+        await this.sender.send(ContactType.EMAIL, contact.value, code);
+        await this.db.$transaction(async (tx) => {
+          await tx.otpChallenge.update({
+            where: { id },
+            data: { deliveredAt: new Date() },
+          });
+          await recordAudit(tx, {
+            actorKind: accountActor,
+            actorUserId,
+            eventId,
+            action: "OTP_DELIVERED",
+            outcome: "ACCEPTED",
+            correlationId,
+          });
+        });
+      } catch {
+        try {
+          await this.db.$transaction(async (tx) => {
+            await tx.otpChallenge.update({
+              where: { id },
+              data: { consumedAt: new Date() },
+            });
+            await recordAudit(tx, {
+              actorKind: accountActor,
+              actorUserId,
+              eventId,
+              action: "OTP_DELIVERY_FAILED",
+              outcome: "FAILED",
+              correlationId,
+            });
+          });
+        } catch {
+          this.reportDeliveryFailure(
+            "OTP delivery failure state could not be persisted",
+          );
+          return;
+        }
+        this.reportDeliveryFailure("OTP delivery failed");
+      }
+    };
+
+    return { status: "pending", deliver };
+  }
+
+  async confirmStaffEmailVerification(
+    rawEmail: string,
+    code: string,
+    eventId: string,
+    actorUserId: string,
+    correlationId: string,
+  ): Promise<{ user_id: string; email: string }> {
+    if (!/^\d{6}$/.test(code)) {
+      throw new ApiError(400, "VALIDATION", "Enter the 6-digit verification code");
+    }
+    let contact: Contact;
+    try {
+      contact = normalizeContact(ContactType.EMAIL, rawEmail, this.config.contactKey);
+    } catch {
+      throw new ApiError(400, "VALIDATION", "Enter a valid email");
+    }
+
+    let result:
+      | { kind: "verified"; account: { user_id: string; email: string } }
+      | { kind: "invalid"; throttled: boolean };
+    try {
+      result = await this.db.$transaction(
+        async (tx) => {
+          await lockContact(tx, contact.lookupHash);
+          const now = new Date();
+          const challenge = await tx.otpChallenge.findFirst({
+            where: {
+              contactType: ContactType.EMAIL,
+              contactLookupHash: contact.lookupHash,
+            },
+            orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          });
+          if (!challenge) {
+            await recordAudit(tx, {
+              actorKind: accountActor,
+              actorUserId,
+              eventId,
+              action: "STAFF_EMAIL_OTP_DENIED",
+              outcome: "DENIED",
+              correlationId,
+            });
+            return { kind: "invalid", throttled: false } as const;
+          }
+          if (challenge.lockedAt || challenge.attempts >= 5) {
+            await recordAudit(tx, {
+              actorKind: accountActor,
+              actorUserId,
+              eventId,
+              action: "STAFF_EMAIL_OTP_DENIED",
+              outcome: "DENIED",
+              correlationId,
+            });
+            return { kind: "invalid", throttled: true } as const;
+          }
+          if (
+            challenge.purpose !== ProofPurpose.ACCOUNT ||
+            challenge.contextEventId !== eventId ||
+            challenge.expiresAt <= now ||
+            challenge.consumedAt ||
+            !challenge.deliveredAt ||
+            !matchesCode(
+              challenge.id,
+              code,
+              challenge.codeHash,
+              this.config.otpKey,
+            )
+          ) {
+            const attempts = challenge.attempts + 1;
+            await tx.otpChallenge.update({
+              where: { id: challenge.id },
+              data: {
+                attempts,
+                lockedAt: attempts >= 5 ? now : null,
+              },
+            });
+            await recordAudit(tx, {
+              actorKind: accountActor,
+              actorUserId,
+              eventId,
+              action: "STAFF_EMAIL_OTP_DENIED",
+              outcome: "DENIED",
+              correlationId,
+            });
+            return { kind: "invalid", throttled: attempts >= 5 } as const;
+          }
+
+          await tx.otpChallenge.update({
+            where: { id: challenge.id },
+            data: { consumedAt: now },
+          });
+
+          let linked = await tx.verifiedContact.findUnique({
+            where: {
+              type_lookupHash: {
+                type: ContactType.EMAIL,
+                lookupHash: contact.lookupHash,
+              },
+            },
+            select: { userId: true },
+          });
+          if (linked?.userId === actorUserId) {
+            throw new ApiError(
+              403,
+              "SELF_ASSIGNMENT",
+              "Self-assignment not permitted",
+            );
+          }
+          if (!linked) {
+            const user = await tx.user.create({
+              data: { organizerCapable: false },
+            });
+            linked = await tx.verifiedContact.create({
+              data: {
+                userId: user.id,
+                type: ContactType.EMAIL,
+                lookupHash: contact.lookupHash,
+                encrypted: encryptContact(
+                  contact.value,
+                  this.config.contactKey,
+                ),
+                verifiedAt: now,
+              },
+              select: { userId: true },
+            });
+            await recordAudit(tx, {
+              actorKind: accountActor,
+              actorUserId: user.id,
+              action: "ACCOUNT_CREATED",
+              outcome: "ACCEPTED",
+              correlationId,
+            });
+          }
+
+          await recordAudit(tx, {
+            actorKind: accountActor,
+            actorUserId,
+            eventId,
+            targetUserId: linked.userId,
+            action: "STAFF_EMAIL_VERIFIED",
+            outcome: "ACCEPTED",
+            correlationId,
+          });
+          return {
+            kind: "verified",
+            account: { user_id: linked.userId, email: contact.value },
+          } as const;
+        },
+        { isolationLevel: Prisma.TransactionIsolationLevel.ReadCommitted },
+      );
+    } catch (error) {
+      if (error instanceof ApiError) throw error;
+      throw unavailable();
+    }
+
+    if (result.kind === "invalid") {
+      if (result.throttled) {
+        throw new ApiError(
+          429,
+          "RATE_LIMITED",
+          "Verification attempts exceeded",
+        );
+      }
+      throw new ApiError(
+        401,
+        "INVALID_PROOF",
+        "Invalid or expired verification code",
+      );
+    }
+    return result.account;
+  }
 }

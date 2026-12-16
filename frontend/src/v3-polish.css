@@ -2654,3 +2654,133 @@ button.cert-swatch {
     justify-content: center;
   }
 }
+
+
+/* --------------------------------------------------------------------------
+   9. Team & Gates: Unverified Callout & Inline OTP Verification Modal
+   -------------------------------------------------------------------------- */
+.team-unverified-callout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px dashed var(--hairline-strong);
+  background: var(--surface-inset);
+}
+
+.team-unverified-callout > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 0.82rem;
+  color: var(--text);
+}
+
+.team-unverified-callout span {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
+.team-unverified-callout button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+
+.team-otp-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1090;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.team-otp-modal {
+  width: min(420px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--hairline-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+.team-otp-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.team-otp-head h3 {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 680;
+}
+
+.team-otp-form {
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.team-otp-copy {
+  margin: 0 0 4px;
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.team-otp-copy strong {
+  color: var(--text);
+  word-break: break-word;
+}
+
+.team-otp-form label {
+  font-size: 0.8rem;
+  font-weight: 580;
+  color: var(--text);
+}
+
+.team-otp-input {
+  width: 100%;
+  min-height: 46px;
+  font-family: var(--font-mono-stack);
+  font-size: 1.35rem;
+  font-weight: 700;
+  letter-spacing: 0.35em;
+  text-align: center;
+  border-radius: 10px;
+  border: 1px solid var(--hairline-strong);
+  background: var(--surface-inset);
+  color: var(--text);
+}
+
+.team-otp-resend-row {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.team-otp-footer {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.team-otp-footer .v3-btn {
+  width: 100%;
+  justify-content: center;
+}

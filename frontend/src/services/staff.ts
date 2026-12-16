@@ -167,3 +167,60 @@ export async function revokeStaff(
   )) as { status: string };
   if (data?.status !== "revoked") invalid();
 }
+
+export async function requestStaffEmailOtp(
+  eventId: string,
+  email: string,
+  csrf: string,
+  signal: AbortSignal,
+): Promise<
+  | { status: "already_verified"; account: StaffAccount }
+  | { status: "pending" }
+> {
+  const data = (await request(
+    eventId,
+    "/verify-email/request",
+    signal,
+    "POST",
+    csrf,
+    { email },
+  )) as { status?: string; account?: StaffAccount };
+  if (data?.status === "already_verified") {
+    if (
+      typeof data.account?.user_id !== "string" ||
+      typeof data.account?.email !== "string"
+    ) {
+      invalid();
+    }
+    return {
+      status: "already_verified",
+      account: { user_id: data.account.user_id, email: data.account.email },
+    };
+  }
+  if (data?.status === "pending") return { status: "pending" };
+  invalid();
+}
+
+export async function confirmStaffEmailOtp(
+  eventId: string,
+  email: string,
+  code: string,
+  csrf: string,
+  signal: AbortSignal,
+): Promise<StaffAccount> {
+  const data = (await request(
+    eventId,
+    "/verify-email/confirm",
+    signal,
+    "POST",
+    csrf,
+    { email, code },
+  )) as { account?: StaffAccount };
+  if (
+    typeof data?.account?.user_id !== "string" ||
+    typeof data.account?.email !== "string"
+  ) {
+    invalid();
+  }
+  return { user_id: data.account.user_id, email: data.account.email };
+}

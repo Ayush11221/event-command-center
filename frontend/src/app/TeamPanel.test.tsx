@@ -1,11 +1,19 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ProofError } from "../services/proof";
 import {
+  confirmStaffEmailOtp,
   grantStaff,
   listStaff,
   lookupStaffAccount,
+  requestStaffEmailOtp,
   revokeStaff,
   type StaffAssignment,
   type StaffList,
@@ -17,6 +25,8 @@ vi.mock("../services/staff", async (original) => ({
   grantStaff: vi.fn(),
   listStaff: vi.fn(),
   lookupStaffAccount: vi.fn(),
+  requestStaffEmailOtp: vi.fn(),
+  confirmStaffEmailOtp: vi.fn(),
   revokeStaff: vi.fn(),
 }));
 const assigned: StaffAssignment = {
@@ -347,5 +357,116 @@ describe("event Team & Staff", () => {
     expect(
       screen.getByRole("button", { name: "Save assignment change" }),
     ).toBeDisabled();
+  });
+  it("sends and confirms an inline email OTP popup for an unverified email, then enables role assignment", async () => {
+    vi.mocked(lookupStaffAccount).mockResolvedValue(null);
+    vi.mocked(requestStaffEmailOtp).mockResolvedValue({ status: "pending" });
+    vi.mocked(confirmStaffEmailOtp)
+      .mockRejectedValueOnce(new ProofError("INVALID_PROOF", 401))
+      .mockResolvedValueOnce({
+        user_id: "new-staff-uuid",
+        email: "new.volunteer@college.edu",
+      });
+
+    render(
+      <TeamPanel
+        detail={detail}
+        csrf="csrf"
+        onSessionExpired={vi.fn()}
+        onScopeLost={vi.fn()}
+      />,
+    );
+    await screen.findByText(/No team members assigned/);
+
+    fireEvent.change(screen.getByLabelText("Verified email"), {
+      target: { value: "new.volunteer@college.edu" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Find verified account" }),
+    );
+
+    const sendOtpBtn = await screen.findByRole("button", {
+      name: /Send verification OTP/i,
+    });
+    fireEvent.click(sendOtpBtn);
+
+    const dialog = await screen.findByRole("dialog", {
+      name: "Verify team member email",
+    });
+    expect(requestStaffEmailOtp).toHaveBeenCalledWith(
+      "one",
+      "new.volunteer@college.edu",
+      "csrf",
+      expect.any(AbortSignal),
+    );
+
+    // Invalid code keeps modal open with clear inline error
+    fireEvent.change(within(dialog).getByLabelText("6-digit verification code"), {
+      target: { value: "000000" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Verify code" }));
+    expect(await within(dialog).findByRole("alert")).toHaveTextContent(
+      /Invalid or expired code/i,
+    );
+
+    // Valid code verifies email, closes popup, and marks account ready to add
+    fireEvent.change(within(dialog).getByLabelText("6-digit verification code"), {
+      target: { value: "123456" },
+    });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Verify code" }));
+    await screen.findByText(/Verified account ready for role assignment/);
+    expect(
+      screen.queryByRole("dialog", { name: "Verify team member email" }),
+    ).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Gate"), {
+      target: { value: "gate-uuid" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Add team member" }));
+    await screen.findByText("Team assignment saved.");
+    expect(grantStaff).toHaveBeenCalledWith(
+      "one",
+      {
+        user_id: "new-staff-uuid",
+        role: "GATE_SECURITY",
+        gate_id: "gate-uuid",
+      },
+      "csrf",
+      expect.any(AbortSignal),
+    );
+  });
+  it("immediately unlocks role assignment when OTP request reports the email is already verified", async () => {
+    vi.mocked(lookupStaffAccount).mockResolvedValue(null);
+    vi.mocked(requestStaffEmailOtp).mockResolvedValue({
+      status: "already_verified",
+      account: {
+        user_id: "existing-uuid",
+        email: "existing.staff@college.edu",
+      },
+    });
+
+    render(
+      <TeamPanel
+        detail={detail}
+        csrf="csrf"
+        onSessionExpired={vi.fn()}
+        onScopeLost={vi.fn()}
+      />,
+    );
+    await screen.findByText(/No team members assigned/);
+
+    fireEvent.change(screen.getByLabelText("Verified email"), {
+      target: { value: "existing.staff@college.edu" },
+    });
+    fireEvent.click(
+      screen.getByRole("button", { name: "Find verified account" }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /Send verification OTP/i }),
+    );
+    await screen.findByText(/Verified account ready for role assignment/);
+    expect(
+      screen.queryByRole("dialog", { name: "Verify team member email" }),
+    ).not.toBeInTheDocument();
   });
 });

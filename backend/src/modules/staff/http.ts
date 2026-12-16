@@ -138,6 +138,112 @@ export function staffRouter(deps: AuthDependencies) {
     },
   );
 
+  // Event-scoped email OTP request for unverified team members (no login session issued).
+  router.post(
+    "/:eventId/assignments/verify-email/request",
+    async (request, response) => {
+      const actor = await authenticate(request, deps);
+      requireCsrf(request, actor, deps);
+      const eventId = id(request.params.eventId);
+      try {
+        const data = body(request);
+        if (
+          Object.keys(request.query).length ||
+          Object.keys(data).length !== 1 ||
+          typeof data.email !== "string"
+        ) {
+          throw new ApiError(400, "VALIDATION", "Enter a valid email");
+        }
+        await deps.db.$transaction(async (tx) => {
+          await requireStaffAuthority(tx, actor.userId, eventId, "READ");
+        });
+        const correlationId = response.locals.correlationId as string;
+        const result = await deps.otp.requestStaffEmailVerification(
+          data.email,
+          eventId,
+          actor.userId,
+          correlationId,
+        );
+        if (result.status === "already_verified") {
+          response.json({
+            status: "already_verified",
+            account: result.account,
+            correlation_id: correlationId,
+          });
+          return;
+        }
+        response.once("finish", () => {
+          void result.deliver();
+        });
+        response.status(202).json({
+          status: "pending",
+          correlation_id: correlationId,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 403) {
+          await auditDenied(
+            deps.db,
+            actor.userId,
+            eventId,
+            response.locals.correlationId as string,
+          );
+        }
+        translate(error);
+      }
+    },
+  );
+
+  // Confirm 6-digit OTP sent for a team member and provision verified contact (no session cookies).
+  router.post(
+    "/:eventId/assignments/verify-email/confirm",
+    async (request, response) => {
+      const actor = await authenticate(request, deps);
+      requireCsrf(request, actor, deps);
+      const eventId = id(request.params.eventId);
+      try {
+        const data = body(request);
+        const keys = Object.keys(data);
+        if (
+          Object.keys(request.query).length ||
+          keys.length !== 2 ||
+          typeof data.email !== "string" ||
+          typeof data.code !== "string"
+        ) {
+          throw new ApiError(
+            400,
+            "VALIDATION",
+            "Enter the email and 6-digit verification code",
+          );
+        }
+        await deps.db.$transaction(async (tx) => {
+          await requireStaffAuthority(tx, actor.userId, eventId, "READ");
+        });
+        const correlationId = response.locals.correlationId as string;
+        const account = await deps.otp.confirmStaffEmailVerification(
+          data.email,
+          data.code,
+          eventId,
+          actor.userId,
+          correlationId,
+        );
+        response.json({
+          account,
+          correlation_id: correlationId,
+        });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 403) {
+          await auditDenied(
+            deps.db,
+            actor.userId,
+            eventId,
+            response.locals.correlationId as string,
+          );
+        }
+        translate(error);
+      }
+    },
+  );
+
   router.get("/:eventId/gates/:gateId/scope", async (request, response) => {
     const actor = await authenticate(request, deps);
     const eventId = id(request.params.eventId);
