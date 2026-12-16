@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { currentActor, logout, ProofError } from "../services/proof";
 import { accountProfile } from "../services/profile";
-import { getAccountBilling, saveWorkspaceDefaults } from "../services/billing";
+import { getAccountBilling } from "../services/billing";
 import { accountSignedOut } from "../services/account-session";
 import { SettingsMenu } from "./SettingsMenu";
 
@@ -17,7 +17,6 @@ vi.mock("../services/profile", () => ({
 }));
 vi.mock("../services/billing", () => ({
   getAccountBilling: vi.fn(),
-  saveWorkspaceDefaults: vi.fn(),
 }));
 vi.mock("../services/account-session", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../services/account-session")>()),
@@ -145,7 +144,7 @@ describe("Settings menu", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("shows organizer plan receipt and saves workspace certificate brand defaults", async () => {
+  it("shows organizer plan receipt cleanly without certificate brand defaults form", async () => {
     vi.mocked(currentActor).mockResolvedValue(actor);
     vi.mocked(accountProfile).mockResolvedValue({
       display_name: "The Tester",
@@ -176,10 +175,6 @@ describe("Settings menu", () => {
         },
       },
     });
-    vi.mocked(saveWorkspaceDefaults).mockResolvedValue({
-      subscription: null,
-      correlation_id: "corr-save",
-    });
 
     render(<SettingsMenu />);
     fireEvent.click(screen.getByRole("button", { name: "Settings" }));
@@ -187,23 +182,8 @@ describe("Settings menu", () => {
     expect(
       await screen.findByText("Organizer Pro · ECC-INV-2026-AB1234"),
     ).toBeVisible();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Certificate brand defaults" }),
-    );
-    fireEvent.change(screen.getByLabelText("Default organization / issuer"), {
-      target: { value: "Engineering Summit Org" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Save defaults" }));
-
-    await vi.waitFor(() =>
-      expect(saveWorkspaceDefaults).toHaveBeenCalledWith("fresh-csrf", {
-        workspace_brand_name: "Engineering Summit Org",
-        default_signatory_name: "Dr. Priya",
-        default_signatory_role: "Chair",
-      }),
-    );
     expect(
-      await screen.findByText("Certificate defaults saved."),
-    ).toBeVisible();
+      screen.queryByRole("button", { name: /certificate brand defaults/i }),
+    ).not.toBeInTheDocument();
   });
 });

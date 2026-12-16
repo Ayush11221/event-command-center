@@ -9,7 +9,6 @@ import {
 import { accountProfile, type AccountProfile } from "../services/profile";
 import {
   getAccountBilling,
-  saveWorkspaceDefaults,
   type OrganizerSubscription,
 } from "../services/billing";
 import { accountSignedOut } from "../services/account-session";
@@ -29,12 +28,6 @@ export function SettingsMenu() {
   const [profileInfo, setProfileInfo] = useState<AccountProfile | null>(null);
   const [subscription, setSubscription] =
     useState<OrganizerSubscription | null>(null);
-  const [brandOpen, setBrandOpen] = useState(false);
-  const [brandName, setBrandName] = useState("");
-  const [signatoryName, setSignatoryName] = useState("");
-  const [signatoryRole, setSignatoryRole] = useState("");
-  const [savingDefaults, setSavingDefaults] = useState(false);
-  const [defaultsStatus, setDefaultsStatus] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const trigger = useRef<HTMLButtonElement>(null);
@@ -46,7 +39,6 @@ export function SettingsMenu() {
     let active = true;
     const abort = new AbortController();
     setError("");
-    setDefaultsStatus("");
     setAccount("checking");
     setProfileInfo(null);
     setSubscription(null);
@@ -76,17 +68,6 @@ export function SettingsMenu() {
             if (profile) setProfileInfo(profile);
             if (billing?.subscription) {
               setSubscription(billing.subscription);
-              setBrandName(
-                billing.subscription.brand_defaults.workspace_brand_name ?? "",
-              );
-              setSignatoryName(
-                billing.subscription.brand_defaults.default_signatory_name ??
-                  "",
-              );
-              setSignatoryRole(
-                billing.subscription.brand_defaults.default_signatory_role ??
-                  "",
-              );
             }
           }
         } catch {
@@ -141,28 +122,6 @@ export function SettingsMenu() {
       } else setError(accessMessage(failure));
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function submitBrandDefaults(event: React.FormEvent) {
-    event.preventDefault();
-    if (!actorInfo || savingDefaults) return;
-    setSavingDefaults(true);
-    setDefaultsStatus("");
-    setError("");
-    try {
-      const fresh = await currentActor();
-      const res = await saveWorkspaceDefaults(fresh.csrf_token, {
-        workspace_brand_name: brandName.trim() || null,
-        default_signatory_name: signatoryName.trim() || null,
-        default_signatory_role: signatoryRole.trim() || null,
-      });
-      if (res.subscription) setSubscription(res.subscription);
-      setDefaultsStatus("Certificate defaults saved.");
-    } catch (failure) {
-      setError(accessMessage(failure));
-    } finally {
-      setSavingDefaults(false);
     }
   }
 
@@ -254,75 +213,6 @@ export function SettingsMenu() {
                   </div>
                 )}
               </dl>
-              {actorInfo.organizer_capable && (
-                <div className="settings-brand-kit">
-                  <button
-                    type="button"
-                    className="text-button settings-brand-toggle"
-                    aria-expanded={brandOpen}
-                    onClick={() => {
-                      setBrandOpen((v) => !v);
-                      setDefaultsStatus("");
-                    }}
-                  >
-                    {brandOpen
-                      ? "Hide certificate brand defaults"
-                      : "Certificate brand defaults"}
-                  </button>
-                  {brandOpen && (
-                    <form
-                      className="settings-brand-defaults"
-                      onSubmit={(e) => void submitBrandDefaults(e)}
-                    >
-                      <label htmlFor="settings-brand-issuer">
-                        Default organization / issuer
-                      </label>
-                      <input
-                        id="settings-brand-issuer"
-                        type="text"
-                        maxLength={120}
-                        value={brandName}
-                        onChange={(e) => setBrandName(e.target.value)}
-                        placeholder="e.g. Acme Engineering Dept."
-                      />
-                      <label htmlFor="settings-brand-signatory">
-                        Default signatory name
-                      </label>
-                      <input
-                        id="settings-brand-signatory"
-                        type="text"
-                        maxLength={100}
-                        value={signatoryName}
-                        onChange={(e) => setSignatoryName(e.target.value)}
-                        placeholder="e.g. Dr. Priya Sharma"
-                      />
-                      <label htmlFor="settings-brand-role">
-                        Default signatory role
-                      </label>
-                      <input
-                        id="settings-brand-role"
-                        type="text"
-                        maxLength={100}
-                        value={signatoryRole}
-                        onChange={(e) => setSignatoryRole(e.target.value)}
-                        placeholder="e.g. Program Chair"
-                      />
-                      <button
-                        type="submit"
-                        className="v3-btn v3-btn-sm v3-btn-primary"
-                        disabled={savingDefaults}
-                      >
-                        {savingDefaults ? "Saving…" : "Save defaults"}
-                      </button>
-                      {defaultsStatus && (
-                        <p className="settings-brand-saved" role="status">
-                          {defaultsStatus}
-                        </p>
-                      )}
-                    </form>
-                  )}
-                </div>
-              )}
               <hr />
               <button
                 type="button"
