@@ -1,139 +1,182 @@
 # Real-Time Event Operations Command Center
 
-A capstone project for operating live events with participant registration, QR-based identity, gate check-in, real-time occupancy, advisory crowd forecasting, and auditable operational workflows.
+A full-stack monorepo platform for operating live events with verified attendee registration, opaque QR entry passes, multi-gate check-in, real-time occupancy telemetry, advisory crowd forecasting, customizable A4 PDF certificates, and auditable operational workflows.
 
-The project exists to give event teams one trustworthy operational view instead of disconnected registration lists, manual gate counts, and delayed post-event reports. Forecasts are advisory: staff remain responsible for operational decisions.
+> **Live Deployment & Demo Scope**
+>
+> - **Web App (Vercel):** https://event-command-center-ten.vercel.app
+> - **API Service (Render):** https://event-command-center.onrender.com
+> - **Database:** PostgreSQL 16 (Supabase)
+> - **Scope Notes:** Organizer workspace upgrades use a **no-charge sandbox checkout** (no real card or payment processing), and crowd forecasts are **advisory** — event staff remain responsible for operational decisions.
 
-## Current status
+---
 
-**Slices 1–11 are committed; Slice 12 adds cross-cutting deployment and release evidence.** The finalized [API contract](docs/api/API_CONTRACT.md) governs implemented behavior. Checkout/re-entry, attendance corrections, product alerts, Kafka and speculative horizontal scaling are outside this release boundary. This is a synthetic, single-instance capstone demonstration, not a production-readiness claim.
+## Implemented Capabilities
 
-See the [deployment/demo runbook](docs/implementation/SLICE_12_RUNBOOK.md), [release evidence matrix](docs/testing/SLICE_12_RELEASE_EVIDENCE.md), and [release security review](docs/security/SLICE_12_SECURITY_REVIEW.md) for reproducible commands, measured results and remaining risks.
+### Event Management & Lifecycle
 
-## Product capabilities and release boundary
+- Complete event lifecycle transitions (`Draft` -> `Published` -> `Live` -> `Completed` / `Cancelled`) with conflict-safe optimistic revision checks and idempotent requests.
+- Configurable `PUBLIC` catalog discovery or `PRIVATE` invitation-link access, registration windows, capacity caps, cancellation cutoffs, and optional gate check-out/re-entry.
+- Setup changes return automatically to **Overview** upon saving so organizers can review readiness and publish immediately.
+- One-click **Copy event link**, printable **Registration QR Poster (PNG)** generation, and 1-hour rate-limited pre-event email reminders to registered attendees.
 
-- Event creation, configuration, publication, and lifecycle management
-- PUBLIC/PRIVATE event access, verified account or guest-OTP registration, cancellation, and unique opaque QR credentials
-- Gate configuration, QR validation, duplicate-scan handling, and accepted check-in
-- Live attendance, occupancy, capacity, and gate-activity monitoring
-- Advisory crowd forecasts with uncertainty and chronological baseline evaluation
-- Role-based access for organizers, event admins, gate/security staff, volunteers, and participants
-- Accepted-check-in certificates with built-in-template preview, bulk unique-ID PDFs, and tracked/retryable platform-email delivery
-- Audit search, volunteer tasks, and factual post-event results; product alerts remain outside this release
+### Team, Roles & Gate Operations
 
-See the [PRD](docs/PRD.md) for scope boundaries and product requirements.
+- Event-scoped Role-Based Access Control (`Organizer`, `Event Admin`, `Gate Security`, `Volunteer`, and `Participant`).
+- Inline staff email OTP verification modal for assigning or onboarding team members directly inside **Team & Gates**.
+- Multi-gate management with dedicated scanner URLs, mobile camera & manual entry-code scanning (`@zxing/browser`), duplicate-scan protection, and live entry/exit tracking.
 
-## Planned architecture
+### Attendee Experience
 
-The initial direction is a modular web application rather than an early collection of microservices:
+- Self-serve email OTP onboarding and guest OTP verification for registering without creating an organizer account.
+- **Attendee Pass Hub (`My Passes`)** consolidating upcoming registrations, single-use opaque QR entry passes, manual backup entry codes, and issued certificates.
+- Client-side **Entry Ticket (PNG)** download, **RFC 5545 (`.ics`) calendar export**, and self-service pre-cutoff cancellation.
 
-- **Web client:** React and TypeScript
-- **UI foundation:** Tailwind CSS, shadcn/ui, and Lucide React; Motion only where interaction feedback benefits
-- **Application API:** Node.js, TypeScript, and Express
-- **Primary data store:** PostgreSQL, with Prisma as the planned data-access layer
-- **Real-time delivery:** Socket.IO/WebSocket is the Phase 2 live-transport direction, with authoritative API snapshot reconciliation
-- **Event streaming:** Kafka when the real-time phase demonstrates a justified need; not part of initial foundation work
-- **Forecasting:** a bounded Python/FastAPI service using explainable baseline methods and scikit-learn where justified
-- **Operations:** containerized local environments, structured logs, metrics, and traces; exact deployment platform is TBD
+### Live Operations & Advisory Forecasting
 
-The authoritative technical boundaries are in [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md).
+- Real-time occupancy, capacity, and gate-activity monitoring over Socket.IO with authoritative REST snapshot reconciliation on reconnect.
+- Volunteer task assignment and completion tracking per event.
+- Bounded Python/FastAPI forecasting service (`ai-service/`) providing short-horizon advisory crowd forecasts with uncertainty ranges and safe fallback when insufficient history exists.
 
-## Repository structure
+### Certificate Studio & Public Verification
+
+- Checked-in eligibility roster with search, status filtering, and per-attendee recipient-name overrides.
+- **12 built-in A4 templates** plus **Custom Upload** (PNG, JPEG, or single-page PDF backgrounds) paired with an interactive **Visual Canvas Layout Editor** supporting drag-and-drop fields, snapping, safe print margins, and per-layer typography.
+- **54 self-hosted Google Font families** (`@pdf-lib/fontkit`), drawn or uploaded signatory signature images, optional verification QR seals, customizable email subject/body with `Reply-To` toggle, tracked async batch PDF email dispatch with live progress and retry/revocation controls.
+- Public unauthenticated authenticity and revocation check at `/verify`.
+
+### Reporting, Exports & Audit Trail
+
+- Completed-event results summary with formula-safe UTF-8 BOM CSV exports for rosters and results.
+- Event-scoped operational **Activity log** (`audit-search`) with outcome filtering and structured metadata inspection.
+
+### Sandbox Organizer Activation
+
+- Accounts start as attendees and can unlock their dedicated **Organizer Workspace** via a no-charge sandbox checkout modal supporting Test Card / Test UPI flows and simulated decline handling (`OrganizerSubscription`, last-4/masked receipt storage only).
+
+---
+
+## Architecture & Tech Stack
+
+| Layer               | Technologies                                                                        |
+| ------------------- | ----------------------------------------------------------------------------------- |
+| **Web Client**      | React 19, TypeScript 5.9, Vite 8, Tailwind CSS 4, Lucide React, Motion, PDF.js      |
+| **Application API** | Node.js 22, Express 5, TypeScript, Socket.IO 4.8, Zod/explicit boundary validation  |
+| **Database & ORM**  | PostgreSQL 16, Prisma 7 (`@prisma/adapter-pg`, 17 migrations)                       |
+| **Certificates**    | `pdf-lib`, `@pdf-lib/fontkit`, `qrcode`, Nodemailer                                 |
+| **Forecasting**     | Python / FastAPI baseline crowd forecasting microservice (`ai-service/`)            |
+| **Observability**   | OpenTelemetry traces (`@opentelemetry/sdk-trace-node`), Pino structured logging     |
+| **Infra & CI/CD**   | Docker Compose, Kubernetes manifests (`k8s/`), GitHub Actions CI & GHCR images      |
+
+For detailed technical boundaries, see [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md) and [API_CONTRACT.md](docs/api/API_CONTRACT.md).
+
+---
+
+## Repository Structure
 
 ```text
 .
-|-- .codex/                    # Project-scoped Codex/Graphify configuration
-|-- .github/workflows/         # Regression and manual release verification
-|-- frontend/                  # Implemented participant and staff journeys
-|-- backend/                   # Express authorization and domain API
-|-- ai-service/                # Private FastAPI baseline forecasting service
-|-- database/                  # Prisma schema and nine reviewed migrations
-|-- tests/                     # Cross-system integration, E2E, load, and security tests
-|-- docs/
-|   |-- api/                   # Planned API contracts and conventions
-|   |-- architecture/          # System and data architecture plans
-|   |-- design/                # Design-system direction
-|   |-- requirements/          # Traceable product requirements
-|   |-- security/              # Security and privacy plan
-|   |-- testing/               # Test strategy
-|   |-- PRD.md                 # Product-level source of truth
-|   `-- ROADMAP.md             # Delivery phases and exit criteria
-|-- docker/                    # Component Docker configuration when services exist
-|-- scripts/                   # Purpose-built developer/database/test automation
-|-- monitoring/                # Private metrics/traces operating guidance
-|-- AGENTS.md                  # Concise repository working rules
-|-- docker-compose.yml         # Single-instance HTTPS demo deployment
-|-- package.json               # Private npm workspace scripts and tooling
-|-- package-lock.json          # Reproducible npm dependency lockfile
-`-- README.md                  # Project entry point
+|-- .github/workflows/         # CI checks, release verification, and GHCR Docker publishing
+|-- frontend/                  # React + Vite web client (participant, gate scanner, organizer studio)
+|-- backend/                   # Express REST + Socket.IO API across 14 modular domain slices
+|   `-- src/modules/           # auth, events, staff, registrations, scanning, occupancy, volunteers,
+|                              # discovery, forecasting, certificates, certificate-delivery,
+|                              # event-results, audit-search, email
+|-- ai-service/                # FastAPI baseline crowd forecasting service
+|-- database/                  # Prisma schema, prisma7.config.ts, and 17 PostgreSQL migrations
+|-- tests/                     # Cross-system integration, E2E, load, and security harnesses
+|-- docs/                      # PRD, architecture, API contracts, design system, security, runbooks
+|-- docker/                    # Service Dockerfiles, Caddy configs, and container entrypoints
+|-- k8s/                       # Kubernetes deployment manifests
+|-- monitoring/                # Prometheus, Grafana, and observability configuration
+|-- scripts/                   # Repository, database, and release helper scripts
+|-- AGENTS.md                  # Repository engineering conventions
+|-- docker-compose.yml         # Single-instance containerized deployment setup
+|-- package.json               # Root npm workspaces and verification scripts
+`-- README.md                  # Project overview and developer setup
 ```
 
-The intended boundaries are documented in [ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md). Deployment files and release harnesses now live under docker, scripts and tests/release.
+---
 
-## Documentation map
+## Local Development Setup
 
-| Document                                                            | Purpose                                                                  |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [PRD](docs/PRD.md)                                                  | Product vision, users, scope, journeys, outcomes, assumptions, and risks |
-| [Requirements](docs/requirements/REQUIREMENTS.md)                   | Traceable functional and non-functional requirements                     |
-| [Architecture](docs/architecture/ARCHITECTURE.md)                   | System boundaries, data flow, and architectural decisions                |
-| [Database plan](docs/architecture/DATABASE_PLAN.md)                 | Conceptual data model, integrity, privacy, and migration approach        |
-| [API plan](docs/api/API_PLAN.md)                                    | Planned API resources, real-time events, and contract conventions        |
-| [Security plan](docs/security/SECURITY_PLAN.md)                     | Threats, controls, privacy, and security verification                    |
-| [Test strategy](docs/testing/TEST_STRATEGY.md)                      | Test layers, environments, quality gates, and failure testing            |
-| [Design system](docs/design/DESIGN_SYSTEM.md)                       | UX principles and provisional UI technology direction                    |
-| [Roadmap](docs/ROADMAP.md)                                          | Sequenced phases and completion criteria                                 |
-| [Phase 2 architecture](docs/architecture/TECHNICAL_ARCHITECTURE.md) | Implementation boundaries and links to detailed Phase 2 contracts        |
-| [Phase 2 vertical slices](docs/ROADMAP_PHASE_2.md)                  | Dependency-oriented implementation handoff after approval                |
+### Prerequisites
 
-Phase 1 product specifications: [personas](docs/requirements/PERSONAS.md), [user stories](docs/requirements/USER_STORIES.md), [use cases](docs/requirements/USE_CASES.md), [event lifecycle](docs/requirements/EVENT_LIFECYCLE.md), [role permissions](docs/requirements/ROLE_PERMISSION_MATRIX.md), [MVP scope](docs/requirements/MVP_SCOPE.md), [traceability](docs/requirements/TRACEABILITY.md), and [open product decisions](docs/requirements/OPEN_PRODUCT_DECISIONS.md).
+- **Node.js:** `>= 22.12.0 < 23`
+- **npm:** `10.9.0`
+- **PostgreSQL 16** (local service or Docker container)
 
-Phase 1 UX architecture: [user journeys](docs/design/USER_JOURNEYS.md), [information architecture](docs/design/INFORMATION_ARCHITECTURE.md), [screen inventory](docs/design/SCREEN_INVENTORY.md), [UX states](docs/design/UX_STATES.md), and [decision dependencies](docs/design/UX_DECISION_DEPENDENCIES.md).
+### Quick Start
 
-Traceability flows from **PRD -> Requirements -> Architecture/API/Database -> Testing**, with security and design concerns applied across the chain.
+1. **Install dependencies** from the repository root:
 
-## Planned delivery phases
+   ```bash
+   npm ci
+   ```
 
-0. Project foundation and documentation
-1. Product definition and UX architecture
-2. Technical architecture and design foundation
-3. Backend foundation
-4. Database, authentication, and RBAC
-5. Participant registration and QR identity
-6. Gate scanning and check-in
-7. Real-time command center
-8. Crowd forecasting/AI service
-9. Certificates, audit, and reporting
-10. Testing, security, load, and failure testing
-11. Observability, deployment, and CI/CD
-12. Final integration, documentation, and capstone demonstration
+2. **Configure environment variables:**
+   - Copy `backend/.env.example` to `backend/.env` and fill in `DATABASE_URL`, `FRONTEND_ORIGIN`, `SMTP_URL` / `SMTP_FROM`, and three independent 32-byte hex keys (`JWT_SECRET`, `CONTACT_KEY`, `OTP_KEY`).
+   - Copy `frontend/.env.example` to `frontend/.env` (`VITE_API_ORIGIN`, e.g. `http://127.0.0.1:3000`).
+   - Never place secrets in any `VITE_`-prefixed variable.
 
-The canonical phase numbering and exit criteria are maintained in the [roadmap](docs/ROADMAP.md).
+3. **Generate Prisma client & apply migrations** (export `DATABASE_URL` in your shell first, since root scripts do not auto-load `backend/.env`):
 
-## Development setup
+   ```bash
+   npm run db:generate
+   npm run db:migrate
+   ```
 
-Deployment instructions: [local Slice 12 runbook](docs/implementation/SLICE_12_RUNBOOK.md) and [Railway deployment adaptations](docs/implementation/RAILWAY_DEPLOYMENT.md). Railway has not been deployed or verified remotely; existing release/security limitations still apply.
+4. **Start backend and frontend dev servers** in separate terminals:
 
-Slice 2 uses Node.js 22.12.0/npm 10.9.0, npm workspaces, and PostgreSQL 16 for the first persistence boundary. No external identity provider is used. `GET /health/live` remains process liveness only; `GET /health/ready` checks database access.
+   ```bash
+   npm run dev:backend
+   npm run dev:frontend
+   ```
 
-1. From the repository root, run `npm ci` (or `npm install` when deliberately updating the lockfile).
-2. Start a disposable local PostgreSQL 16 database. Copy `backend/.env.example` to `backend/.env` and `frontend/.env.example` to `frontend/.env`; fill in the local database URL and three independent randomly generated 32-byte hex keys. Real `.env` files are ignored by Git. The defaults use backend `http://127.0.0.1:3000` and frontend `http://127.0.0.1:5173`.
-3. Set `DATABASE_URL` in the root shell, run `npm run db:generate` and `npm run db:migrate`, then start `npm run dev:backend` and `npm run dev:frontend` in separate terminals. Open `http://127.0.0.1:5173`. Root database scripts do not read `backend/.env` automatically.
+   Open `http://127.0.0.1:5173`. Backend health endpoints expose `GET /health/live` (process liveness) and `GET /health/ready` (database reachability).
 
-`GET http://127.0.0.1:3000/health/live` reports process liveness, while `/health/ready` reports database reachability without connection details. The frontend retains the Slice 1 process check and adds minimal account/guest OTP proof. Account sign-in requires a verified contact already provisioned by the controlled bootstrap command; no public account signup exists. Email delivery requires local SMTP configuration. Phone delivery requires `SMS_GATEWAY_MODULE` set to an absolute local path to an operator-provided ESM module whose default export has an async `sendSms(destination, message)` method. The Android gateway's wire protocol remains outside this application boundary; without an adapter, phone challenges fail with a generic dependency-unavailable response for every contact. Challenge acceptance means pending delivery, not confirmed receipt. Do not use real contact data until retention, key management, and deployment controls are reviewed. Only `VITE_API_ORIGIN` is browser-exposed; never put secrets in a `VITE_` variable.
+### Verification Commands
 
-From the root, `npm run format:check`, `npm run lint`, `npm run typecheck`, `npm test`, and `npm run build` run local checks. Set `TEST_DATABASE_URL` to a disposable migrated PostgreSQL database to include the integration suite; without it, only those integration tests skip. GitHub Actions provisions PostgreSQL, applies the migration, and runs the full suite. A built backend can be started with `npm run start --workspace=backend` after setting its environment variables; the development script loads the ignored `backend/.env` if present.
+Run quality checks from the repository root:
 
-Slice 2 routes under `/api/v1/auth` are `POST /account/challenge`, `POST /account/verify`, `POST /guest/challenge`, `POST /guest/verify`, `GET /guest/self`, `GET /me`, and `POST /logout`. Fixture-backed staff scope routes are `GET/POST /api/v1/events/:eventId/assignments`, `DELETE /api/v1/events/:eventId/assignments/:assignmentId`, and the minimal `GET /api/v1/events/:eventId/gates/:gateId/scope` authorization proof. These routes cannot create events or gates. Account JWTs are HttpOnly cookies backed by persisted Sessions; mutating authenticated routes require the current session's CSRF token from `/me` and the configured Origin. The controlled `npm run bootstrap --workspace=backend -- --confirm` command additionally requires `BOOTSTRAP_APPROVED=yes`, `BOOTSTRAP_CONTACT_TYPE`, `BOOTSTRAP_CONTACT_VALUE`, and `BOOTSTRAP_ORGANIZER=yes|no` in its environment; use only approved synthetic/local contacts during development.
+```bash
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
 
-An existing user's Organizer capability can be changed only through the controlled `npm run capability --workspace=backend -- --confirm` command with `CAPABILITY_APPROVED=yes`, `CAPABILITY_USER_ID`, and `CAPABILITY_ENABLED=yes|no`. Both administrative commands require protected database/key configuration and write durable audit evidence atomically with the change; neither is a public API.
+Set `TEST_DATABASE_URL` to a disposable migrated PostgreSQL database before running `npm test` to execute the full PostgreSQL integration suites (otherwise database-backed suites skip cleanly while unit suites run).
 
-The [Slice 2 plan](docs/implementation/SLICE_2_PLAN.md) describes the historical identity foundation. Subsequent implemented journeys are governed by the finalized [API contract](docs/api/API_CONTRACT.md); release verification and exclusions are recorded in the Slice 12 evidence matrix.
+### Security & Operator Notes
 
-## Decision policy
+- **Sessions & CSRF:** Account authentication issues HttpOnly `eoc_session` cookies; mutating authenticated endpoints validate Origin and session CSRF tokens from `/api/v1/auth/me`.
+- **Opaque QR Credentials:** Entry QR tokens expose opaque non-PII identifiers rather than raw participant details.
+- **Administrative CLI Commands:** Direct capability or bootstrap provisioning is restricted to operator CLI commands (`npm run bootstrap --workspace=backend -- --confirm` and `npm run capability --workspace=backend -- --confirm`) backed by protected database/key access and atomic audit logging.
+- **Container Deployment:** See [docker-compose.yml](docker-compose.yml) and the [runbook](docs/implementation/SLICE_12_RUNBOOK.md) for full containerized setup.
 
-- Product uncertainty is recorded as TBD rather than silently resolved.
-- New dependencies require a concrete need and an owner.
-- Documentation must be updated when an implemented contract differs from the plan.
-- Security-sensitive behavior and operational claims require explicit reasoning and verification.
-- Collaborator changes are prepared on dedicated branches and merged via pull request.
+---
+
+## Documentation Map
+
+| Document                                                          | Purpose                                                       |
+| ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| [PRD](docs/PRD.md)                                                | Product vision, user personas, scope boundaries, and journeys |
+| [API Contract](docs/api/API_CONTRACT.md)                          | Implemented REST and Socket.IO endpoint specifications        |
+| [Architecture](docs/architecture/ARCHITECTURE.md)                 | System boundaries, data flow, and architectural decisions     |
+| [Database Plan](docs/architecture/DATABASE_PLAN.md)               | Relational schema design, integrity rules, and privacy model  |
+| [Design System](docs/design/DESIGN_SYSTEM.md)                     | UI principles, V3 monochrome tokens, and layout standards     |
+| [Requirements](docs/requirements/REQUIREMENTS.md)                 | Traceable functional and non-functional requirements          |
+| [Security Review](docs/security/SLICE_12_SECURITY_REVIEW.md)      | Threat model, RBAC controls, and release security assessment  |
+| [Runbook](docs/implementation/SLICE_12_RUNBOOK.md)                | Reproducible deployment, verification, and troubleshooting    |
+| [Release Evidence](docs/testing/SLICE_12_RELEASE_EVIDENCE.md)     | Verified test results and release scope matrix                |
+| [Delivery Roadmap](docs/ROADMAP.md)                               | Delivery phases, exit criteria, and post-baseline additions   |
+
+---
+
+## Workflow & Contribution Policy
+
+- Product scope follows [docs/PRD.md](docs/PRD.md); unresolved requirements are tracked explicitly rather than invented silently.
+- Contract or schema changes keep frontend, backend, tests, and OpenAPI/docs synchronized.
+- Changes are developed on dedicated branches and integrated via pull request.
